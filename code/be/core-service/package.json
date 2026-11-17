@@ -12,7 +12,9 @@
     "prisma:pull": "dotenv -e ../../.env -- prisma db pull",
     "prisma:generate": "prisma generate",
     "errors:gen": "node ../../scripts/gen-errors.mjs",
-    "test": "jest"
+    "test": "jest",
+    "seed": "dotenv -e ../../.env -- ts-node prisma/seed.ts",
+    "test:smoke": "bash test/smoke-auth.sh"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.6",
