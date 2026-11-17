@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1440, initial-scale=1.0">
+  <title>SCR-AD-02-M1 — Modal Mở Lớp Học Phần Mới (Course Class Creation)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --obsidian: #18181B;
+      --obsidian-hover: #27272A;
+      --ink: #1C1917;
+      --muted: #57534E;
+      --faint: #78716C;
+      --border: #E7E5E4;
+      --border-dark: #D6D3D1;
+      --green-bg: #F0FDF4;
+      --green-border: #BBF7D0;
+      --green-text: #15803D;
+      --blue-bg: #F0F9FF;
+      --blue-border: #BAE6FD;
+      --blue-text: #0369A1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 1440px;
+      min-height: 960px;
+      margin: 0 auto;
+      background: #71717A;
+      font-family: 'Inter', -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    /* BACKDROP OVERLAY */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 24, 27, 0.55);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 24px;
+    }
+
+    /* MODAL CARD */
+    .modal-card {
+      width: 660px;
+      max-height: 92vh;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      animation: modalFadeIn 0.2s ease-out;
+    }
+
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: scale(0.98) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* MODAL HEADER */
+    .modal-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #FCFCFB;
+      flex-shrink: 0;
+    }
+    .modal-title-group h2 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.2px;
+    }
+    .modal-title-group p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--faint);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .close-btn:hover { background: #F4F4F5; color: var(--ink); }
+
+    /* MODAL BODY (SCROLLABLE) */
+    .modal-body {
+      padding: 20px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* FORM GROUPS */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .form-label-desc {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--faint);
+    }
+    .req { color: #DC2626; }
+
+    /* 2-COLUMN & 3-COLUMN */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .three-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr 100px;
+      gap: 12px;
+    }
+
+    .input-text, .select-box {
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border-dark);
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--ink);
+      background: #FFFFFF;
+      width: 100%;
+    }
+    .input-text:focus, .select-box:focus {
+      outline: none;
+      border-color: var(--obsidian);
+      box-shadow: 0 0 0 1px var(--obsidian);
+    }
+
+    /* ENROLLMENT OPTIONS */
+    .enrollment-box {
+      background: #FAFAF9;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .radio-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .radio-option input { margin-top: 3px; accent-color: var(--obsidian); }
+    .radio-title { font-size: 12px; font-weight: 600; color: var(--ink); }
+    .radio-desc { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    /* AI MODULES CHECKBOX GRID */
+    .ai-module-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: #F4F4F5;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .ai-module-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      background: #FFFFFF;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .ai-module-item input { margin-top: 2px; accent-color: var(--obsidian); }
+    .ai-item-title { font-size: 12px; font-weight: 600; color: var(--ink); }
+    .ai-item-desc { font-size: 10px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+
+    /* MODAL FOOTER */
+    .modal-footer {
+      padding: 14px 24px;
+      border-top: 1px solid var(--border);
+      background: #FAFAF9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .btn-cancel {
+      height: 36px;
+      padding: 0 16px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--muted);
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-cancel:hover { background: #F4F4F5; color: var(--ink); }
+    .btn-submit {
+      height: 36px;
+      padding: 0 18px;
+      border: none;
+      background: var(--obsidian);
+      color: #FFFFFF;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-submit:hover { background: var(--obsidian-hover); }
+  </style>
+</head>
+<body>
+
+  <!-- BACKDROP OVERLAY -->
+  <div class="backdrop">
+
+    <!-- MODAL CARD -->
+    <div class="modal-card">
+      
+      <!-- HEADER -->
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <h2>Mở lớp học phần mới &amp; Phân công giảng viên</h2>
+          <p>Tạo không gian lớp học theo học kỳ, phân công cán bộ giảng dạy và kích hoạt các tính năng AI.</p>
+        </div>
+        <button class="close-btn" title="Đóng modal">&times;</button>
+      </div>
+
+      <!-- BODY -->
+      <div class="modal-body">
+
+        <!-- ROW 1: SEMESTER & DEPARTMENT -->
+        <div class="two-col">
+          <div class="form-group">
+            <label class="form-label">Học kỳ đào tạo <span class="req">*</span></label>
+            <select class="select-box">
+              <option selected>Học kỳ 2025.2 (Kỳ 2 năm 2025-2026)</option>
+              <option>Học kỳ 2025.1 (Kỳ 1 năm 2025-2026)</option>
+              <option>Học kỳ Hè 2025.3</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Khoa / Viện quản lý</label>
+            <select class="select-box" disabled style="background: #F5F5F4;">
+              <option selected>Trường Công nghệ Thông tin &amp; TT (SoICT)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ROW 2: COURSE FROM CATALOG -->
+        <div class="form-group">
+          <label class="form-label">
+            <span>Môn học / Học phần trong Danh mục <span class="req">*</span></span>
+            <span class="form-label-desc">Chọn học phần có sẵn để kế thừa đề cương</span>
+          </label>
+          <select class="select-box">
+            <option selected>IT4010 — Mạng máy tính (3 tín chỉ • Mã gốc: IT4010)</option>
+            <option>IT3080 — Cơ sở dữ liệu (3 tín chỉ • Mã gốc: IT3080)</option>
+            <option>IT4440 — Kiến trúc phần mềm (4 tín chỉ • Mã gốc: IT4440)</option>
+            <option>IT2000 — Nhập môn Công nghệ Thông tin (2 tín chỉ)</option>
+          </select>
+        </div>
+
+        <!-- ROW 3: CLASS CODE & CLASS NAME -->
+        <div class="two-col">
+          <div class="form-group">
+            <label class="form-label">Mã lớp học phần <span class="req">*</span></label>
+            <input type="text" class="input-text" placeholder="VD: 148291 hoặc IT4010-01" value="IT4010-01">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tên hiển thị lớp học <span class="req">*</span></label>
+            <input type="text" class="input-text" placeholder="VD: Lớp Mạng máy tính - Thứ 2 Kíp 2" value="Lớp Mạng máy tính — Thứ 2 Kíp 2">
+          </div>
+        </div>
+
+        <!-- ROW 4: PRIMARY INSTRUCTOR -->
+        <div class="form-group">
+          <label class="form-label">
+            <span>Giảng viên phụ trách chính <span class="req">*</span></span>
+            <span class="form-label-desc">Chọn từ danh bạ giảng viên đã cấp tài khoản</span>
+          </label>
+          <select class="select-box">
+            <option selected>TS. Nguyễn Văn Hùng &bull; hung.nv@hust.edu.vn (Khoa MMT &amp; TT)</option>
+            <option>PGS. Trần Thị Mai &bull; mai.tt@hust.edu.vn (Khoa KHMT)</option>
+            <option>TS. Vũ Đình Tuấn &bull; tuan.vd@hust.edu.vn (Khoa KTPM)</option>
+          </select>
+        </div>
+
+        <!-- ROW 5: SCHEDULE, ROOM & CAPACITY -->
+        <div class="three-col">
+          <div class="form-group">
+            <label class="form-label">Lịch học</label>
+            <input type="text" class="input-text" placeholder="VD: Thứ 2 (Tiết 3-5)" value="Thứ 2 (Tiết 3-5)">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phòng học</label>
+            <input type="text" class="input-text" placeholder="VD: D9-401" value="D9-401">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Sĩ số tối đa</label>
+            <input type="number" class="input-text" placeholder="60" value="60">
+          </div>
+        </div>
+
+        <!-- ROW 6: ENROLLMENT POLICY -->
+        <div class="form-group">
+          <label class="form-label">
+            <span>Phương thức thêm danh sách sinh viên</span>
+            <span class="form-label-desc">Có thể cập nhật sau khi lớp được tạo</span>
+          </label>
+          <div class="enrollment-box">
+            <label class="radio-option">
+              <input type="radio" name="enrollMethod" checked>
+              <div>
+                <div class="radio-title">Thêm sinh viên sau (Khởi tạo lớp trống)</div>
+                <div class="radio-desc">Giảng viên hoặc Admin sẽ import danh sách SV hoặc gửi mã lớp sau.</div>
+              </div>
+            </label>
+
+            <label class="radio-option">
+              <input type="radio" name="enrollMethod">
+              <div>
+                <div class="radio-title">Tải lên file danh sách sinh viên Excel (.xlsx / .csv)</div>
+                <div class="radio-desc">Hệ thống tự động ánh xạ MSSV vào lớp và kiểm tra tài khoản đã tồn tại.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- ROW 7: AI MODULES ACTIVATION -->
+        <div class="form-group">
+          <label class="form-label">
+            <span>Kích hoạt các Module AI cho lớp học này</span>
+            <span class="form-label-desc" style="color: var(--green-text); font-weight: 500;">✓ Đồng bộ với Feature Flags</span>
+          </label>
+          <div class="ai-module-grid">
+            <label class="ai-module-item">
+              <input type="checkbox" checked>
+              <div>
+                <div class="ai-item-title">Trợ giảng RAG Tri thức</div>
+                <div class="ai-item-desc">Hỏi đáp tài liệu giáo trình và slide bài giảng của lớp.</div>
+              </div>
+            </label>
+
+            <label class="ai-module-item">
+              <input type="checkbox" checked>
+              <div>
+                <div class="ai-item-title">Chấm Tự luận theo Rubric</div>
+                <div class="ai-item-desc">AI hỗ trợ chấm trước, giảng viên phê duyệt Teacher-in-the-loop.</div>
+              </div>
+            </label>
+
+            <label class="ai-module-item">
+              <input type="checkbox" checked>
+              <div>
+                <div class="ai-item-title">Sinh đề thi Trắc nghiệm</div>
+                <div class="ai-item-desc">Tự động sinh đề theo ma trận Bloom từ tài liệu nạp.</div>
+              </div>
+            </label>
+
+            <label class="ai-module-item">
+              <input type="checkbox" checked>
+              <div>
+                <div class="ai-item-title">Đánh giá Năng lực &amp; Lộ trình</div>
+                <div class="ai-item-desc">Chẩn đoán điểm yếu kiến thức và mở bài kiểm tra vượt cấp.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- FOOTER -->
+      <div class="modal-footer">
+        <button type="button" class="btn-cancel">Hủy bỏ</button>
+        <button type="button" class="btn-submit">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          Mở lớp học phần &amp; Cấp phát không gian
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+
+</body>
+</html>
+

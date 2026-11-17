@@ -1,0 +1,367 @@
+// Schema Core LMS (AUTH + LMSC) — nguồn: docs/project-overview/srs/project-overview-erd.md
+// Chỉ chứa 18 bảng DO CORE LMS SỞ HỮU. Các thực thể của 4 phân hệ AI (câu hỏi, bài thi,
+// bài nộp tự luận, lộ trình, kho tri thức) nằm ở CSDL riêng của từng service theo nguyên
+// tắc database-per-service; chúng chỉ trỏ ngược về đây bằng khóa tham chiếu logic.
+
+Enum user_role {
+  admin
+  instructor
+  student
+}
+
+Enum user_status {
+  pending_activation
+  active
+  locked
+}
+
+Enum session_revoke_reason {
+  logout
+  account_locked
+  password_reset
+  password_changed_elsewhere
+}
+
+Enum catalog_status {
+  active
+  hidden
+}
+
+Enum syllabus_status {
+  uploading
+  queued
+  processing
+  pending_review
+  approved
+  failed
+  cancelled
+  replaced
+}
+
+Enum contribution_level {
+  I
+  R
+  M
+}
+
+Enum bloom_level {
+  recognize
+  understand
+  apply
+}
+
+Enum assessment_form {
+  quiz
+  essay
+  group_assignment
+  participation
+  other
+}
+
+Enum class_status {
+  active
+  ended
+}
+
+Enum enrollment_status {
+  studying
+  withdrawn
+}
+
+Enum material_status {
+  active
+  replaced
+  removed
+}
+
+Enum material_file_type {
+  pdf
+  docx
+  txt
+}
+
+Enum config_scope_mode {
+  ALL
+  CUSTOM
+}
+
+Enum actor_type {
+  user
+  system
+}
+
+Table departments {
+  id uuid [pk]
+  code varchar(20) [unique, not null, note: 'mã Khoa/Viện viết hoa, ví dụ SOICT']
+  name varchar(200) [not null, note: 'tên đầy đủ Khoa/Viện/Trường']
+
+  Note: 'Danh mục Khoa/Viện quản lý môn học và tài khoản'
+}
+
+Table user_accounts {
+  id uuid [pk]
+  department_id uuid [ref: > departments.id, not null, note: 'Khoa/Viện trực thuộc']
+  login_code varchar(50) [unique, not null, note: 'MSSV, MSGV hoặc mã Admin, dùng để đăng nhập']
+  email varchar(150) [unique, not null, note: 'email tổ chức, dùng để đăng nhập']
+  password_hash varchar(255) [not null, note: 'mật khẩu đã mã hóa một chiều Argon2id/bcrypt']
+  full_name varchar(150) [not null]
+  role user_role [not null]
+  status user_status [not null, default: 'pending_activation']
+  must_change_password boolean [not null, default: true, note: 'bắt buộc đổi mật khẩu lần đầu']
+  temp_password_expires_at timestamp [note: 'hạn mật khẩu khởi tạo hoặc tạm, cấp cộng 30 ngày']
+  password_changed_at timestamp
+  last_login_at timestamp
+  created_by uuid [ref: > user_accounts.id, note: 'Admin cấp phát tài khoản này']
+  created_at timestamp [not null, default: `now()`]
+}
+
+Table user_sessions {
+  id uuid [pk]
+  user_id uuid [ref: > user_accounts.id, not null]
+  token_hash varchar(255) [unique, not null, note: 'mã băm refresh token hoặc jti định danh phiên']
+  created_at timestamp [not null, default: `now()`]
+  expires_at timestamp [not null, note: 'thời hạn hết hiệu lực tự nhiên của phiên']
+  last_active_at timestamp [note: 'lần thao tác gần nhất, ghi theo chu kỳ 5-15 phút để tránh ghi dồn']
+  revoked_at timestamp [note: 'rỗng nếu phiên còn hiệu lực']
+  revoke_reason session_revoke_reason
+
+  Indexes {
+    (user_id, revoked_at) [name: 'idx_session_user_active']
+    expires_at [name: 'idx_session_expiry']
+  }
+  Note: 'Phiên được kiểm tra nhanh trên Redis; bảng này giữ bản ghi lưu vết thu hồi'
+}
+
+Table semesters {
+  id uuid [pk]
+  code varchar(20) [unique, not null, note: 'mã học kỳ, ví dụ 2025.2']
+  name varchar(100) [not null]
+  start_date date [not null]
+  end_date date [not null, note: 'phải sau ngày bắt đầu']
+  is_current boolean [not null, default: false, note: 'toàn hệ thống chỉ 1 học kỳ hiện hành']
+
+  Note: 'Ràng buộc 1 học kỳ hiện hành dùng partial unique index WHERE is_current = true, thêm sau khi tạo bảng'
+}
+
+Table courses {
+  id uuid [pk]
+  department_id uuid [ref: > departments.id, not null]
+  code varchar(20) [unique, not null, note: 'mã học phần, khóa sửa khi đã mở lớp']
+  name varchar(200) [not null]
+  credits int [not null, note: 'số tín chỉ 1-10']
+  description text [note: 'đề cương tóm tắt, tùy chọn']
+}
+
+Table course_topics {
+  id uuid [pk]
+  course_id uuid [ref: > courses.id, not null, note: 'dùng chung cho mọi lớp của môn']
+  code varchar(10) [not null, note: 'mã chương, ví dụ C4']
+  name varchar(150) [not null]
+  order_no int [not null]
+  created_by uuid [ref: > user_accounts.id, not null, note: 'giảng viên dạy môn']
+  status catalog_status [not null, default: 'active']
+
+  Indexes {
+    (course_id, code) [unique, name: 'uq_topic_course_code']
+  }
+  Note: 'Chương đã được tham chiếu chỉ chuyển hidden, không xóa'
+}
+
+Table course_syllabi {
+  id uuid [pk]
+  course_id uuid [ref: > courses.id, not null, note: 'đề cương dùng chung mọi lớp của môn']
+  uploaded_by uuid [ref: > user_accounts.id, not null, note: 'giảng viên dạy môn tải lên']
+  file_name varchar(255) [not null]
+  storage_key varchar(255) [unique, not null, note: 'khóa định vị object trên S3/MinIO']
+  file_checksum varchar(64) [note: 'mã băm SHA-256 kiểm tra toàn vẹn tệp']
+  file_size_mb decimal(6,2)
+  version_no int [not null, default: 1]
+  extracted_count int [default: 0, note: 'số chuẩn đầu ra AI bóc tách được']
+  retry_count int [not null, default: 0, note: 'tối đa 3 lần tự thử lại']
+  idempotency_key varchar(100) [unique, note: 'khóa chống gửi trùng tác vụ bóc tách']
+  correlation_id varchar(100) [note: 'mã truy vết xuyên service']
+  failure_reason text
+  status syllabus_status [not null, default: 'uploading']
+  created_at timestamp [not null, default: `now()`]
+  started_at timestamp
+  heartbeat_at timestamp [note: 'nhịp sống worker để phát hiện treo']
+  completed_at timestamp
+  approved_at timestamp [note: 'thời điểm giảng viên duyệt danh sách chuẩn']
+
+  Indexes {
+    (course_id, status) [name: 'idx_syllabus_course_status']
+    (status, heartbeat_at) [name: 'idx_syllabus_reaper']
+  }
+  Note: 'Tác vụ bóc tách chạy ngầm; reaper quét theo status và heartbeat_at'
+}
+
+Table course_outcomes {
+  id uuid [pk]
+  course_id uuid [ref: > courses.id, not null, note: 'dùng chung cho mọi lớp của môn']
+  syllabus_id uuid [ref: > course_syllabi.id, note: 'rỗng nếu giảng viên thêm tay']
+  code varchar(10) [not null, note: 'mã chuẩn trong đề cương, ví dụ CLO1']
+  statement_vi varchar(500) [not null, note: 'phát biểu tiếng Việt']
+  statement_en varchar(500) [note: 'phát biểu tiếng Anh, rỗng nếu đề cương một ngôn ngữ']
+  linked_plo varchar(100) [note: 'mã PLO liên kết, ví dụ PLO 01, PLO 02']
+  contribution_level contribution_level [not null, note: 'mức độ đóng góp trích nguyên văn đề cương']
+  bloom_level bloom_level [note: 'AI suy từ động từ phát biểu, giảng viên chốt, KHÔNG có trong đề cương']
+  order_no int [not null]
+  is_manual boolean [not null, default: false, note: 'giảng viên thêm tay hoặc sửa sau bóc tách']
+  created_by uuid [ref: > user_accounts.id, not null]
+  status catalog_status [not null, default: 'active']
+
+  Indexes {
+    (course_id, code) [unique, name: 'uq_outcome_course_code']
+  }
+  Note: 'Nguồn gắn chuẩn chung cho QLTN, CBTL, LTHT; chuẩn đã tham chiếu chỉ chuyển hidden'
+}
+
+Table topic_outcomes {
+  id uuid [pk]
+  topic_id uuid [ref: > course_topics.id, not null]
+  outcome_id uuid [ref: > course_outcomes.id, not null]
+  syllabus_id uuid [ref: > course_syllabi.id, note: 'rỗng nếu giảng viên nối tay']
+  is_manual boolean [not null, default: false]
+
+  Indexes {
+    (topic_id, outcome_id) [unique, name: 'uq_topic_outcome']
+  }
+  Note: 'Bóc từ bảng Nội dung giảng dạy; căn cứ để AI gán chuẩn cho câu hỏi sinh theo chương'
+}
+
+Table assessment_components {
+  id uuid [pk]
+  course_id uuid [ref: > courses.id, not null]
+  syllabus_id uuid [ref: > course_syllabi.id]
+  name varchar(150) [not null, note: 'ví dụ Tham dự trên lớp, Bài tập nhóm, Thi cuối kỳ']
+  weight_percent decimal(5,2) [not null, note: 'tổng các thành phần của môn bằng 100']
+  timing varchar(200) [note: 'thời gian đánh giá theo đề cương, ví dụ Tuần 15']
+  order_no int [not null]
+}
+
+Table outcome_assessments {
+  id uuid [pk]
+  component_id uuid [ref: > assessment_components.id, not null]
+  outcome_id uuid [ref: > course_outcomes.id, not null]
+  form assessment_form [not null]
+  is_manual boolean [not null, default: false]
+
+  Indexes {
+    (component_id, outcome_id, form) [unique, name: 'uq_outcome_assessment']
+  }
+  Note: 'Ma trận kiểm tra đánh giá; căn cứ cảnh báo khi dùng sai hình thức cho một chuẩn'
+}
+
+Table course_classes {
+  id uuid [pk]
+  semester_id uuid [ref: > semesters.id, not null]
+  course_id uuid [ref: > courses.id, not null]
+  instructor_id uuid [ref: > user_accounts.id, not null, note: 'giảng viên phụ trách chính duy nhất']
+  class_code varchar(30) [not null, note: 'duy nhất trong học kỳ']
+  name varchar(200) [not null]
+  schedule varchar(100) [note: 'ví dụ Thứ 2 tiết 3-5']
+  room varchar(50)
+  current_enrollment int [not null, default: 0, note: 'đếm ghi danh Đang học, giữ để khóa chống vượt sĩ số']
+  max_students int [not null, default: 60, note: 'sĩ số tối đa 1-300']
+  ai_tutor_enabled boolean [not null, default: false]
+  ai_essay_enabled boolean [not null, default: false]
+  ai_quiz_enabled boolean [not null, default: false]
+  ai_path_enabled boolean [not null, default: false]
+  status class_status [not null, default: 'active']
+  created_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (semester_id, class_code) [unique, name: 'uq_class_semester_code']
+    (instructor_id, status) [name: 'idx_class_instructor']
+  }
+}
+
+Table class_enrollments {
+  id uuid [pk]
+  class_id uuid [ref: > course_classes.id, not null]
+  student_id uuid [ref: > user_accounts.id, not null]
+  status enrollment_status [not null, default: 'studying']
+  enrolled_at timestamp [not null, default: `now()`]
+  withdrawn_at timestamp [note: 'rỗng nếu đang học']
+
+  Indexes {
+    (class_id, student_id) [unique, name: 'uq_enrollment_class_student']
+  }
+}
+
+Table course_materials {
+  id uuid [pk]
+  class_id uuid [ref: > course_classes.id, not null, note: 'kho tài liệu dùng chung của lớp']
+  uploaded_by uuid [ref: > user_accounts.id, not null]
+  topic_id uuid [ref: > course_topics.id, note: 'chương liên quan, tùy chọn']
+  previous_version_id uuid [ref: > course_materials.id, note: 'phiên bản bị thay thế']
+  title varchar(250) [not null]
+  file_name varchar(255) [not null]
+  storage_key varchar(255) [unique, not null]
+  file_checksum varchar(64)
+  file_type material_file_type [not null]
+  file_size_mb decimal(6,2) [not null]
+  page_count int
+  has_text_layer boolean [not null, default: false, note: 'tệp không có lớp văn bản vẫn lưu nhưng không dùng cho AI']
+  version_no int [not null, default: 1]
+  status material_status [not null, default: 'active']
+  created_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (class_id, status) [name: 'idx_material_class_status']
+  }
+}
+
+Table notifications {
+  id uuid [pk]
+  recipient_id uuid [ref: > user_accounts.id, not null]
+  class_id uuid [ref: > course_classes.id, note: 'rỗng nếu thông báo chung']
+  type varchar(50) [not null, note: 'WELCOME, CLASS_ASSIGNED, AI_JOB_DONE, AI_JOB_FAILED, GRADE_PUBLISHED, GRADE_ADJUSTED, APPEAL_SUBMITTED, APPEAL_RESOLVED, HELP_NEEDED, LOW_QUESTION_BANK']
+  title varchar(150) [not null]
+  content varchar(500) [not null]
+  link_target varchar(500) [note: 'đường dẫn tới màn hình công việc']
+  is_read boolean [not null, default: false]
+  read_at timestamp
+  created_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (recipient_id, is_read, created_at) [name: 'idx_notification_inbox']
+  }
+}
+
+Table system_configs {
+  config_key varchar(60) [pk, note: 'ví dụ FLAG_AI_TUTOR_RAG, QUOTA_RAG_DAILY']
+  display_name varchar(200) [not null, note: 'tên nghiệp vụ hiển thị trên màn hình cấu hình']
+  config_value varchar(100) [not null, note: 'BẬT/TẮT hoặc con số hạn mức']
+  scope_mode config_scope_mode [not null, default: 'ALL']
+  updated_by uuid [ref: > user_accounts.id]
+  updated_at timestamp [not null, default: `now()`]
+}
+
+Table system_config_class_scopes {
+  config_key varchar(60) [ref: > system_configs.config_key, not null]
+  class_id uuid [ref: > course_classes.id, not null]
+
+  Indexes {
+    (config_key, class_id) [pk]
+  }
+  Note: 'Danh sách lớp áp dụng khi cấu hình ở chế độ CUSTOM'
+}
+
+Table audit_logs {
+  id uuid [pk]
+  actor_id uuid [ref: > user_accounts.id, note: 'rỗng nếu hệ thống tự động']
+  actor_type actor_type [not null, default: 'user']
+  action varchar(50) [not null, note: 'provision_user, reset_password, lock_user, open_class, enroll, update_config, manage_topic...']
+  target_entity varchar(60) [not null, note: 'loại đối tượng bị tác động']
+  target_id varchar(64) [note: 'khóa đối tượng bị tác động']
+  correlation_id varchar(100)
+  details jsonb [note: 'giá trị trước và sau cùng lý do, KHÔNG chứa mật khẩu']
+  created_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (target_entity, target_id) [name: 'idx_audit_target']
+    created_at [name: 'idx_audit_time']
+  }
+  Note: 'Chỉ ghi thêm, không sửa không xóa; cân nhắc phân vùng theo thời gian khi dữ liệu lớn'
+}

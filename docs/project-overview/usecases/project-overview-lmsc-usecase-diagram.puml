@@ -1,0 +1,33 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Quản trị viên" as AD
+actor "Giảng viên" as GV
+actor "Sinh viên" as SV
+
+rectangle "System: LMSC - Học vụ, Lớp học phần và Cấu hình" {
+  usecase "Quản lý danh mục học kỳ, Khoa/Viện, môn học" as L1
+  usecase "Mở lớp và phân công giảng viên" as L2
+  usecase "Đổi giảng viên phụ trách, chỉnh sửa lớp" as L3
+  usecase "Kết thúc lớp học phần" as L4
+  usecase "Ghi danh và rút sinh viên" as L5
+  usecase "Cấu hình AI, hạn mức, giám sát" as L7
+  usecase "Truy cập không gian lớp" as L6
+  usecase "Duy trì danh mục chương" as L8
+  usecase "Quản lý tài liệu học phần" as L9
+}
+
+AD -- L1
+AD -- L2
+AD -- L3
+AD -- L4
+AD -- L5
+AD -- L7
+GV -- L6
+SV -- L6
+GV -- L8
+GV -- L9
+
+L5 ..> L2 : <<extend>>
+@enduml

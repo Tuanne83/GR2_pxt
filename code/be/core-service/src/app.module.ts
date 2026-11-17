@@ -1,0 +1,22 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { PrismaModule } from './prisma/prisma.module';
+
+/**
+ * Gốc của Core LMS.
+ *
+ * Các module nghiệp vụ được thêm dần theo `docs/_shared/sprint-roadmap.md`,
+ * mỗi module ứng với một nhóm chức năng FC (xem CONVENTIONS.md Mục 4):
+ *   auth · academic · classes · topics · outcomes · materials · workspace · config
+ */
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      // Biến môi trường dùng chung cho cả backend và giao diện, ở code/.env
+      envFilePath: ['../../.env'],
+    }),
+    PrismaModule,
+  ],
+})
+export class AppModule {}

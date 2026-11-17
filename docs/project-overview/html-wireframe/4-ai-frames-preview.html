@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GR2 — AI Learning Platform — Figma Design Frames</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --canvas: #FAFAF9;
+      --surface: #FFFFFF;
+      --obsidian: #18181B;
+      --obsidian-hover: #27272A;
+      --ink: #1C1917;
+      --muted: #57534E;
+      --faint: #78716C;
+      --subtle: #A8A29E;
+      --border: #E7E5E4;
+      --border-dark: #D6D3D1;
+      --amber-bg: #FEFCE8;
+      --amber-border: #FEF08A;
+      --amber-text: #854D0E;
+      --amber-badge: #B45309;
+      --green-bg: #F0FDF4;
+      --green-border: #BBF7D0;
+      --green-text: #15803D;
+      --blue-bg: #F0F9FF;
+      --blue-border: #BAE6FD;
+      --blue-text: #0369A1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--canvas);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* PROTOTYPE SWITCHER BAR */
+    .proto-switcher {
+      position: sticky;
+      top: 0;
+      z-index: 9999;
+      background: rgba(24, 24, 27, 0.95);
+      backdrop-filter: blur(8px);
+      color: #FFFFFF;
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .proto-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .proto-badge {
+      background: rgba(255,255,255,0.15);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .proto-nav {
+      display: flex;
+      gap: 8px;
+    }
+    .proto-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #D6D3D1;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .proto-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+    }
+    .proto-btn.active {
+      background: #FFFFFF;
+      color: #18181B;
+      border-color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    /* SCREEN CONTAINER */
+    .screen-view {
+      display: none;
+      width: 1440px;
+      min-height: 960px;
+      margin: 0 auto;
+      background: var(--canvas);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+    }
+    .screen-view.active { display: block; }
+
+    /* SHARED TOP NAV */
+    .top-nav {
+      width: 100%;
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+    }
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .brand-logo {
+      width: 18px;
+      height: 18px;
+      background: var(--obsidian);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .v-divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s;
+    }
+    .back-btn:hover { background: #F5F5F4; }
+    .nav-crumb {
+      font-size: 12px;
+      color: var(--faint);
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .nav-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* SHARED BUTTONS */
+    .btn-primary {
+      height: 40px;
+      padding: 0 20px;
+      background: var(--obsidian);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover { background: var(--obsidian-hover); }
+    .btn-secondary {
+      height: 40px;
+      padding: 0 18px;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s;
+    }
+    .btn-secondary:hover { background: #F5F5F4; }
+    .btn-ghost {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 0 8px;
+    }
+    .btn-ghost:hover { color: var(--ink); }
+
+    /* CONTENT WRAPPER */
+    .content-center {
+      max-width: 960px;
+      margin: 28px auto 60px auto;
+    }
+    .card-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 32px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      margin-top: 20px;
+    }
+
+    /* ===================================================
+       SCREEN 1: SCR-QG-01 (Quiz Configuration)
+       =================================================== */
+    .form-section {
+      margin-bottom: 28px;
+    }
+    .section-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--faint);
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+    }
+    .doc-pill {
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .doc-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      font-size: 13px;
+    }
+    .input-mini {
+      width: 72px;
+      height: 36px;
+      border: 1px solid var(--border-dark);
+      border-radius: 4px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .bloom-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .bloom-card {
+      border-radius: 6px;
+      padding: 14px 16px;
+    }
+    .bloom-rem { background: var(--canvas); border: 1px solid var(--border); }
+    .bloom-und { background: var(--blue-bg); border: 1px solid var(--blue-border); }
+    .bloom-app { background: var(--green-bg); border: 1px solid var(--green-border); }
+    .bloom-bar {
+      display: flex;
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 16px;
+    }
+    .bar-seg { height: 100%; }
+
+    /* ===================================================
+       SCREEN 2: SCR-QG-02 (Quiz Review Editor)
+       =================================================== */
+    .lock-banner {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      border-radius: 8px;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 20px;
+    }
+    .lock-timer {
+      background: #FFFFFF;
+      border: 1px solid #FDE047;
+      color: var(--amber-badge);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-left: 8px;
+    }
+    .q-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px;
+      margin-top: 16px;
+    }
+    .q-card.editable {
+      border: 2px solid var(--obsidian);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+    }
+    .option-row {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .option-row.correct {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: #166534;
+      font-weight: 500;
+    }
+
+    /* ===================================================
+       SCREEN 3: SCR-LP-02 (Roadmap Timeline)
+       =================================================== */
+    .timeline-wrap {
+      position: relative;
+      margin-top: 24px;
+      padding-left: 40px;
+    }
+    .timeline-wrap::before {
+      content: '';
+      position: absolute;
+      left: 14px;
+      top: 16px;
+      bottom: 24px;
+      width: 2px;
+      background: var(--border);
+    }
+    .timeline-node {
+      position: relative;
+      margin-bottom: 24px;
+    }
+    .node-dot {
+      position: absolute;
+      left: -40px;
+      top: 14px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 2;
+    }
+    .node-dot.done {
+      background: var(--green-text);
+      border-color: var(--green-text);
+      color: #FFFFFF;
+    }
+    .node-dot.current {
+      background: var(--obsidian);
+      border-color: var(--obsidian);
+      color: #FFFFFF;
+    }
+    .node-dot.locked {
+      background: #F5F5F4;
+      border-color: var(--border);
+      color: var(--faint);
+    }
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid #F5F5F4;
+      font-size: 13px;
+    }
+
+    /* ===================================================
+       SCREEN 4: SCR-LP-03 (Mastery Test)
+       =================================================== */
+    .palette-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .palette-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .palette-num.done { background: var(--obsidian); color: #FFFFFF; }
+    .palette-num.current { border: 2px solid var(--obsidian); background: #FFFFFF; color: var(--obsidian); font-weight: 700; }
+    .palette-num.unanswered { background: #F5F5F4; border: 1px solid var(--border); color: var(--faint); }
+  </style>
+</head>
+<body>
+
+  <!-- PROTOTYPE SWITCHER TOOLBAR -->
+  <header class="proto-switcher">
+    <div class="proto-title">
+      <span>GR2 AI Learning Platform</span>
+      <span class="proto-badge">4 Figma Frames Preview</span>
+    </div>
+    <nav class="proto-nav">
+      <button class="proto-btn active" onclick="switchView('qg01', this)">1. SCR-QG-01: Cấu hình Sinh đề</button>
+      <button class="proto-btn" onclick="switchView('qg02', this)">2. SCR-QG-02: Duyệt đề & Khóa 15p</button>
+      <button class="proto-btn" onclick="switchView('lp02', this)">3. SCR-LP-02: Roadmap tuần</button>
+      <button class="proto-btn" onclick="switchView('lp03', this)">4. SCR-LP-03: Mastery Test ≥70%</button>
+    </nav>
+  </header>
+
+  <!-- ========================================================
+       FRAME 1: SCR-QG-01 (Cấu hình Sinh đề AI)
+       ======================================================== -->
+  <main id="view-qg01" class="screen-view active">
+    <nav class="top-nav">
+      <div class="nav-left">
+        <div class="nav-brand">
+          <div class="brand-logo">AI</div>
+          <span>AI Learning Platform</span>
+        </div>
+        <div class="v-divider"></div>
+        <button class="back-btn" onclick="alert('Quay về SCR-03 (Course Workspace Shell)')">← Quay lại môn học</button>
+        <span class="nav-crumb">CS101 / Ngân hàng đề trắc nghiệm</span>
+      </div>
+      <div class="nav-right">
+        <span style="font-size: 12px; color: var(--muted);">Vai trò: Giảng viên phụ trách</span>
+        <div class="avatar">TP</div>
+      </div>
+    </nav>
+
+    <div class="content-center">
+      <h1 style="font-size: 22px; font-weight: 700; letter-spacing: -0.02em;">Tự động sinh bộ câu hỏi trắc nghiệm bằng AI</h1>
+      <p style="font-size: 13px; color: var(--muted); margin-top: 4px;">
+        Bóc tách tự động từ bài giảng số, phân rã theo thang đo nhận thức Bloom và chuẩn hóa JSON Schema.
+      </p>
+
+      <section class="card-panel">
+        <!-- Section 1 -->
+        <div class="form-section">
+          <div class="section-tag">1. TÀI LIỆU NGUỒN TRÍCH XUẤT</div>
+          <div class="doc-pill">
+            <div class="doc-info">
+              <span style="font-size: 20px;">📄</span>
+              <div>
+                <strong style="font-size: 13px; color: var(--ink);">Slide_Chuong4_BST_AVL.pdf</strong>
+                <span style="font-size: 12px; color: var(--green-text); margin-left: 8px;">• 42 trang • Đã bóc tách Text Layer</span>
+              </div>
+            </div>
+            <button class="btn-ghost">Đổi tệp khác</button>
+          </div>
+          <div class="range-row">
+            <span>Khoảng trang trích xuất câu hỏi:</span>
+            <span>Từ trang</span>
+            <input type="text" class="input-mini" value="12">
+            <span>đến trang</span>
+            <input type="text" class="input-mini" value="28">
+            <span style="color: var(--faint);">(17 trang được chọn — Chương 4: Cây AVL & Phép xoay)</span>
+          </div>
+        </div>
+
+        <div class="v-divider" style="width: 100%; height: 1px; margin-bottom: 24px;"></div>
+
+        <!-- Section 2 -->
+        <div class="form-section">
+          <div class="section-tag">2. SỐ LƯỢNG & PHÂN BỔ THANG ĐO BLOOM</div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 13px; font-weight: 500;">Tổng số câu hỏi cần tạo:</span>
+            <div style="display: flex; align-items: center; border: 1px solid var(--border-dark); border-radius: 4px; padding: 2px 8px;">
+              <button class="btn-ghost">-</button>
+              <strong style="font-size: 13px; margin: 0 10px;">20 câu</strong>
+              <button class="btn-ghost">+</button>
+            </div>
+          </div>
+
+          <div class="bloom-grid">
+            <div class="bloom-card bloom-rem">
+              <div style="font-size: 12px; font-weight: 600;">Nhận biết (30%)</div>
+              <div style="font-size: 18px; font-weight: 700; margin-top: 6px;">6 câu</div>
+              <div style="font-size: 11px; color: var(--faint); margin-top: 4px;">Khái niệm, định nghĩa cơ bản</div>
+            </div>
+            <div class="bloom-card bloom-und">
+              <div style="font-size: 12px; font-weight: 600; color: var(--blue-text);">Thông hiểu (40%)</div>
+              <div style="font-size: 18px; font-weight: 700; color: var(--blue-text); margin-top: 6px;">8 câu</div>
+              <div style="font-size: 11px; color: var(--blue-text); margin-top: 4px;">Giải thích cơ chế, tính chất</div>
+            </div>
+            <div class="bloom-card bloom-app">
+              <div style="font-size: 12px; font-weight: 600; color: var(--green-text);">Vận dụng (30%)</div>
+              <div style="font-size: 18px; font-weight: 700; color: var(--green-text); margin-top: 6px;">6 câu</div>
+              <div style="font-size: 11px; color: var(--green-text); margin-top: 4px;">Tính toán xoay cây, test case</div>
+            </div>
+          </div>
+
+          <div class="bloom-bar">
+            <div class="bar-seg" style="width: 30%; background: #18181B;"></div>
+            <div class="bar-seg" style="width: 40%; background: #0284C7;"></div>
+            <div class="bar-seg" style="width: 30%; background: #15803D;"></div>
+          </div>
+          <div style="font-size: 11px; color: var(--green-text); font-weight: 600; margin-top: 6px;">✓ Tổng phân bổ đạt đúng 100%</div>
+        </div>
+
+        <div class="v-divider" style="width: 100%; height: 1px; margin-bottom: 24px;"></div>
+
+        <!-- Section 3 -->
+        <div class="form-section">
+          <div class="section-tag">3. RÀNG BUỘC SƯ PHẠM & ĐỊNH DẠNG</div>
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 8px;">
+            <input type="checkbox" checked> Tự động sinh kèm Lời giải chi tiết & Trích dẫn số trang đối chiếu
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+            <input type="checkbox" checked> Quét trùng lặp ngữ nghĩa ≥ 90% với Ngân hàng đề hiện có
+          </label>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 32px;">
+          <button class="btn-ghost">Hủy thao tác</button>
+          <button class="btn-primary" onclick="switchView('qg02', document.querySelectorAll('.proto-btn')[1])">
+            Bắt đầu sinh 20 câu hỏi bằng AI →
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ========================================================
+       FRAME 2: SCR-QG-02 (Duyệt đề & Khóa độc quyền 15p)
+       ======================================================== -->
+  <main id="view-qg02" class="screen-view">
+    <nav class="top-nav">
+      <div class="nav-left">
+        <button class="back-btn" onclick="switchView('qg01', document.querySelectorAll('.proto-btn')[0])">← Quay lại cấu hình</button>
+        <div class="v-divider"></div>
+        <strong style="font-size: 13px;">Biên tập bộ câu hỏi: Cây AVL (20 câu)</strong>
+      </div>
+      <div class="nav-right">
+        <button class="btn-secondary" style="height: 32px; font-size: 12px;">Lưu bản nháp</button>
+        <button class="btn-primary" style="height: 32px; font-size: 12px;">Lưu vào Ngân hàng đề Bộ môn →</button>
+      </div>
+    </nav>
+
+    <div class="content-center">
+      <!-- Lock Banner -->
+      <aside class="lock-banner">
+        <div style="display: flex; align-items: center;">
+          <span style="font-size: 16px; margin-right: 8px;">🔒</span>
+          <span style="font-size: 12px; font-weight: 500; color: var(--amber-text);">Đang giữ quyền biên soạn độc quyền — Khóa tự động giải phóng sau:</span>
+          <span class="lock-timer">13:42</span>
+        </div>
+        <button style="background: #FFFFFF; border: 1px solid var(--amber-badge); color: var(--amber-badge); font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 4px; cursor: pointer;">
+          + Gia hạn thêm 15 phút
+        </button>
+      </aside>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px;">
+        <span style="font-size: 13px; font-weight: 600;">Danh sách 20 câu hỏi đã sinh ngầm thành công • <span style="color: var(--green-text);">0 câu trùng lặp</span></span>
+        <button class="btn-ghost" style="color: var(--obsidian); font-weight: 600;">+ Thêm câu hỏi thủ công</button>
+      </div>
+
+      <!-- Question 1: Active editable -->
+      <article class="q-card editable">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="background: var(--obsidian); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px;">Câu 1 / 20</span>
+            <span style="background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 4px;">Vận dụng</span>
+            <span style="font-size: 11px; color: var(--faint);">📌 Slide_Chuong4_BST.pdf (Trang 18, Mục 4.3)</span>
+          </div>
+          <div style="display: flex; gap: 8px; color: var(--faint); font-size: 14px;">
+            <span>📋</span><span>🗑</span>
+          </div>
+        </div>
+
+        <p style="font-size: 14px; font-weight: 500; line-height: 22px; margin-bottom: 14px;">
+          Cho cây AVL ban đầu rỗng, lần lượt chèn các khóa 10, 20, 30. Thao tác xoay nào sau đây sẽ được thực hiện để tái cân bằng cây?
+        </p>
+
+        <div>
+          <div class="option-row">
+            <input type="radio" name="q1" disabled>
+            <span>A. Xoay đơn sang phải (Right Rotation)</span>
+          </div>
+          <div class="option-row correct">
+            <input type="radio" name="q1" checked disabled>
+            <span style="flex: 1;">B. Xoay đơn sang trái (Left Rotation) tại nút 10</span>
+            <span style="font-size: 11px; font-weight: 700; color: var(--green-text);">✓ Đáp án đúng</span>
+          </div>
+          <div class="option-row">
+            <input type="radio" name="q1" disabled>
+            <span>C. Xoay kép Trái - Phải (Left-Right Rotation)</span>
+          </div>
+          <div class="option-row">
+            <input type="radio" name="q1" disabled>
+            <span>D. Không cần xoay vì cây vẫn thỏa mãn hệ số cân bằng</span>
+          </div>
+        </div>
+
+        <div style="background: var(--canvas); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; margin-top: 14px;">
+          <div style="font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px;">GIẢI THÍCH ĐÁP ÁN & CĂN CỨ HỌC VỤ:</div>
+          <div style="font-size: 12px; color: var(--muted); line-height: 18px;">
+            Khi chèn 10 -> 20 -> 30, hệ số cân bằng tại nút gốc 10 là -2 (lệch hoàn toàn sang phải, trường hợp Right-Right). Do đó cần thực hiện phép xoay đơn sang trái tại nút 10 để nút 20 lên làm gốc mới.
+          </div>
+        </div>
+      </article>
+
+      <!-- Question 2: Collapsed -->
+      <article class="q-card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <strong style="font-size: 12px;">Câu 2 / 20</strong>
+            <span style="background: #F5F5F4; color: var(--muted); font-size: 11px; padding: 2px 6px; border-radius: 4px;">Nhận biết</span>
+            <span style="font-size: 13px; color: var(--ink);">Độ phức tạp thời gian khi tìm kiếm một phần tử trên cây AVL có N nút là bao nhiêu?</span>
+          </div>
+          <span style="font-size: 12px; font-weight: 600; color: var(--green-text);">Đáp án: B (O(log N))</span>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <!-- ========================================================
+       FRAME 3: SCR-LP-02 (Roadmap Lộ trình tuần)
+       ======================================================== -->
+  <main id="view-lp02" class="screen-view">
+    <nav class="top-nav">
+      <div class="nav-left">
+        <div class="nav-brand">
+          <div class="brand-logo">AI</div>
+          <span>AI Learning Platform</span>
+        </div>
+        <div class="v-divider"></div>
+        <button class="back-btn" onclick="alert('Quay về SCR-03 (Course Workspace Shell)')">← Quay lại môn học</button>
+        <span class="nav-crumb">CS101 / Lộ trình học tập thích ứng</span>
+      </div>
+      <div class="nav-right">
+        <div class="avatar">TP</div>
+        <span style="font-size: 13px; font-weight: 500;">Tuấn Phạm</span>
+      </div>
+    </nav>
+
+    <div class="content-center">
+      <!-- Target Banner -->
+      <section class="card-panel" style="margin-top: 0; padding: 20px 24px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h2 style="font-size: 16px; font-weight: 700;">Lộ trình mục tiêu: Điểm số 8.5 / 10.0</h2>
+          <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">Thời lượng: 8 tuần • Đã hoàn thành 2/8 tuần (25%) • 6 giờ học/tuần</div>
+          <div style="width: 280px; height: 6px; background: #F5F5F4; border-radius: 3px; overflow: hidden; margin-top: 8px;">
+            <div style="width: 25%; height: 100%; background: var(--obsidian);"></div>
+          </div>
+        </div>
+        <button class="btn-secondary" style="height: 34px; font-size: 12px;">Tái cân bằng lộ trình</button>
+      </section>
+
+      <!-- Stepper Roadmap -->
+      <div class="timeline-wrap">
+        <!-- Week 1: Done -->
+        <div class="timeline-node">
+          <div class="node-dot done">✓</div>
+          <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <strong style="font-size: 13px;">Tuần 1: Tổng quan CTDL & Phân tích thuật toán O(N)</strong>
+              <div style="font-size: 11px; color: var(--faint); margin-top: 2px;">Hoàn thành 02/11/2026</div>
+            </div>
+            <span style="background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px;">
+              ✓ Đạt Mastery Test: 90%
+            </span>
+          </div>
+        </div>
+
+        <!-- Week 2: Done -->
+        <div class="timeline-node">
+          <div class="node-dot done">✓</div>
+          <div style="background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <strong style="font-size: 13px;">Tuần 2: Danh sách liên kết, Ngăn xếp & Hàng đợi</strong>
+              <div style="font-size: 11px; color: var(--faint); margin-top: 2px;">Hoàn thành 09/11/2026</div>
+            </div>
+            <span style="background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px;">
+              ✓ Đạt Mastery Test: 80%
+            </span>
+          </div>
+        </div>
+
+        <!-- Week 3: ACTIVE -->
+        <div class="timeline-node">
+          <div class="node-dot current">●</div>
+          <div style="background: var(--surface); border: 2px solid var(--obsidian); border-radius: 8px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <span style="background: var(--obsidian); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px;">TUẦN HIỆN TẠI (ĐANG HỌC)</span>
+              <span style="font-size: 12px; font-weight: 500; color: var(--amber-badge);">Hạn hoàn thành: 23:59 Chủ Nhật (17/11)</span>
+            </div>
+            <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 14px;">Tuần 3: Cây nhị phân tìm kiếm (BST) & Cây cân bằng AVL</h3>
+
+            <div class="task-item" style="color: var(--muted); text-decoration: line-through;">
+              <span>☑</span>
+              <span>Nhiệm vụ 1: Đọc Slide bài giảng: Slide_Chuong4_BST.pdf (Trang 12–28)</span>
+            </div>
+            <div class="task-item" style="color: var(--muted); text-decoration: line-through;">
+              <span>☑</span>
+              <span>Nhiệm vụ 2: Hỏi Trợ giảng AI: 2 câu hỏi làm rõ thao tác xoay cây</span>
+            </div>
+
+            <!-- GATEWAY TEST -->
+            <div style="background: var(--canvas); border: 1px solid var(--obsidian); border-radius: 6px; padding: 14px 18px; margin-top: 14px; display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <strong style="font-size: 13px; color: var(--ink);">🎯 Bài kiểm chứng năng lực (Mastery Test Tuần 3)</strong>
+                <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">10 câu trắc nghiệm • 15 phút • Điều kiện vượt qua: Đạt ≥ 70% (7/10 câu)</div>
+              </div>
+              <button class="btn-primary" style="height: 36px;" onclick="switchView('lp03', document.querySelectorAll('.proto-btn')[3])">
+                Bắt đầu kiểm chứng năng lực →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Week 4: Locked -->
+        <div class="timeline-node">
+          <div class="node-dot locked">🔒</div>
+          <div style="background: var(--canvas); border: 1px dashed var(--border-dark); border-radius: 6px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; opacity: 0.7;">
+            <span style="font-size: 13px; color: var(--faint);">Tuần 4: Bảng băm (Hash Table) & Thuật toán xử lý đụng độ</span>
+            <span style="font-size: 11px; color: var(--faint);">🔒 Khóa: Yêu cầu hoàn thành Mastery Test Tuần 3</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================
+       FRAME 4: SCR-LP-03 (Màn thi Mastery Test ≥ 70%)
+       ======================================================== -->
+  <main id="view-lp03" class="screen-view">
+    <nav class="top-nav">
+      <div class="nav-left">
+        <button class="back-btn" onclick="switchView('lp02', document.querySelectorAll('.proto-btn')[2])">← Thoát về Lộ trình</button>
+        <div class="v-divider"></div>
+        <strong style="font-size: 13px;">Mastery Test Tuần 3: Cây BST & AVL</strong>
+      </div>
+      <div class="nav-right">
+        <!-- Timer Pill -->
+        <div style="background: var(--amber-bg); border: 1px solid var(--amber-border); padding: 5px 12px; border-radius: 6px; display: flex; align-items: center; gap: 6px;">
+          <span style="font-size: 12px; color: var(--amber-text);">⏱ Còn lại:</span>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: var(--amber-text);">09:24</span>
+        </div>
+        <button class="btn-primary" style="height: 34px; font-size: 12px;" onclick="alert('Nộp bài thành công! Điểm số: 8/10 (80%) -> Đạt chuẩn Mastery, mở khóa Tuần 4!')">
+          Nộp bài kiểm chứng
+        </button>
+      </div>
+    </nav>
+
+    <div class="content-center">
+      <!-- Question Matrix -->
+      <section class="card-panel" style="margin-top: 0; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 12px; font-weight: 600;">Tiến độ: 5/10 câu đã chọn</span>
+        <div class="palette-box">
+          <div class="palette-num done">1</div>
+          <div class="palette-num done">2</div>
+          <div class="palette-num done">3</div>
+          <div class="palette-num done">4</div>
+          <div class="palette-num current">5</div>
+          <div class="palette-num unanswered">6</div>
+          <div class="palette-num unanswered">7</div>
+          <div class="palette-num unanswered">8</div>
+          <div class="palette-num unanswered">9</div>
+          <div class="palette-num unanswered">10</div>
+        </div>
+        <span style="font-size: 11px; font-weight: 600; color: var(--green-text);">Chuẩn đạt: ≥ 7/10 câu (70%)</span>
+      </section>
+
+      <!-- Question 5 Card -->
+      <article class="card-panel">
+        <div style="background: #F5F5F4; display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 12px;">
+          CÂU HỎI 5 / 10
+        </div>
+        <h2 style="font-size: 15px; font-weight: 500; line-height: 24px; margin-bottom: 20px;">
+          Trong cây AVL, tại một nút bất kỳ, nếu hiệu số chiều cao giữa cây con trái và cây con phải (Balance Factor) là +2 và cây con trái có Balance Factor là -1, thì đây là trường hợp mất cân bằng loại nào và cần xử lý bằng phép xoay nào?
+        </h2>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <label class="option-row" style="cursor: pointer;">
+            <input type="radio" name="mastery_q5">
+            <span>A. Lệch Trái - Trái (LL): Xoay đơn sang phải tại nút gốc.</span>
+          </label>
+          <label class="option-row" style="cursor: pointer;">
+            <input type="radio" name="mastery_q5">
+            <span>B. Lệch Phải - Phải (RR): Xoay đơn sang trái tại nút gốc.</span>
+          </label>
+          <label class="option-row" style="background: #F5F5F4; border: 2px solid var(--obsidian); font-weight: 600; cursor: pointer;">
+            <input type="radio" name="mastery_q5" checked>
+            <span>C. Lệch Trái - Phải (LR): Xoay kép (xoay trái tại nút con trái, sau đó xoay phải tại nút gốc).</span>
+          </label>
+          <label class="option-row" style="cursor: pointer;">
+            <input type="radio" name="mastery_q5">
+            <span>D. Lệch Phải - Trái (RL): Xoay kép (xoay phải tại nút con phải, sau đó xoay trái tại nút gốc).</span>
+          </label>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 28px;">
+          <button class="btn-secondary">← Câu trước</button>
+          <div style="display: flex; gap: 10px;">
+            <button class="btn-secondary">Đánh dấu xem lại</button>
+            <button class="btn-primary">Câu tiếp theo →</button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <script>
+    function switchView(viewId, btn) {
+      document.querySelectorAll('.screen-view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.proto-btn').forEach(el => el.classList.remove('active'));
+      const target = document.getElementById('view-' + viewId);
+      if (target) {
+        target.classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      if (btn) btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>

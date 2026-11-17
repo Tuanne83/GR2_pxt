@@ -1,0 +1,54 @@
+# MCP & Secrets
+.gemini/mcp.json
+.cursor/mcp.json
+.mcp.json
+**/mcp.json
+
+# Biến môi trường — KHÔNG commit, chỉ commit file mẫu .env.example
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+credentials.json
+
+# Node / NestJS / React
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Python / FastAPI
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Prisma
+code/be/**/prisma/migrations/**/migration_lock.toml
+
+# Docker — dữ liệu ổ đĩa của container
+code/**/pgdata/
+code/**/qdrant_storage/
+code/**/rabbitmq_data/
+code/**/redis_data/
+
+# Hệ điều hành & trình soạn thảo
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Rác do công cụ sinh ra
+dbml-error.log
+**/dbml-error.log

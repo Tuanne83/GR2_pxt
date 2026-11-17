@@ -1,0 +1,33 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Sinh viên" as SinhVien
+actor "Giảng viên" as GiangVien
+actor "Dịch vụ AI & Qdrant" as AIService
+
+rectangle "System: ai-tutor-rag" {
+  package "Không gian Hỏi đáp Sinh viên" {
+    usecase "Hỏi đáp tài liệu môn học" as UC_HoiDap
+    usecase "Quản lý phiên hỏi đáp & Xóa mềm" as UC_QuanLyPhien
+    usecase "Đánh giá chất lượng câu trả lời" as UC_DanhGia
+  }
+
+  package "Quản trị Tri thức Giảng viên" {
+    usecase "Lập chỉ mục Kho tri thức lớp học" as UC_LapChiMuc
+    usecase "Biên soạn & Ghim câu trả lời chuẩn" as UC_GhimFAQ
+    usecase "Xem báo cáo thống kê ẩn danh" as UC_XemThongKe
+  }
+}
+
+SinhVien -- UC_HoiDap
+SinhVien -- UC_QuanLyPhien
+SinhVien -- UC_DanhGia
+
+GiangVien -- UC_LapChiMuc
+GiangVien -- UC_GhimFAQ
+GiangVien -- UC_XemThongKe
+
+UC_HoiDap -- AIService
+UC_LapChiMuc -- AIService
+@enduml

@@ -1,0 +1,168 @@
+// Schema TGAR — Trợ giảng ảo hỏi đáp tài liệu (RAG). Nguồn: docs/ai-tutor-rag/srs/ai-tutor-rag-erd.md
+// CSDL riêng của service TGAR (database-per-service). Khóa trỏ sang Core LMS và LTHT
+// (class_id, material_id, topic_id, path_topic_id, các cột người dùng) là THAM CHIẾU LOGIC.
+// Vector embedding nằm ở Qdrant; PostgreSQL chỉ giữ con trỏ qdrant_point_id và dữ liệu
+// nghiệp vụ truy vấn được. Qdrant là chỉ mục phái sinh, dựng lại được từ PDF gốc.
+
+Enum tr_index_status {
+  uploading
+  queued
+  processing
+  ready
+  failed
+  cancelled
+  revoked
+}
+
+Enum tr_pedagogy_mode {
+  theory
+  socratic
+  out_of_scope
+  pinned_faq
+}
+
+Enum tr_message_status {
+  streaming
+  completed
+  stopped
+  timeout
+}
+
+Enum tr_feedback_rating {
+  up
+  down
+}
+
+Enum tr_faq_status {
+  pinned
+  unpinned
+  suspended
+}
+
+Table knowledge_docs {
+  id uuid [pk]
+  material_id uuid [unique, not null, note: 'phiên bản tài liệu PDF được lập chỉ mục — tham chiếu logic sang Core LMS']
+  class_id uuid [not null, note: 'kho tri thức phân lập theo lớp — tham chiếu logic']
+  index_status tr_index_status [not null, default: 'uploading']
+  chunk_count int [default: 0, note: 'số đoạn đã lập chỉ mục']
+  progress_percent int [default: 0]
+  error_message text [note: 'lý do lỗi, E-TR-04 hoặc dịch vụ bận']
+  correlation_id varchar(100) [note: 'mã truy vết tác vụ lập chỉ mục']
+  indexed_at timestamp [note: 'thời điểm đạt Đã sẵn sàng']
+  revoked_at timestamp [note: 'thu hồi chỉ mục khi xóa hoặc thay phiên bản tài liệu']
+
+  Indexes {
+    (class_id, index_status) [name: 'idx_doc_class_status']
+  }
+  Note: 'Lớp có ít nhất 1 tài liệu ready thì mở khóa cổng hỏi đáp cho sinh viên'
+}
+
+Table doc_chunks {
+  id uuid [pk]
+  knowledge_doc_id uuid [ref: > knowledge_docs.id, not null]
+  qdrant_point_id uuid [unique, not null, note: 'dùng chung id với point trên Qdrant']
+  page_no int [not null, note: 'trang nguồn, bắt buộc giữ để trích dẫn']
+  chunk_order int [not null]
+  content text [not null, note: 'đoạn 300-500 từ, gối đầu 50 từ']
+  word_count int
+
+  Indexes {
+    (knowledge_doc_id, chunk_order) [unique, name: 'uq_chunk_doc_order']
+  }
+  Note: 'Nội dung đoạn ở PostgreSQL; Qdrant giữ vector kèm payload lọc theo lớp'
+}
+
+Table chat_sessions {
+  id uuid [pk]
+  class_id uuid [not null, note: 'lớp học phần — tham chiếu logic sang Core LMS']
+  student_id uuid [note: 'sinh viên sở hữu, xóa trắng khi xóa mềm ẩn danh']
+  path_topic_id uuid [note: 'chặng lộ trình đã mở phiên — tham chiếu logic sang LTHT']
+  title varchar(100) [not null, note: '1-100 ký tự']
+  is_deleted boolean [not null, default: false, note: 'xóa mềm khỏi giao diện sinh viên']
+  deleted_at timestamp
+  created_at timestamp [not null, default: `now()`]
+  last_message_at timestamp [note: 'lượt hỏi gần nhất']
+
+  Indexes {
+    (class_id, student_id, is_deleted) [name: 'idx_session_student']
+  }
+}
+
+Table chat_messages {
+  id uuid [pk]
+  session_id uuid [ref: > chat_sessions.id, not null]
+  question_text text [not null, note: '5-1000 ký tự']
+  answer_text text [note: 'câu trả lời đã hiển thị']
+  pedagogy_mode tr_pedagogy_mode
+  pinned_faq_id uuid [ref: > pinned_faqs.id, note: 'câu trả lời chuẩn được dùng']
+  topic_id uuid [note: 'chủ đề phân loại cho thống kê Top 5 — tham chiếu logic']
+  top_similarity decimal(4,3) [note: 'từ chối khi dưới 0.65']
+  status tr_message_status [not null, default: 'streaming']
+  counted_in_quota boolean [not null, default: true, note: 'hoàn trả khi ngoài phạm vi hoặc quá 30 giây']
+  suggested_followups jsonb [note: '2-3 câu hỏi gợi ý tiếp theo']
+  asked_at timestamp [not null, default: `now()`]
+  first_token_ms int [note: 'thời gian ra chữ đầu tiên']
+  completed_at timestamp
+
+  Indexes {
+    (session_id, asked_at) [name: 'idx_message_session']
+    (topic_id, asked_at) [name: 'idx_message_topic_stats']
+  }
+}
+
+Table message_citations {
+  id uuid [pk]
+  message_id uuid [ref: > chat_messages.id, not null]
+  chunk_id uuid [ref: > doc_chunks.id, note: 'rỗng khi tài liệu đã bị xóa']
+  material_name varchar(255) [not null, note: 'tên tài liệu tại thời điểm trả lời']
+  page_no int [not null]
+  quoted_text text [not null, note: 'bản lưu đoạn trích, hiển thị được cả khi tài liệu gốc đã thay đổi']
+
+  Indexes {
+    (message_id) [name: 'idx_citation_message']
+  }
+  Note: 'Đóng băng trích dẫn để câu trả lời cũ đọc lại vẫn đúng'
+}
+
+Table answer_feedbacks {
+  id uuid [pk]
+  message_id uuid [ref: > chat_messages.id, unique, not null, note: 'mỗi câu trả lời 1 đánh giá']
+  rating tr_feedback_rating [not null]
+  reasons jsonb [note: 'wrong_page, hard_to_understand, insufficient']
+  comment varchar(200)
+  created_at timestamp [not null, default: `now()`]
+}
+
+Table pinned_faqs {
+  id uuid [pk]
+  class_id uuid [not null, note: 'lớp áp dụng — tham chiếu logic sang Core LMS']
+  created_by uuid [not null, note: 'giảng viên biên soạn — tham chiếu logic']
+  question_text varchar(500) [not null, note: '5-500 ký tự, so khớp từ 0.80']
+  qdrant_point_id uuid [unique, note: 'vector embedding của question_text trên Qdrant']
+  answer_text text [not null, note: '10-5000 ký tự']
+  material_id uuid [note: 'tài liệu tham chiếu — tham chiếu logic']
+  page_no int
+  quoted_text text [note: 'bản lưu văn bản trang tham chiếu']
+  status tr_faq_status [not null, default: 'pinned']
+  hit_count int [not null, default: 0, note: 'số lượt đã trả lời sinh viên']
+  is_deleted boolean [not null, default: false, note: 'xóa mềm, ngừng khớp câu hỏi']
+  deleted_at timestamp
+  updated_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (class_id, status, is_deleted) [name: 'idx_faq_class_active']
+  }
+}
+
+Table daily_quotas {
+  id uuid [pk]
+  student_id uuid [not null, note: 'tham chiếu logic sang Core LMS']
+  class_id uuid [not null, note: 'tham chiếu logic sang Core LMS']
+  usage_date date [not null, note: 'ngày theo giờ UTC+7']
+  used_count int [not null, default: 0, note: 'mặc định tối đa 50 lượt mỗi ngày']
+
+  Indexes {
+    (student_id, class_id, usage_date) [unique, name: 'uq_quota_student_class_date']
+  }
+  Note: 'Tăng giảm bằng câu lệnh nguyên tử có điều kiện, hoặc qua bộ đếm nguyên tử trên Redis'
+}

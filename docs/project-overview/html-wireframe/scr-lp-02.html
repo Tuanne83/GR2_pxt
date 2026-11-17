@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1440, initial-scale=1.0">
+  <title>SCR-LP-02 — Roadmap Tuần</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --canvas: #FAFAF9;
+      --surface: #FFFFFF;
+      --obsidian: #18181B;
+      --ink: #1C1917;
+      --muted: #57534E;
+      --faint: #78716C;
+      --border: #E7E5E4;
+      --border-dark: #D6D3D1;
+      --amber-badge: #B45309;
+      --green-bg: #F0FDF4;
+      --green-border: #BBF7D0;
+      --green-text: #15803D;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { width: 1440px; min-height: 960px; margin: 0 auto; background: var(--canvas); color: var(--ink); font-family: 'Inter', sans-serif; }
+    .top-nav { height: 56px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+    .btn-primary { height: 36px; padding: 0 16px; background: var(--obsidian); color: #fff; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-secondary { height: 34px; padding: 0 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .back-btn { height: 32px; padding: 0 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .timeline-wrap { position: relative; margin-top: 24px; padding-left: 40px; }
+    .timeline-wrap::before { content: ''; position: absolute; left: 14px; top: 16px; bottom: 24px; width: 2px; background: var(--border); }
+    .timeline-node { position: relative; margin-bottom: 24px; }
+    .node-dot { position: absolute; left: -40px; top: 14px; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; z-index: 2; }
+    .node-dot.done { background: var(--green-text); color: #fff; }
+    .node-dot.current { background: var(--obsidian); color: #fff; }
+    .node-dot.locked { background: #F5F5F4; border: 1px solid var(--border); color: var(--faint); }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div style="display:flex; align-items:center; gap:14px;">
+      <div style="width:18px; height:18px; background:var(--obsidian); border-radius:4px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:700;">AI</div>
+      <span style="font-weight:600; font-size:14px;">AI Learning Platform</span>
+      <div style="width:1px; height:18px; background:var(--border);"></div>
+      <button class="back-btn">← Quay lại môn học</button>
+      <span style="font-size:12px; color:var(--faint);">CS101 / Lộ trình học tập thích ứng</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div style="width:32px; height:32px; border-radius:50%; background:var(--border); display:flex; align-items:center; justify-content:center; font-weight:600; font-size:12px;">TP</div>
+      <span style="font-size:13px; font-weight:500;">Tuấn Phạm</span>
+    </div>
+  </nav>
+
+  <div style="max-width:960px; margin:28px auto 60px auto;">
+    <!-- Target Banner -->
+    <div style="background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:20px 24px; display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <h2 style="font-size:16px; font-weight:700;">Lộ trình mục tiêu: Điểm số 8.5 / 10.0</h2>
+        <div style="font-size:12px; color:var(--muted); margin-top:4px;">Thời lượng: 8 tuần • Đã hoàn thành 2/8 tuần (25%) • 6 giờ học/tuần</div>
+        <div style="width:280px; height:6px; background:#F5F5F4; border-radius:3px; overflow:hidden; margin-top:8px;">
+          <div style="width:25%; height:100%; background:var(--obsidian);"></div>
+        </div>
+      </div>
+      <button class="btn-secondary">Tái cân bằng lộ trình</button>
+    </div>
+
+    <!-- Stepper Roadmap -->
+    <div class="timeline-wrap">
+      <!-- Week 1: Done -->
+      <div class="timeline-node">
+        <div class="node-dot done">✓</div>
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:14px 18px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong style="font-size:13px;">Tuần 1: Tổng quan CTDL & Phân tích thuật toán O(N)</strong>
+            <div style="font-size:11px; color:var(--faint); margin-top:2px;">Hoàn thành 02/11/2026</div>
+          </div>
+          <span style="background:var(--green-bg); color:var(--green-text); border:1px solid var(--green-border); font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;">
+            ✓ Đạt Mastery Test: 90%
+          </span>
+        </div>
+      </div>
+
+      <!-- Week 2: Done -->
+      <div class="timeline-node">
+        <div class="node-dot done">✓</div>
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:14px 18px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong style="font-size:13px;">Tuần 2: Danh sách liên kết, Ngăn xếp & Hàng đợi</strong>
+            <div style="font-size:11px; color:var(--faint); margin-top:2px;">Hoàn thành 09/11/2026</div>
+          </div>
+          <span style="background:var(--green-bg); color:var(--green-text); border:1px solid var(--green-border); font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;">
+            ✓ Đạt Mastery Test: 80%
+          </span>
+        </div>
+      </div>
+
+      <!-- Week 3: ACTIVE -->
+      <div class="timeline-node">
+        <div class="node-dot current">●</div>
+        <div style="background:var(--surface); border:2px solid var(--obsidian); border-radius:8px; padding:20px; box-shadow:0 4px 12px rgba(0,0,0,0.06);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <span style="background:var(--obsidian); color:#fff; font-size:11px; font-weight:700; padding:2px 8px; border-radius:4px;">TUẦN HIỆN TẠI (ĐANG HỌC)</span>
+            <span style="font-size:12px; font-weight:500; color:var(--amber-badge);">Hạn hoàn thành: 23:59 Chủ Nhật (17/11)</span>
+          </div>
+          <h3 style="font-size:16px; font-weight:700; margin-bottom:14px;">Tuần 3: Cây nhị phân tìm kiếm (BST) & Cây cân bằng AVL</h3>
+
+          <div style="display:flex; align-items:center; gap:10px; padding:8px 0; color:var(--muted); text-decoration:line-through; font-size:13px;">
+            <span>☑</span><span>Nhiệm vụ 1: Đọc Slide bài giảng: Slide_Chuong4_BST.pdf (Trang 12–28)</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; padding:8px 0; color:var(--muted); text-decoration:line-through; font-size:13px;">
+            <span>☑</span><span>Nhiệm vụ 2: Hỏi Trợ giảng AI: 2 câu hỏi làm rõ thao tác xoay cây</span>
+          </div>
+
+          <!-- GATEWAY TEST -->
+          <div style="background:var(--canvas); border:1px solid var(--obsidian); border-radius:6px; padding:14px 18px; margin-top:14px; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <strong style="font-size:13px;">🎯 Bài kiểm chứng năng lực (Mastery Test Tuần 3)</strong>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">10 câu trắc nghiệm • 15 phút • Điều kiện vượt qua: Đạt ≥ 70% (7/10 câu)</div>
+            </div>
+            <button class="btn-primary">Bắt đầu kiểm chứng năng lực →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Week 4: Locked -->
+      <div class="timeline-node">
+        <div class="node-dot locked">🔒</div>
+        <div style="background:var(--canvas); border:1px dashed var(--border-dark); border-radius:6px; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; opacity:0.7;">
+          <span style="font-size:13px; color:var(--faint);">Tuần 4: Bảng băm (Hash Table) & Thuật toán xử lý đụng độ</span>
+          <span style="font-size:11px; color:var(--faint);">🔒 Khóa: Yêu cầu hoàn thành Mastery Test Tuần 3</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

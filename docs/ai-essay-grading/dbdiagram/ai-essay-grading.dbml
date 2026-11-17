@@ -1,0 +1,194 @@
+// Schema CBTL — Chấm bài tự luận theo barem. Nguồn: docs/ai-essay-grading/srs/ai-essay-grading-erd.md
+// CSDL riêng của service CBTL (database-per-service). Khóa trỏ sang Core LMS
+// (class_id, outcome_id, các cột người dùng) là THAM CHIẾU LOGIC, không khai khóa ngoại vật lý.
+
+Enum eg_assignment_status {
+  draft
+  published
+  closed
+}
+
+Enum eg_submission_file_type {
+  pdf
+  jpg
+  jpeg
+  png
+}
+
+Enum eg_submission_status {
+  not_submitted
+  no_submission
+  submitted
+  grading
+  pending_review
+  approved
+  grading_error
+  published
+  regrading
+  republished
+}
+
+Enum eg_regrade_status {
+  pending
+  resolved
+}
+
+Enum eg_regrade_decision {
+  accepted
+  rejected
+}
+
+Enum eg_score_change_source {
+  regrade
+  manual_adjust
+}
+
+Table essay_assignments {
+  id uuid [pk]
+  class_id uuid [not null, note: 'lớp học phần — tham chiếu logic sang Core LMS']
+  created_by uuid [not null, note: 'giảng viên ra đề — tham chiếu logic']
+  title varchar(250) [not null, note: 'tối thiểu 5 ký tự']
+  prompt text [not null, note: 'nội dung đề bài']
+  model_answer text [note: 'đáp án mẫu tóm tắt, ẩn với sinh viên']
+  due_at timestamp [not null, note: 'hạn nộp']
+  close_at timestamp [not null, note: 'hạn đóng, lớn hơn hoặc bằng hạn nộp']
+  regrade_window_days int [not null, default: 7, note: 'số ngày nhận phúc khảo 1-30']
+  allow_handwriting boolean [not null, default: false, note: 'cho nộp ảnh quét bài viết tay để OCR']
+  status eg_assignment_status [not null, default: 'draft']
+  published_at timestamp
+  scores_published_at timestamp [note: 'lần công bố điểm đầu tiên']
+
+  Indexes {
+    (class_id, status) [name: 'idx_assignment_class_status']
+  }
+}
+
+Table rubric_criteria {
+  id uuid [pk]
+  assignment_id uuid [ref: > essay_assignments.id, not null]
+  outcome_id uuid [note: 'chuẩn đầu ra chính của tiêu chí — tham chiếu logic; rỗng nếu môn chưa khai chuẩn']
+  warn_form_mismatch boolean [not null, default: false, note: 'đề cương không đánh giá chuẩn này bằng bài luận']
+  code varchar(20) [not null, note: 'mã phân cấp, ví dụ C1.1']
+  description text [not null, note: 'yêu cầu để đạt điểm tiêu chí']
+  max_score decimal(4,2) [not null, note: 'lớn hơn 0, tổng các tiêu chí bằng 10.0']
+  order_no int [not null]
+  ai_suggested boolean [not null, default: false]
+
+  Indexes {
+    (assignment_id, code) [unique, name: 'uq_criterion_assignment_code']
+  }
+  Note: 'Chuẩn đầu ra gắn ở cấp tiêu chí để tính được mỗi chuẩn chiếm bao nhiêu điểm trên thang 10'
+}
+
+Table essay_submissions {
+  id uuid [pk]
+  assignment_id uuid [ref: > essay_assignments.id, not null]
+  student_id uuid [not null, note: 'sinh viên nộp — tham chiếu logic sang Core LMS']
+  draft_text text [note: 'bản nháp tự lưu mỗi 30 giây']
+  draft_saved_at timestamp
+  content_text text [note: 'nội dung bài làm gõ trực tiếp']
+  file_name varchar(255)
+  storage_key varchar(255) [note: 'khóa định vị object trên S3/MinIO, rỗng nếu gõ trực tiếp']
+  file_checksum varchar(64)
+  file_type eg_submission_file_type
+  is_handwritten boolean [not null, default: false]
+  ocr_text text [note: 'văn bản nhận diện từ ảnh quét']
+  ocr_confidence decimal(5,2) [note: 'cờ vàng khi dưới 80']
+  submitted_at timestamp [note: 'bản nộp sau ghi đè bản trước']
+  is_late boolean [not null, default: false, note: 'nộp sau hạn nộp nhưng trước hạn đóng']
+  locked_at timestamp [note: 'thời điểm khóa bài để chấm']
+  version int [not null, default: 1, note: 'chống tự lưu ghi đè khi bài đã khóa']
+  max_similarity decimal(5,2) [note: 'cờ đỏ khi từ 80']
+  grading_retry_count int [not null, default: 0, note: 'tối đa 3 lần tự thử lại']
+  grading_started_at timestamp [note: 'để phát hiện worker treo']
+  grading_idempotency_key varchar(100) [unique, note: 'khóa chống chấm trùng lặp']
+  grading_error text
+  ai_total_score decimal(4,1) [note: 'tổng điểm AI đề xuất']
+  final_total_score decimal(4,1) [note: 'tổng điểm chốt thang 10']
+  approved_by uuid [note: 'giảng viên duyệt điểm, giữ nguyên khi đổi giảng viên phụ trách']
+  approved_at timestamp
+  changed_after_publish boolean [not null, default: false, note: 'điểm sửa sau công bố, hiển thị bôi đỏ']
+  status eg_submission_status [not null, default: 'not_submitted']
+  published_at timestamp
+
+  Indexes {
+    (assignment_id, student_id) [unique, name: 'uq_submission_assignment_student']
+    (assignment_id, status) [name: 'idx_submission_progress']
+    (status, grading_started_at) [name: 'idx_submission_reaper']
+  }
+}
+
+Table criterion_scores {
+  id uuid [pk]
+  submission_id uuid [ref: > essay_submissions.id, not null]
+  criterion_id uuid [ref: > rubric_criteria.id, not null]
+  ai_score decimal(4,2) [note: 'điểm AI đề xuất, từ 0 đến điểm tối đa của tiêu chí']
+  evidence_text text [note: 'câu trích nguyên văn hoặc Không tìm thấy bằng chứng']
+  ai_feedback text [note: 'nhận xét lý do cho hoặc trừ điểm']
+  final_score decimal(4,2) [note: 'điểm giảng viên chốt, bước 0.1']
+  lecturer_feedback text
+  is_manual boolean [not null, default: false, note: 'giảng viên chấm thủ công bài Chấm lỗi']
+
+  Indexes {
+    (submission_id, criterion_id) [unique, name: 'uq_score_submission_criterion']
+  }
+}
+
+Table similarity_matches {
+  id uuid [pk]
+  submission_id uuid [ref: > essay_submissions.id, not null, note: 'bài đang xét']
+  matched_submission_id uuid [ref: > essay_submissions.id, not null, note: 'bài đối ứng cùng bài tập']
+  similarity_percent decimal(5,2) [not null, note: 'ghi nhận khi từ 80']
+  overlap_excerpt jsonb [note: 'mảng các đoạn trùng để bôi đỏ khi đối chiếu']
+  reviewed boolean [not null, default: false]
+  reviewed_by uuid [note: 'giảng viên thẩm định — tham chiếu logic']
+  reviewed_at timestamp
+
+  Indexes {
+    (submission_id, matched_submission_id) [unique, name: 'uq_similarity_pair']
+  }
+}
+
+Table regrade_requests {
+  id uuid [pk]
+  submission_id uuid [ref: > essay_submissions.id, not null]
+  explanation text [not null, note: 'giải trình 20-1000 ký tự']
+  submitted_at timestamp [not null, default: `now()`, note: 'phải trong thời hạn phúc khảo']
+  status eg_regrade_status [not null, default: 'pending']
+  decision eg_regrade_decision
+  lecturer_response text [note: 'tối thiểu 10 ký tự']
+  resolved_by uuid [note: 'giảng viên xử lý — tham chiếu logic']
+  resolved_at timestamp
+
+  Indexes {
+    (submission_id, status) [name: 'idx_regrade_submission']
+  }
+}
+
+Table regrade_criteria {
+  id uuid [pk]
+  request_id uuid [ref: > regrade_requests.id, not null]
+  criterion_id uuid [ref: > rubric_criteria.id, not null]
+
+  Indexes {
+    (request_id, criterion_id) [unique, name: 'uq_regrade_criterion']
+  }
+  Note: 'Các tiêu chí sinh viên khiếu nại trong một đơn phúc khảo'
+}
+
+Table score_change_logs {
+  id uuid [pk]
+  submission_id uuid [ref: > essay_submissions.id, not null]
+  criterion_id uuid [ref: > rubric_criteria.id, not null]
+  old_score decimal(4,2) [not null]
+  new_score decimal(4,2) [not null]
+  reason text [not null, note: 'lý do hoặc phản hồi, tối thiểu 10 ký tự']
+  source eg_score_change_source [not null]
+  changed_by uuid [not null, note: 'giảng viên sửa — tham chiếu logic']
+  changed_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (submission_id, changed_at) [name: 'idx_score_log_submission']
+  }
+  Note: 'Chỉ ghi thêm — bằng chứng kiểm toán khi sửa điểm sau công bố'
+}

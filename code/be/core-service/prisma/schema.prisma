@@ -1,0 +1,435 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("CORE_DATABASE_URL")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model assessment_components {
+  id                  String                @id @db.Uuid
+  course_id           String                @db.Uuid
+  syllabus_id         String?               @db.Uuid
+  name                String                @db.VarChar(150)
+  weight_percent      Decimal               @db.Decimal(5, 2)
+  timing              String?               @db.VarChar(200)
+  order_no            Int
+  courses             courses               @relation(fields: [course_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  course_syllabi      course_syllabi?       @relation(fields: [syllabus_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  outcome_assessments outcome_assessments[]
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model audit_logs {
+  id             String         @id @db.Uuid
+  actor_id       String?        @db.Uuid
+  actor_type     actor_type     @default(user)
+  action         String         @db.VarChar(50)
+  target_entity  String         @db.VarChar(60)
+  target_id      String?        @db.VarChar(64)
+  correlation_id String?        @db.VarChar(100)
+  details        Json?
+  created_at     DateTime       @default(now()) @db.Timestamp(6)
+  user_accounts  user_accounts? @relation(fields: [actor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([target_entity, target_id], map: "idx_audit_target")
+  @@index([created_at], map: "idx_audit_time")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model class_enrollments {
+  id             String            @id @db.Uuid
+  class_id       String            @db.Uuid
+  student_id     String            @db.Uuid
+  status         enrollment_status @default(studying)
+  enrolled_at    DateTime          @default(now()) @db.Timestamp(6)
+  withdrawn_at   DateTime?         @db.Timestamp(6)
+  course_classes course_classes    @relation(fields: [class_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_accounts  user_accounts     @relation(fields: [student_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([class_id, student_id], map: "uq_enrollment_class_student")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model course_classes {
+  id                         String                       @id @db.Uuid
+  semester_id                String                       @db.Uuid
+  course_id                  String                       @db.Uuid
+  instructor_id              String                       @db.Uuid
+  class_code                 String                       @db.VarChar(30)
+  name                       String                       @db.VarChar(200)
+  schedule                   String?                      @db.VarChar(100)
+  room                       String?                      @db.VarChar(50)
+  current_enrollment         Int                          @default(0)
+  max_students               Int                          @default(60)
+  ai_tutor_enabled           Boolean                      @default(false)
+  ai_essay_enabled           Boolean                      @default(false)
+  ai_quiz_enabled            Boolean                      @default(false)
+  ai_path_enabled            Boolean                      @default(false)
+  status                     class_status                 @default(active)
+  created_at                 DateTime                     @default(now()) @db.Timestamp(6)
+  class_enrollments          class_enrollments[]
+  courses                    courses                      @relation(fields: [course_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_accounts              user_accounts                @relation(fields: [instructor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  semesters                  semesters                    @relation(fields: [semester_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  course_materials           course_materials[]
+  notifications              notifications[]
+  system_config_class_scopes system_config_class_scopes[]
+
+  @@unique([semester_id, class_code], map: "uq_class_semester_code")
+  @@index([instructor_id, status], map: "idx_class_instructor")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model course_materials {
+  id                     String             @id @db.Uuid
+  class_id               String             @db.Uuid
+  uploaded_by            String             @db.Uuid
+  topic_id               String?            @db.Uuid
+  previous_version_id    String?            @db.Uuid
+  title                  String             @db.VarChar(250)
+  file_name              String             @db.VarChar(255)
+  storage_key            String             @unique @db.VarChar(255)
+  file_checksum          String?            @db.VarChar(64)
+  file_type              material_file_type
+  file_size_mb           Decimal            @db.Decimal(6, 2)
+  page_count             Int?
+  has_text_layer         Boolean            @default(false)
+  version_no             Int                @default(1)
+  status                 material_status    @default(active)
+  created_at             DateTime           @default(now()) @db.Timestamp(6)
+  course_classes         course_classes     @relation(fields: [class_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  course_materials       course_materials?  @relation("course_materialsTocourse_materials", fields: [previous_version_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  other_course_materials course_materials[] @relation("course_materialsTocourse_materials")
+  course_topics          course_topics?     @relation(fields: [topic_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_accounts          user_accounts      @relation(fields: [uploaded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([class_id, status], map: "idx_material_class_status")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model course_outcomes {
+  id                  String                @id @db.Uuid
+  course_id           String                @db.Uuid
+  syllabus_id         String?               @db.Uuid
+  code                String                @db.VarChar(10)
+  statement_vi        String                @db.VarChar(500)
+  statement_en        String?               @db.VarChar(500)
+  linked_plo          String?               @db.VarChar(100)
+  contribution_level  contribution_level
+  bloom_level         bloom_level?
+  order_no            Int
+  is_manual           Boolean               @default(false)
+  created_by          String                @db.Uuid
+  status              catalog_status        @default(active)
+  courses             courses               @relation(fields: [course_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_accounts       user_accounts         @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  course_syllabi      course_syllabi?       @relation(fields: [syllabus_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  outcome_assessments outcome_assessments[]
+  topic_outcomes      topic_outcomes[]
+
+  @@unique([course_id, code], map: "uq_outcome_course_code")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model course_syllabi {
+  id                    String                  @id @db.Uuid
+  course_id             String                  @db.Uuid
+  uploaded_by           String                  @db.Uuid
+  file_name             String                  @db.VarChar(255)
+  storage_key           String                  @unique @db.VarChar(255)
+  file_checksum         String?                 @db.VarChar(64)
+  file_size_mb          Decimal?                @db.Decimal(6, 2)
+  version_no            Int                     @default(1)
+  extracted_count       Int?                    @default(0)
+  retry_count           Int                     @default(0)
+  idempotency_key       String?                 @unique @db.VarChar(100)
+  correlation_id        String?                 @db.VarChar(100)
+  failure_reason        String?
+  status                syllabus_status         @default(uploading)
+  created_at            DateTime                @default(now()) @db.Timestamp(6)
+  started_at            DateTime?               @db.Timestamp(6)
+  heartbeat_at          DateTime?               @db.Timestamp(6)
+  completed_at          DateTime?               @db.Timestamp(6)
+  approved_at           DateTime?               @db.Timestamp(6)
+  assessment_components assessment_components[]
+  course_outcomes       course_outcomes[]
+  courses               courses                 @relation(fields: [course_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_accounts         user_accounts           @relation(fields: [uploaded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  topic_outcomes        topic_outcomes[]
+
+  @@index([course_id, status], map: "idx_syllabus_course_status")
+  @@index([status, heartbeat_at], map: "idx_syllabus_reaper")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model course_topics {
+  id               String             @id @db.Uuid
+  course_id        String             @db.Uuid
+  code             String             @db.VarChar(10)
+  name             String             @db.VarChar(150)
+  order_no         Int
+  created_by       String             @db.Uuid
+  status           catalog_status     @default(active)
+  course_materials course_materials[]
+  courses          courses            @relation(fields: [course_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_accounts    user_accounts      @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  topic_outcomes   topic_outcomes[]
+
+  @@unique([course_id, code], map: "uq_topic_course_code")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model courses {
+  id                    String                  @id @db.Uuid
+  department_id         String                  @db.Uuid
+  code                  String                  @unique @db.VarChar(20)
+  name                  String                  @db.VarChar(200)
+  credits               Int
+  description           String?
+  assessment_components assessment_components[]
+  course_classes        course_classes[]
+  course_outcomes       course_outcomes[]
+  course_syllabi        course_syllabi[]
+  course_topics         course_topics[]
+  departments           departments             @relation(fields: [department_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model departments {
+  id            String          @id @db.Uuid
+  code          String          @unique @db.VarChar(20)
+  name          String          @db.VarChar(200)
+  courses       courses[]
+  user_accounts user_accounts[]
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model notifications {
+  id             String          @id @db.Uuid
+  recipient_id   String          @db.Uuid
+  class_id       String?         @db.Uuid
+  type           String          @db.VarChar(50)
+  title          String          @db.VarChar(150)
+  content        String          @db.VarChar(500)
+  link_target    String?         @db.VarChar(500)
+  is_read        Boolean         @default(false)
+  read_at        DateTime?       @db.Timestamp(6)
+  created_at     DateTime        @default(now()) @db.Timestamp(6)
+  course_classes course_classes? @relation(fields: [class_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_accounts  user_accounts   @relation(fields: [recipient_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([recipient_id, is_read, created_at], map: "idx_notification_inbox")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model outcome_assessments {
+  id                    String                @id @db.Uuid
+  component_id          String                @db.Uuid
+  outcome_id            String                @db.Uuid
+  form                  assessment_form
+  is_manual             Boolean               @default(false)
+  assessment_components assessment_components @relation(fields: [component_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  course_outcomes       course_outcomes       @relation(fields: [outcome_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([component_id, outcome_id, form], map: "uq_outcome_assessment")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model semesters {
+  id             String           @id @db.Uuid
+  code           String           @unique @db.VarChar(20)
+  name           String           @db.VarChar(100)
+  start_date     DateTime         @db.Date
+  end_date       DateTime         @db.Date
+  is_current     Boolean          @default(false)
+  course_classes course_classes[]
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model system_config_class_scopes {
+  config_key     String         @db.VarChar(60)
+  class_id       String         @db.Uuid
+  course_classes course_classes @relation(fields: [class_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  system_configs system_configs @relation(fields: [config_key], references: [config_key], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([config_key, class_id])
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model system_configs {
+  config_key                 String                       @id @db.VarChar(60)
+  display_name               String                       @db.VarChar(200)
+  config_value               String                       @db.VarChar(100)
+  scope_mode                 config_scope_mode            @default(ALL)
+  updated_by                 String?                      @db.Uuid
+  updated_at                 DateTime                     @default(now()) @db.Timestamp(6)
+  system_config_class_scopes system_config_class_scopes[]
+  user_accounts              user_accounts?               @relation(fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model topic_outcomes {
+  id              String          @id @db.Uuid
+  topic_id        String          @db.Uuid
+  outcome_id      String          @db.Uuid
+  syllabus_id     String?         @db.Uuid
+  is_manual       Boolean         @default(false)
+  course_outcomes course_outcomes @relation(fields: [outcome_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  course_syllabi  course_syllabi? @relation(fields: [syllabus_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  course_topics   course_topics   @relation(fields: [topic_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([topic_id, outcome_id], map: "uq_topic_outcome")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model user_accounts {
+  id                       String              @id @db.Uuid
+  department_id            String              @db.Uuid
+  login_code               String              @unique @db.VarChar(50)
+  email                    String              @unique @db.VarChar(150)
+  password_hash            String              @db.VarChar(255)
+  full_name                String              @db.VarChar(150)
+  role                     user_role
+  status                   user_status         @default(pending_activation)
+  must_change_password     Boolean             @default(true)
+  temp_password_expires_at DateTime?           @db.Timestamp(6)
+  password_changed_at      DateTime?           @db.Timestamp(6)
+  last_login_at            DateTime?           @db.Timestamp(6)
+  created_by               String?             @db.Uuid
+  created_at               DateTime            @default(now()) @db.Timestamp(6)
+  audit_logs               audit_logs[]
+  class_enrollments        class_enrollments[]
+  course_classes           course_classes[]
+  course_materials         course_materials[]
+  course_outcomes          course_outcomes[]
+  course_syllabi           course_syllabi[]
+  course_topics            course_topics[]
+  notifications            notifications[]
+  system_configs           system_configs[]
+  user_accounts            user_accounts?      @relation("user_accountsTouser_accounts", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  other_user_accounts      user_accounts[]     @relation("user_accountsTouser_accounts")
+  departments              departments         @relation(fields: [department_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  user_sessions            user_sessions[]
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model user_sessions {
+  id             String                 @id @db.Uuid
+  user_id        String                 @db.Uuid
+  token_hash     String                 @unique @db.VarChar(255)
+  created_at     DateTime               @default(now()) @db.Timestamp(6)
+  expires_at     DateTime               @db.Timestamp(6)
+  last_active_at DateTime?              @db.Timestamp(6)
+  revoked_at     DateTime?              @db.Timestamp(6)
+  revoke_reason  session_revoke_reason?
+  user_accounts  user_accounts          @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([expires_at], map: "idx_session_expiry")
+  @@index([user_id, revoked_at], map: "idx_session_user_active")
+}
+
+enum actor_type {
+  user
+  system
+}
+
+enum assessment_form {
+  quiz
+  essay
+  group_assignment
+  participation
+  other
+}
+
+enum bloom_level {
+  recognize
+  understand
+  apply
+}
+
+enum catalog_status {
+  active
+  hidden
+}
+
+enum class_status {
+  active
+  ended
+}
+
+enum config_scope_mode {
+  ALL
+  CUSTOM
+}
+
+enum contribution_level {
+  I
+  R
+  M
+}
+
+enum enrollment_status {
+  studying
+  withdrawn
+}
+
+enum material_file_type {
+  pdf
+  docx
+  txt
+}
+
+enum material_status {
+  active
+  replaced
+  removed
+}
+
+enum session_revoke_reason {
+  logout
+  account_locked
+  password_reset
+  password_changed_elsewhere
+}
+
+enum syllabus_status {
+  uploading
+  queued
+  processing
+  pending_review
+  approved
+  failed
+  cancelled
+  replaced
+}
+
+enum user_role {
+  admin
+  instructor
+  student
+}
+
+enum user_status {
+  pending_activation
+  active
+  locked
+}

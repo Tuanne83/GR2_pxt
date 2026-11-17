@@ -1,0 +1,152 @@
+// Schema LTHT — Lộ trình học tập cá nhân hóa. Nguồn: docs/ai-learning-path/srs/ai-learning-path-erd.md
+// CSDL riêng của service LTHT (database-per-service). Khóa trỏ sang Core LMS và sang QLTN
+// (enrollment_id, class_id, topic_id, material_id, question_version_id...) là THAM CHIẾU LOGIC.
+// Chuẩn đầu ra KHÔNG lưu ở đây — đi theo câu hỏi lấy từ ngân hàng QLTN.
+
+Enum lp_job_type {
+  create
+  recreate
+  rebalance
+}
+
+Enum lp_job_status {
+  queued
+  processing
+  succeeded
+  failed
+}
+
+Enum lp_path_status {
+  active
+  completed
+  archived
+}
+
+Enum lp_topic_status {
+  locked
+  learning
+  needs_review
+  completed
+}
+
+Enum lp_completion_mode {
+  passed
+  self_confirmed
+}
+
+Enum lp_attempt_status {
+  in_progress
+  submitted
+}
+
+Enum lp_submit_mode {
+  manual
+  auto_timeout
+}
+
+Table learning_paths {
+  id uuid [pk]
+  enrollment_id uuid [not null, note: 'ghi danh của sinh viên — tham chiếu logic sang Core LMS']
+  student_id uuid [not null, note: 'bản sao đọc từ ghi danh để tự chủ truy vấn, không join chéo CSDL']
+  class_id uuid [not null, note: 'bản sao đọc']
+  semester_id uuid [not null, note: 'bản sao đọc, dùng kiểm hạn mức 3 lần mỗi kỳ']
+  version_no int [not null, default: 1, note: 'mỗi kỳ tối đa 3 bản']
+  target_score decimal(3,1) [not null, note: 'điểm mục tiêu 5.0-10.0, bước 0.5']
+  duration_weeks int [not null, note: 'thời hạn 1-16 tuần, gồm cả số tuần gia hạn']
+  hours_per_week int [not null, note: 'quỹ giờ tự học 1-40 giờ mỗi tuần']
+  progress_percent decimal(5,2) [not null, default: 0]
+  status lp_path_status [not null, default: 'active']
+  created_at timestamp [not null, default: `now()`]
+  completed_at timestamp
+  archived_at timestamp [note: 'chuyển lưu trữ khi bản mới sinh thành công']
+
+  Indexes {
+    (enrollment_id, status) [name: 'idx_path_enrollment']
+    (class_id, status) [name: 'idx_path_class_monitor']
+  }
+  Note: 'Mỗi ghi danh chỉ có 1 lộ trình active; ràng buộc dùng chỉ mục duy nhất có điều kiện'
+}
+
+Table path_jobs {
+  id uuid [pk]
+  enrollment_id uuid [not null, note: 'tham chiếu logic sang Core LMS']
+  student_id uuid [not null, note: 'bản sao đọc']
+  class_id uuid [not null, note: 'bản sao đọc']
+  path_id uuid [ref: > learning_paths.id, note: 'lộ trình được tạo hoặc tái cân bằng']
+  job_type lp_job_type [not null]
+  idempotency_key varchar(100) [unique, note: 'khóa chống gửi trùng']
+  correlation_id varchar(100) [note: 'mã truy vết xuyên service']
+  target_score decimal(3,1) [note: 'giữ tham số để Thử lại không phải nhập lại']
+  duration_weeks int
+  hours_per_week int
+  extend_weeks int [note: 'số tuần gia hạn khi tái cân bằng']
+  retry_count int [not null, default: 0, note: 'tối đa 3, lấy từ cấu hình hệ thống']
+  status lp_job_status [not null, default: 'queued']
+  error_code varchar(20) [note: 'E-LP-04 khi thất bại']
+  created_at timestamp [not null, default: `now()`]
+  started_at timestamp
+  heartbeat_at timestamp [note: 'nhịp sống worker để phát hiện treo']
+  finished_at timestamp
+
+  Indexes {
+    (status, heartbeat_at) [name: 'idx_job_reaper']
+    (enrollment_id, status) [name: 'idx_job_enrollment']
+  }
+  Note: 'Tối đa 1 job queued hoặc processing cho mỗi ghi danh'
+}
+
+Table path_topics {
+  id uuid [pk]
+  path_id uuid [ref: > learning_paths.id, not null]
+  topic_id uuid [not null, note: 'chương của môn — tham chiếu logic sang Core LMS']
+  week_no int [not null]
+  order_no int [not null, note: 'thứ tự mở khóa']
+  due_at timestamp [note: 'hạn hoàn thành tuần']
+  material_id uuid [note: 'tài liệu giao đọc — tham chiếu logic']
+  page_from int
+  page_to int
+  reading_viewed boolean [not null, default: false]
+  suggested_questions jsonb [note: '1-3 câu gợi ý hỏi Trợ giảng']
+  status lp_topic_status [not null, default: 'locked']
+  consecutive_fail_count int [not null, default: 0, note: 'về 0 khi đạt']
+  best_score decimal(4,1) [note: 'điểm kiểm chứng cao nhất']
+  completion_mode lp_completion_mode
+  completed_at timestamp
+
+  Indexes {
+    (path_id, order_no) [unique, name: 'uq_topic_path_order']
+  }
+}
+
+Table mastery_attempts {
+  id uuid [pk]
+  path_topic_id uuid [ref: > path_topics.id, not null]
+  question_count int [not null, note: 'số câu bốc được 5-10']
+  status lp_attempt_status [not null, default: 'in_progress']
+  started_at timestamp [not null, default: `now()`, note: 'làm trong 15 phút']
+  submitted_at timestamp
+  submit_mode lp_submit_mode
+  correct_count int
+  score decimal(4,1) [note: 'thang 10, làm tròn 1 chữ số']
+  passed boolean [note: 'đạt khi từ 7.0']
+  is_review boolean [not null, default: false, note: 'làm lại để ôn chủ đề đã hoàn thành']
+
+  Indexes {
+    (path_topic_id, started_at) [name: 'idx_attempt_topic']
+  }
+}
+
+Table mastery_answers {
+  id uuid [pk]
+  attempt_id uuid [ref: > mastery_attempts.id, not null]
+  question_version_id uuid [not null, note: 'câu nhãn Quiz tuần — tham chiếu logic sang CSDL QLTN']
+  order_no int [not null]
+  selected_labels varchar(20) [note: 'mảng lựa chọn đã chọn, sắp xếp chuẩn']
+  is_correct boolean [note: 'đúng khi chọn đủ và chỉ đúng tập đáp án đúng']
+  saved_at timestamp
+
+  Indexes {
+    (attempt_id, order_no) [unique, name: 'uq_answer_attempt_order']
+  }
+  Note: 'Chuẩn đầu ra của câu suy từ question_version_id bên QLTN, không lưu lại ở đây'
+}

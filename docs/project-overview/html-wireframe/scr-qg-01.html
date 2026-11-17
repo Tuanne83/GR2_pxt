@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1440, initial-scale=1.0">
+  <title>SCR-QG-01 — Cấu hình Sinh đề AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --canvas: #FAFAF9;
+      --surface: #FFFFFF;
+      --obsidian: #18181B;
+      --obsidian-hover: #27272A;
+      --ink: #1C1917;
+      --muted: #57534E;
+      --faint: #78716C;
+      --border: #E7E5E4;
+      --border-dark: #D6D3D1;
+      --green-bg: #F0FDF4;
+      --green-border: #BBF7D0;
+      --green-text: #15803D;
+      --blue-bg: #F0F9FF;
+      --blue-border: #BAE6FD;
+      --blue-text: #0369A1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 1440px;
+      min-height: 960px;
+      margin: 0 auto;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .top-nav {
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+    }
+    .nav-left { display: flex; align-items: center; gap: 14px; }
+    .brand-logo { width: 18px; height: 18px; background: var(--obsidian); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 700; }
+    .v-divider { width: 1px; height: 18px; background: var(--border); }
+    .back-btn { height: 32px; padding: 0 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--ink); cursor: pointer; }
+    .btn-primary { height: 40px; padding: 0 20px; background: var(--obsidian); color: #fff; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-ghost { background: transparent; border: none; color: var(--muted); font-size: 13px; cursor: pointer; }
+    .content-center { max-width: 960px; margin: 28px auto 60px auto; }
+    .card-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-top: 20px; }
+    .section-tag { font-size: 11px; font-weight: 600; color: var(--faint); letter-spacing: 0.05em; margin-bottom: 12px; }
+    .doc-pill { background: var(--canvas); border: 1px solid var(--border); border-radius: 6px; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; }
+    .bloom-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 12px; }
+    .bloom-card { border-radius: 6px; padding: 14px 16px; }
+    .bloom-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-left">
+      <div style="display:flex; align-items:center; gap:8px; font-weight:600; font-size:14px;">
+        <div class="brand-logo">AI</div>
+        <span>AI Learning Platform</span>
+      </div>
+      <div class="v-divider"></div>
+      <button class="back-btn">← Quay lại môn học</button>
+      <span style="font-size:12px; color:var(--faint);">CS101 / Ngân hàng đề trắc nghiệm</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span style="font-size:12px; color:var(--muted);">Vai trò: Giảng viên phụ trách</span>
+      <div style="width:32px; height:32px; border-radius:50%; background:var(--border); display:flex; align-items:center; justify-content:center; font-weight:600; font-size:12px;">TP</div>
+    </div>
+  </nav>
+
+  <div class="content-center">
+    <h1 style="font-size:22px; font-weight:700; letter-spacing:-0.02em;">Tự động sinh bộ câu hỏi trắc nghiệm bằng AI</h1>
+    <p style="font-size:13px; color:var(--muted); margin-top:4px;">Bóc tách tự động từ bài giảng số, phân rã theo thang đo nhận thức Bloom và chuẩn hóa JSON Schema.</p>
+
+    <div class="card-panel">
+      <!-- Section 1 -->
+      <div style="margin-bottom:28px;">
+        <div class="section-tag">1. TÀI LIỆU NGUỒN TRÍCH XUẤT</div>
+        <div class="doc-pill">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span style="font-size:20px;">📄</span>
+            <div>
+              <strong style="font-size:13px;">Slide_Chuong4_BST_AVL.pdf</strong>
+              <span style="font-size:12px; color:var(--green-text); margin-left:8px;">• 42 trang • Đã bóc tách Text Layer</span>
+            </div>
+          </div>
+          <button class="btn-ghost">Đổi tệp khác</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px; margin-top:14px; font-size:13px;">
+          <span>Khoảng trang trích xuất: Từ trang</span>
+          <input type="text" value="12" style="width:64px; height:36px; border:1px solid var(--border-dark); border-radius:4px; text-align:center; font-weight:600;">
+          <span>đến</span>
+          <input type="text" value="28" style="width:64px; height:36px; border:1px solid var(--border-dark); border-radius:4px; text-align:center; font-weight:600;">
+          <span style="color:var(--faint);">(17 trang — Chương 4: Cây AVL & Phép xoay)</span>
+        </div>
+      </div>
+
+      <div class="v-divider" style="width:100%; height:1px; margin-bottom:24px;"></div>
+
+      <!-- Section 2 -->
+      <div style="margin-bottom:28px;">
+        <div class="section-tag">2. SỐ LƯỢNG & PHÂN BỔ THANG ĐO BLOOM</div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:13px; font-weight:500;">Tổng số câu hỏi cần tạo:</span>
+          <div style="display:flex; align-items:center; border:1px solid var(--border-dark); border-radius:4px; padding:2px 8px;">
+            <button class="btn-ghost">-</button>
+            <strong style="font-size:13px; margin:0 10px;">20 câu</strong>
+            <button class="btn-ghost">+</button>
+          </div>
+        </div>
+
+        <div class="bloom-grid">
+          <div class="bloom-card" style="background:var(--canvas); border:1px solid var(--border);">
+            <div style="font-size:12px; font-weight:600;">Nhận biết (30%)</div>
+            <div style="font-size:18px; font-weight:700; margin-top:6px;">6 câu</div>
+          </div>
+          <div class="bloom-card" style="background:var(--blue-bg); border:1px solid var(--blue-border); color:var(--blue-text);">
+            <div style="font-size:12px; font-weight:600;">Thông hiểu (40%)</div>
+            <div style="font-size:18px; font-weight:700; margin-top:6px;">8 câu</div>
+          </div>
+          <div class="bloom-card" style="background:var(--green-bg); border:1px solid var(--green-border); color:var(--green-text);">
+            <div style="font-size:12px; font-weight:600;">Vận dụng (30%)</div>
+            <div style="font-size:18px; font-weight:700; margin-top:6px;">6 câu</div>
+          </div>
+        </div>
+
+        <div class="bloom-bar">
+          <div style="width:30%; background:#18181B;"></div>
+          <div style="width:40%; background:#0284C7;"></div>
+          <div style="width:30%; background:#15803D;"></div>
+        </div>
+        <div style="font-size:11px; color:var(--green-text); font-weight:600; margin-top:6px;">✓ Tổng phân bổ đạt đúng 100%</div>
+      </div>
+
+      <div class="v-divider" style="width:100%; height:1px; margin-bottom:24px;"></div>
+
+      <!-- Section 3 -->
+      <div style="margin-bottom:28px;">
+        <div class="section-tag">3. RÀNG BUỘC SƯ PHẠM & ĐỊNH DẠNG</div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:8px;">
+          <input type="checkbox" checked> Tự động sinh kèm Lời giải chi tiết & Trích dẫn số trang đối chiếu
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px;">
+          <input type="checkbox" checked> Quét trùng lặp ngữ nghĩa ≥ 90% với Ngân hàng đề hiện có
+        </label>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:32px;">
+        <button class="btn-ghost">Hủy thao tác</button>
+        <button class="btn-primary">Bắt đầu sinh 20 câu hỏi bằng AI →</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

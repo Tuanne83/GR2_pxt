@@ -1,0 +1,294 @@
+// Schema QLTN — Sinh đề trắc nghiệm. Nguồn: docs/ai-quiz-generation/srs/ai-quiz-generation-erd.md
+// CSDL riêng của service QLTN (database-per-service). Các khóa trỏ sang Core LMS
+// (course_id, class_id, topic_id, outcome_id, material_id, các cột người dùng) là
+// THAM CHIẾU LOGIC — không khai ràng buộc khóa ngoại vật lý xuyên dịch vụ.
+
+Enum qg_set_status {
+  uploading
+  queued
+  processing
+  pending_review
+  approved
+  failed
+  cancelled
+}
+
+Enum qg_lock_release_reason {
+  saved
+  cancelled
+  expired
+  tab_closed
+  extension_exhausted
+  instructor_changed
+}
+
+Enum qg_bloom_level {
+  recognize
+  understand
+  apply
+}
+
+Enum qg_outcome_source {
+  topic_map
+  ai_inferred
+  manual
+}
+
+Enum qg_draft_status {
+  active
+  deleted
+}
+
+Enum qg_question_status {
+  active
+  hidden
+}
+
+Enum qg_question_purpose {
+  formative_weekly
+  official_exam
+}
+
+Enum qg_exam_status {
+  unpublished
+  published
+}
+
+Enum qg_submit_mode {
+  manual
+  auto_timeout
+  closed_by_lecturer
+}
+
+Enum qg_attempt_status {
+  in_progress
+  submitted
+  graded
+}
+
+Table question_sets {
+  id uuid [pk]
+  material_id uuid [not null, note: 'tài liệu nguồn trong kho lớp — tham chiếu logic sang Core LMS']
+  created_by uuid [not null, note: 'giảng viên yêu cầu sinh — tham chiếu logic sang Core LMS']
+  page_from int [not null]
+  page_to int [not null, note: 'cách trang bắt đầu tối đa 100 trang']
+  requested_count int [not null, note: 'số câu yêu cầu 1-50']
+  ratio_recognize int [not null, note: 'tỷ lệ Nhận biết phần trăm']
+  ratio_understand int [not null]
+  ratio_apply int [not null, note: 'tổng ba mức bằng 100']
+  language varchar(5) [not null, default: 'vi']
+  ai_focus_note text [note: 'ghi chú trọng tâm cho AI, tùy chọn']
+  generated_count int [default: 0]
+  retry_count int [not null, default: 0, note: 'tối đa 3 lần tự thử lại']
+  failure_reason text
+  idempotency_key varchar(100) [unique, note: 'khóa chống gửi trùng']
+  correlation_id varchar(100) [note: 'mã truy vết xuyên service']
+  status qg_set_status [not null, default: 'uploading']
+  created_at timestamp [not null, default: `now()`]
+  started_at timestamp
+  heartbeat_at timestamp [note: 'nhịp sống worker để phát hiện treo']
+  completed_at timestamp
+
+  Indexes {
+    (status, heartbeat_at) [name: 'idx_set_reaper']
+    (material_id, created_at) [name: 'idx_set_material']
+  }
+  Note: 'Mỗi tài liệu chỉ được dùng sinh đề tối đa 20 lần'
+}
+
+Table set_outcome_quotas {
+  id uuid [pk]
+  question_set_id uuid [ref: > question_sets.id, not null]
+  outcome_id uuid [not null, note: 'chuẩn đầu ra — tham chiếu logic sang Core LMS']
+  requested_count int [not null, note: 'số câu yêu cầu cho chuẩn này']
+  generated_count int [default: 0]
+
+  Indexes {
+    (question_set_id, outcome_id) [unique, name: 'uq_quota_set_outcome']
+  }
+  Note: 'Tổng requested_count các dòng bằng requested_count của bộ câu hỏi'
+}
+
+Table edit_locks {
+  id uuid [pk]
+  question_set_id uuid [ref: > question_sets.id, not null]
+  holder_id uuid [not null, note: 'giảng viên đang giữ khóa — tham chiếu logic']
+  acquired_at timestamp [not null, default: `now()`]
+  expires_at timestamp [not null, note: 'hết hạn sau 15 phút không thao tác']
+  extension_count int [not null, default: 0, note: 'tối đa 3 lần gia hạn']
+  released_at timestamp [note: 'rỗng nếu đang giữ khóa']
+  release_reason qg_lock_release_reason
+
+  Indexes {
+    (question_set_id, released_at) [name: 'idx_lock_active']
+  }
+  Note: 'Chống kẹt khóa bằng chỉ mục duy nhất có điều kiện WHERE released_at IS NULL'
+}
+
+Table draft_questions {
+  id uuid [pk]
+  question_set_id uuid [ref: > question_sets.id, not null]
+  order_no int [not null, note: 'đổi được khi kéo-thả']
+  stem text [not null, note: 'tối thiểu 10 ký tự']
+  bloom_level qg_bloom_level [not null]
+  outcome_id uuid [note: 'chuẩn đầu ra chính — tham chiếu logic; rỗng nếu môn chưa khai chuẩn']
+  outcome_source qg_outcome_source [note: 'căn cứ gán chuẩn']
+  warn_topic_mismatch boolean [not null, default: false, note: 'chuẩn không thuộc ánh xạ chương của tài liệu nguồn']
+  warn_form_mismatch boolean [not null, default: false, note: 'đề cương không đánh giá chuẩn này bằng trắc nghiệm']
+  warn_bloom_mismatch boolean [not null, default: false, note: 'mức Bloom của câu lệch mức đã chốt cho chuẩn']
+  is_multi_answer boolean [not null, default: false]
+  explanation text [not null, note: 'tối thiểu 10 ký tự']
+  source_material_id uuid [note: 'tài liệu trích dẫn — tham chiếu logic; rỗng với câu thêm tay']
+  source_page int
+  source_section varchar(200)
+  is_manual boolean [not null, default: false]
+  duplicate_question_id uuid [ref: > questions.id, note: 'câu trong ngân hàng nghi trùng']
+  similarity_score decimal(4,3) [note: 'cảnh báo khi trên 0.90']
+  status qg_draft_status [not null, default: 'active']
+
+  Indexes {
+    (question_set_id, order_no) [name: 'idx_draft_order']
+  }
+}
+
+Table draft_options {
+  id uuid [pk]
+  draft_question_id uuid [ref: > draft_questions.id, not null]
+  label varchar(1) [not null, note: 'A đến F']
+  content text [not null]
+  is_correct boolean [not null, default: false]
+
+  Indexes {
+    (draft_question_id, label) [unique, name: 'uq_draft_option_label']
+  }
+}
+
+Table questions {
+  id uuid [pk]
+  course_id uuid [not null, note: 'ngân hàng cấp môn — tham chiếu logic sang Core LMS']
+  topic_id uuid [note: 'chương — tham chiếu logic sang Core LMS']
+  outcome_id uuid [note: 'chuẩn đầu ra chính — bắt buộc khi môn đã khai chuẩn']
+  owner_id uuid [not null, note: 'giảng viên tạo, chỉ người này được sửa']
+  origin_set_id uuid [ref: > question_sets.id, note: 'bộ câu hỏi sinh ra, rỗng nếu thêm thẳng']
+  purpose qg_question_purpose [not null]
+  explanation text [not null, note: 'bản mới nhất, không tách theo phiên bản']
+  source_material_id uuid
+  source_page int
+  source_section varchar(200)
+  current_version_no int [not null, default: 1]
+  status qg_question_status [not null, default: 'active']
+  created_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (course_id, status) [name: 'idx_question_course']
+    (course_id, outcome_id) [name: 'idx_question_outcome']
+    (course_id, topic_id) [name: 'idx_question_topic']
+  }
+}
+
+Table question_versions {
+  id uuid [pk]
+  question_id uuid [ref: > questions.id, not null]
+  version_no int [not null]
+  stem text [not null]
+  bloom_level qg_bloom_level [not null]
+  is_multi_answer boolean [not null, default: false]
+  created_by uuid [not null, note: 'người tạo phiên bản — tham chiếu logic']
+  created_at timestamp [not null, default: `now()`]
+
+  Indexes {
+    (question_id, version_no) [unique, name: 'uq_version_question_no']
+  }
+  Note: 'Sửa câu hỏi sinh phiên bản mới để đề đã xuất bản không bị đổi theo'
+}
+
+Table question_options {
+  id uuid [pk]
+  question_version_id uuid [ref: > question_versions.id, not null]
+  label varchar(1) [not null, note: 'A đến F']
+  content text [not null]
+  is_correct boolean [not null, default: false]
+
+  Indexes {
+    (question_version_id, label) [unique, name: 'uq_question_option_label']
+  }
+}
+
+Table quiz_exams {
+  id uuid [pk]
+  class_id uuid [not null, note: 'lớp học phần — tham chiếu logic sang Core LMS']
+  created_by uuid [not null, note: 'giảng viên tạo đề — tham chiếu logic']
+  title varchar(250) [not null]
+  purpose qg_question_purpose [not null]
+  duration_minutes int [not null]
+  due_at timestamp [note: 'hạn nộp, mốc khuyến nghị']
+  close_at timestamp [not null, note: 'hạn đóng, mốc cứng cho cả lớp']
+  closed_early_at timestamp [note: 'giảng viên đóng đề sớm']
+  status qg_exam_status [not null, default: 'unpublished']
+  published_at timestamp [note: 'thời điểm xuất bản và đóng băng đề']
+
+  Indexes {
+    (class_id, status) [name: 'idx_exam_class_status']
+  }
+}
+
+Table exam_questions {
+  id uuid [pk]
+  exam_id uuid [ref: > quiz_exams.id, not null]
+  question_version_id uuid [ref: > question_versions.id, not null, note: 'phiên bản được chụp lại']
+  order_no int [not null]
+  stem text [not null, note: 'nội dung đã đóng băng']
+  bloom_level qg_bloom_level [not null]
+  outcome_id uuid [note: 'chuẩn đầu ra đã đóng băng — tham chiếu logic']
+  outcome_code varchar(10) [note: 'mã chuẩn đã đóng băng, giữ nguyên khi chuẩn bị ẩn hoặc đổi mã']
+  is_multi_answer boolean [not null, default: false]
+
+  Indexes {
+    (exam_id, order_no) [unique, name: 'uq_exam_question_order']
+    (exam_id, outcome_code) [name: 'idx_exam_outcome_coverage']
+  }
+  Note: 'Đóng băng cả mã chuẩn để bảng độ phủ của đề đã xuất bản không sai lệch về sau'
+}
+
+Table exam_options {
+  id uuid [pk]
+  exam_question_id uuid [ref: > exam_questions.id, not null]
+  label varchar(1) [not null, note: 'A đến F']
+  content text [not null, note: 'đã đóng băng']
+  is_correct boolean [not null, default: false, note: 'chỉ sửa khi chấm lại do lỗi đáp án']
+
+  Indexes {
+    (exam_question_id, label) [unique, name: 'uq_exam_option_label']
+  }
+}
+
+Table quiz_attempts {
+  id uuid [pk]
+  exam_id uuid [ref: > quiz_exams.id, not null]
+  student_id uuid [not null, note: 'sinh viên làm bài — tham chiếu logic sang Core LMS']
+  started_at timestamp [not null, default: `now()`]
+  submitted_at timestamp
+  submit_mode qg_submit_mode
+  score decimal(4,1) [note: 'thang 10, làm tròn 1 chữ số']
+  previous_score decimal(4,1) [note: 'điểm trước khi chấm lại']
+  correct_count int
+  status qg_attempt_status [not null, default: 'in_progress']
+  regraded_at timestamp
+
+  Indexes {
+    (exam_id, student_id) [unique, name: 'uq_attempt_exam_student']
+  }
+}
+
+Table attempt_answers {
+  id uuid [pk]
+  attempt_id uuid [ref: > quiz_attempts.id, not null]
+  exam_question_id uuid [ref: > exam_questions.id, not null]
+  selected_labels varchar(20) [note: 'mảng lựa chọn đã chọn, sắp xếp chuẩn']
+  is_correct boolean [note: 'đúng khi chọn đủ và chỉ đúng tập đáp án đúng']
+  saved_at timestamp [note: 'lần lưu tự động gần nhất']
+
+  Indexes {
+    (attempt_id, exam_question_id) [unique, name: 'uq_answer_attempt_question']
+  }
+}

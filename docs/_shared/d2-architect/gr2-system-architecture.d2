@@ -1,0 +1,125 @@
+direction: right
+
+Users: "Người dùng" {
+  Admin: "Quản trị viên" {
+    shape: person
+    style.fill: "#E8F0FE"
+  }
+  GV: "Giảng viên" {
+    shape: person
+    style.fill: "#E8F0FE"
+  }
+  SV: "Sinh viên" {
+    shape: person
+    style.fill: "#E8F0FE"
+  }
+}
+
+Core: "Core LMS Service (AUTH + LMSC)" {
+  style.fill: "#FFF4E5"
+
+  GW: "API Gateway"
+  Auth: "Xác thực & Phiên đăng nhập"
+  Academic: "Học vụ, Lớp học phần & Cấu hình AI"
+  Noti: "Tài liệu học phần & Thông báo"
+  DB: "PostgreSQL (Core)" {
+    shape: cylinder
+    style.fill: "#E6F4EA"
+  }
+}
+
+AI: "Phân hệ AI (database-per-service)" {
+  QLTN: "QLTN — Sinh đề trắc nghiệm" {
+    W: "AI Worker"
+    DB: "PostgreSQL (QLTN)" {
+      shape: cylinder
+      style.fill: "#E6F4EA"
+    }
+  }
+
+  CBTL: "CBTL — Chấm bài tự luận" {
+    W: "AI Worker"
+    DB: "PostgreSQL (CBTL)" {
+      shape: cylinder
+      style.fill: "#E6F4EA"
+    }
+  }
+
+  LTHT: "LTHT — Lộ trình học tập" {
+    W: "AI Worker"
+    DB: "PostgreSQL (LTHT)" {
+      shape: cylinder
+      style.fill: "#E6F4EA"
+    }
+  }
+
+  TGAR: "TGAR — Trợ giảng RAG" {
+    W: "AI Worker"
+    DB: "PostgreSQL (TGAR)" {
+      shape: cylinder
+      style.fill: "#E6F4EA"
+    }
+  }
+}
+
+MQ: "RabbitMQ\n(hàng đợi tác vụ & sự kiện)" {
+  shape: queue
+  style.fill: "#F3E8FD"
+}
+
+Infra: "Kho dữ liệu dùng chung" {
+  Redis: "Redis" {
+    shape: cylinder
+  }
+  Qdrant: "Qdrant (Vector DB)" {
+    shape: cylinder
+  }
+  Files: "MinIO / S3 (tệp tài liệu, bài nộp)" {
+    shape: cylinder
+  }
+}
+
+Ext: "Dịch vụ ngoài" {
+  style.stroke-dash: 3
+  LLM: "LLM API (Gemini / OpenAI / Ollama)"
+}
+
+Users.Admin -> Core.GW: "quản trị tài khoản, học vụ"
+Users.GV -> Core.GW: "dạy học, duyệt kết quả AI"
+Users.SV -> Core.GW: "học tập, làm bài, hỏi đáp"
+
+Core.GW -> Core.Auth: "kiểm tra đăng nhập, phân quyền"
+Core.GW -> Core.Academic
+Core.GW -> Core.Noti
+
+Core.Auth -> Infra.Redis: "kiểm tra & thu hồi phiên"
+Core.Auth -> Core.DB: "tài khoản, lưu vết phiên"
+Core.Academic -> Core.DB: "đọc/ghi"
+Core.Noti -> Core.DB: "đọc/ghi"
+Core.Noti -> Infra.Files: "lưu giáo trình, slide"
+
+Core.GW -> MQ: "đẩy tác vụ AI"
+Core.Academic -> MQ: "sự kiện đổi tài liệu, đổi giảng viên"
+MQ -> Core.Noti: "kết quả AI xong hoặc lỗi"
+
+MQ -> AI.QLTN.W: "yêu cầu sinh đề"
+MQ -> AI.CBTL.W: "yêu cầu chấm bài"
+MQ -> AI.LTHT.W: "yêu cầu tạo lộ trình"
+MQ -> AI.TGAR.W: "yêu cầu lập chỉ mục"
+
+AI.QLTN.W -> AI.QLTN.DB: "đọc/ghi"
+AI.CBTL.W -> AI.CBTL.DB: "đọc/ghi"
+AI.LTHT.W -> AI.LTHT.DB: "đọc/ghi"
+AI.TGAR.W -> AI.TGAR.DB: "đọc/ghi"
+
+AI.QLTN.W -> Infra.Files: "đọc giáo trình nguồn"
+AI.CBTL.W -> Infra.Files: "đọc tệp bài nộp"
+AI.TGAR.W -> Infra.Files: "mở PDF đối chiếu trích dẫn"
+
+AI.TGAR.W -> Infra.Qdrant: "lập chỉ mục & tìm theo ngữ nghĩa"
+AI.TGAR.W -> Infra.Redis: "đếm hạn mức hỏi theo ngày"
+
+AI.QLTN.W -> Ext.LLM: "sinh câu hỏi theo mức Bloom"
+AI.CBTL.W -> Ext.LLM: "chấm theo barem, trích bằng chứng"
+AI.LTHT.W -> Ext.LLM: "soạn chặng lộ trình"
+AI.TGAR.W -> Ext.LLM: "sinh câu trả lời kèm trích dẫn"

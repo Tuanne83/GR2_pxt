@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1440, initial-scale=1.0">
+  <title>SCR-QG-02 — Duyệt đề & Khóa 15p</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --canvas: #FAFAF9;
+      --surface: #FFFFFF;
+      --obsidian: #18181B;
+      --ink: #1C1917;
+      --muted: #57534E;
+      --faint: #78716C;
+      --border: #E7E5E4;
+      --amber-bg: #FEFCE8;
+      --amber-border: #FEF08A;
+      --amber-text: #854D0E;
+      --amber-badge: #B45309;
+      --green-bg: #F0FDF4;
+      --green-border: #BBF7D0;
+      --green-text: #15803D;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { width: 1440px; min-height: 960px; margin: 0 auto; background: var(--canvas); color: var(--ink); font-family: 'Inter', sans-serif; }
+    .top-nav { height: 56px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+    .btn-primary { height: 32px; padding: 0 14px; background: var(--obsidian); color: #fff; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-secondary { height: 32px; padding: 0 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .back-btn { height: 32px; padding: 0 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .lock-banner { background: var(--amber-bg); border: 1px solid var(--amber-border); border-radius: 8px; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; margin-top: 20px; }
+    .q-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin-top: 16px; }
+    .q-card.editable { border: 2px solid var(--obsidian); box-shadow: 0 4px 14px rgba(0,0,0,0.06); }
+    .option-row { border: 1px solid var(--border); border-radius: 6px; padding: 12px 16px; margin-top: 8px; display: flex; align-items: center; gap: 12px; font-size: 13px; }
+    .option-row.correct { background: var(--green-bg); border-color: var(--green-border); color: #166534; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div style="display:flex; align-items:center; gap:14px;">
+      <button class="back-btn">← Quay lại cấu hình</button>
+      <div style="width:1px; height:18px; background:var(--border);"></div>
+      <strong style="font-size:13px;">Biên tập bộ câu hỏi: Cây AVL (20 câu)</strong>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn-secondary">Lưu bản nháp</button>
+      <button class="btn-primary">Lưu vào Ngân hàng đề Bộ môn →</button>
+    </div>
+  </nav>
+
+  <div style="max-width:960px; margin:0 auto; padding-bottom:60px;">
+    <!-- Lock Banner -->
+    <div class="lock-banner">
+      <div style="display:flex; align-items:center;">
+        <span style="font-size:16px; margin-right:8px;">🔒</span>
+        <span style="font-size:12px; font-weight:500; color:var(--amber-text);">Đang giữ quyền biên soạn độc quyền — Khóa tự động giải phóng sau:</span>
+        <span style="background:#fff; border:1px solid #FDE047; color:var(--amber-badge); font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:700; padding:3px 8px; border-radius:4px; margin-left:8px;">13:42</span>
+      </div>
+      <button style="background:#fff; border:1px solid var(--amber-badge); color:var(--amber-badge); font-size:11px; font-weight:600; padding:4px 10px; border-radius:4px; cursor:pointer;">
+        + Gia hạn thêm 15 phút
+      </button>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+      <span style="font-size:13px; font-weight:600;">Danh sách 20 câu hỏi đã sinh ngầm thành công • <span style="color:var(--green-text);">0 câu trùng lặp</span></span>
+      <button style="background:none; border:none; color:var(--obsidian); font-weight:600; font-size:12px; cursor:pointer;">+ Thêm câu hỏi thủ công</button>
+    </div>
+
+    <!-- Question 1: Active editable -->
+    <div class="q-card editable">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="background:var(--obsidian); color:#fff; font-size:11px; font-weight:700; padding:2px 8px; border-radius:4px;">Câu 1 / 20</span>
+          <span style="background:var(--green-bg); color:var(--green-text); border:1px solid var(--green-border); font-size:11px; font-weight:600; padding:2px 6px; border-radius:4px;">Vận dụng</span>
+          <span style="font-size:11px; color:var(--faint);">📌 Slide_Chuong4_BST.pdf (Trang 18, Mục 4.3)</span>
+        </div>
+        <div style="display:flex; gap:8px; color:var(--faint); font-size:14px;">
+          <span>📋</span><span>🗑</span>
+        </div>
+      </div>
+
+      <p style="font-size:14px; font-weight:500; line-height:22px; margin-bottom:14px;">
+        Cho cây AVL ban đầu rỗng, lần lượt chèn các khóa 10, 20, 30. Thao tác xoay nào sau đây sẽ được thực hiện để tái cân bằng cây?
+      </p>
+
+      <div>
+        <div class="option-row">
+          <input type="radio" name="q1" disabled>
+          <span>A. Xoay đơn sang phải (Right Rotation)</span>
+        </div>
+        <div class="option-row correct">
+          <input type="radio" name="q1" checked disabled>
+          <span style="flex:1;">B. Xoay đơn sang trái (Left Rotation) tại nút 10</span>
+          <span style="font-size:11px; font-weight:700; color:var(--green-text);">✓ Đáp án đúng</span>
+        </div>
+        <div class="option-row">
+          <input type="radio" name="q1" disabled>
+          <span>C. Xoay kép Trái - Phải (Left-Right Rotation)</span>
+        </div>
+        <div class="option-row">
+          <input type="radio" name="q1" disabled>
+          <span>D. Không cần xoay vì cây vẫn thỏa mãn hệ số cân bằng</span>
+        </div>
+      </div>
+
+      <div style="background:var(--canvas); border:1px solid var(--border); border-radius:6px; padding:12px 14px; margin-top:14px;">
+        <div style="font-size:11px; font-weight:600; color:var(--muted); margin-bottom:4px;">GIẢI THÍCH ĐÁP ÁN & CĂN CỨ HỌC VỤ:</div>
+        <div style="font-size:12px; color:var(--muted); line-height:18px;">
+          Khi chèn 10 -> 20 -> 30, hệ số cân bằng tại nút gốc 10 là -2 (lệch hoàn toàn sang phải, trường hợp Right-Right). Do đó cần thực hiện phép xoay đơn sang trái tại nút 10 để nút 20 lên làm gốc mới.
+        </div>
+      </div>
+    </div>
+
+    <!-- Question 2: Collapsed -->
+    <div class="q-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <strong style="font-size:12px;">Câu 2 / 20</strong>
+          <span style="background:#F5F5F4; color:var(--muted); font-size:11px; padding:2px 6px; border-radius:4px;">Nhận biết</span>
+          <span style="font-size:13px; color:var(--ink);">Độ phức tạp thời gian khi tìm kiếm một phần tử trên cây AVL có N nút là bao nhiêu?</span>
+        </div>
+        <span style="font-size:12px; font-weight:600; color:var(--green-text);">Đáp án: B (O(log N))</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

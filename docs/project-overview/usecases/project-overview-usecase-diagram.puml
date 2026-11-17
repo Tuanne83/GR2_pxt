@@ -1,0 +1,49 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Quản trị viên (Admin)" as AD
+actor "Giảng viên (Instructor)" as GV
+actor "Sinh viên (Student)" as SV
+actor "Dịch vụ AI (LLM/RAG)" as AI
+
+rectangle "System: Nền tảng Học tập Trực tuyến tích hợp AI (GR2)" {
+  package "Nền tảng Lõi (Core LMS)" {
+    usecase "Xác thực và Quản trị tài khoản (AUTH)" as UC_AUTH
+    usecase "Quản trị học vụ, lớp học phần và tài liệu (LMSC)" as UC_LMSC
+  }
+
+  package "Phân hệ Học tập & Đánh giá AI" {
+    usecase "Sinh đề trắc nghiệm AI và xuất bản bài kiểm tra" as AI1
+    usecase "Thiết lập barem, duyệt chấm tự luận AI và công bố điểm" as AI2
+    usecase "Làm bài kiểm tra, nộp bài tự luận và gửi phúc khảo" as AI3
+    usecase "Nạp học liệu và hỏi đáp với Trợ giảng ảo RAG" as AI4
+    usecase "Thiết lập mục tiêu và học theo lộ trình cá nhân hóa AI" as AI5
+  }
+}
+
+AD -- UC_AUTH
+GV -- UC_AUTH
+SV -- UC_AUTH
+
+AD -- UC_LMSC
+GV -- UC_LMSC
+SV -- UC_LMSC
+
+GV -- AI1
+AI1 -- AI
+
+GV -- AI2
+AI2 -- AI
+
+SV -- AI3
+AI3 -- AI
+
+GV -- AI4
+SV -- AI4
+AI4 -- AI
+
+SV -- AI5
+GV -- AI5
+AI5 -- AI
+@enduml

@@ -1,0 +1,42 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Giảng viên" as GiangVien
+actor "Sinh viên" as SinhVien
+actor "Dịch vụ AI Chấm điểm" as AIChamDiem
+
+rectangle "System: ai-essay-grading" {
+  package "Thiết lập đề & Barem (Giảng viên)" {
+    usecase "Tạo bài tập tự luận & Thiết lập barem" as UC_TaoDe
+  }
+
+  package "Làm bài & Nộp bài (Sinh viên)" {
+    usecase "Làm bài & Nộp bài tự luận trực tuyến" as UC_NopBai
+  }
+
+  package "Thẩm định, Duyệt điểm & Công bố (Giảng viên)" {
+    usecase "Duyệt & Điều chỉnh điểm bài nộp" as UC_DuyetDiem
+    usecase "Thẩm định nghi vấn đạo văn nội bộ lớp" as UC_DaoVan
+    usecase "Công bố bảng điểm cả lớp" as UC_CongBoDiem
+  }
+
+  package "Phúc khảo" {
+    usecase "Xem điểm chi tiết & Gửi đơn phúc khảo" as UC_GuiPhucKhao
+    usecase "Giải quyết phúc khảo" as UC_GiaiQuyetPK
+  }
+}
+
+GiangVien -- UC_TaoDe
+GiangVien -- UC_DuyetDiem
+GiangVien -- UC_DaoVan
+GiangVien -- UC_CongBoDiem
+GiangVien -- UC_GiaiQuyetPK
+
+SinhVien -- UC_NopBai
+SinhVien -- UC_GuiPhucKhao
+
+UC_NopBai -- AIChamDiem
+UC_DuyetDiem -- AIChamDiem
+UC_DaoVan -- AIChamDiem
+@enduml

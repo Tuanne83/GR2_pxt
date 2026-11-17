@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "gr2",
+      "credentials": [
+        {
+          "accessKey": "gr2storage",
+          "secretKey": "gr2storage123"
+        }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

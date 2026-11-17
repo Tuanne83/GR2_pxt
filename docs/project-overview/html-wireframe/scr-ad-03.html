@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=1440, initial-scale=1.0">
+  <title>SCR-AD-03 — Cấu hình Chức năng Hệ thống & Giám sát Microservices</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --canvas: #FAFAF9;
+      --surface: #FFFFFF;
+      --obsidian: #18181B;
+      --obsidian-hover: #27272A;
+      --ink: #1C1917;
+      --muted: #57534E;
+      --faint: #78716C;
+      --border: #E7E5E4;
+      --border-dark: #D6D3D1;
+      --green-bg: #F0FDF4;
+      --green-border: #BBF7D0;
+      --green-text: #15803D;
+      --amber-bg: #FFFBEB;
+      --amber-border: #FDE68A;
+      --amber-text: #B45309;
+      --blue-bg: #F0F9FF;
+      --blue-border: #BAE6FD;
+      --blue-text: #0369A1;
+      --red-bg: #FEF2F2;
+      --red-border: #FECACA;
+      --red-text: #B91C1C;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 1440px;
+      min-height: 960px;
+      margin: 0 auto;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: 'Inter', -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* TOP BAR */
+    .top-nav {
+      height: 56px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .nav-left { display: flex; align-items: center; gap: 20px; }
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+    .brand-badge {
+      width: 22px;
+      height: 22px;
+      background: var(--obsidian);
+      color: #fff;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .v-divider { width: 1px; height: 18px; background: var(--border); }
+    
+    /* ADMIN TABS */
+    .admin-tabs { display: flex; align-items: center; gap: 6px; }
+    .admin-tab {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s;
+    }
+    .admin-tab:hover { background: #F5F5F4; color: var(--ink); }
+    .admin-tab.active {
+      background: var(--obsidian);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 14px; }
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      color: var(--green-text);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green-text);
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2);
+    }
+    .admin-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .admin-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #E7E5E4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* MAIN CONTAINER */
+    .container {
+      padding: 24px 32px 48px;
+      max-width: 1440px;
+    }
+
+    /* PAGE HEADER */
+    .page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+    .header-left h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.3px;
+    }
+    .header-left p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .btn-secondary {
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-secondary:hover { background: #F5F5F4; border-color: var(--border-dark); }
+    .btn-primary {
+      height: 36px;
+      padding: 0 16px;
+      border: none;
+      background: var(--obsidian);
+      color: #FFFFFF;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary:hover { background: var(--obsidian-hover); }
+
+    /* SUMMARY METRICS BAR */
+    .telemetry-summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .summary-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+    .summary-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .summary-sub {
+      font-size: 12px;
+      color: var(--faint);
+      margin-top: 4px;
+    }
+    .badge-sub {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--green-bg);
+      color: var(--green-text);
+      border: 1px solid var(--green-border);
+    }
+
+    /* TWO-COLUMN LAYOUT */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 820px 528px;
+      gap: 24px;
+    }
+
+    /* SECTION CARD WRAPPER */
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    .section-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #FCFCFB;
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 12px;
+      background: #F4F4F5;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .section-body { padding: 20px; }
+
+    /* FEATURE FLAGS LIST */
+    .flag-item {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .flag-item:first-child { padding-top: 0; }
+    .flag-item:last-child { border-bottom: none; padding-bottom: 0; }
+    
+    .flag-info { flex: 1; }
+    .flag-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .flag-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .flag-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      background: #F5F5F4;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    .flag-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+    .scope-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .scope-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--faint);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .course-chip {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-border);
+      color: var(--blue-text);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .chip-remove { cursor: pointer; opacity: 0.7; }
+    .chip-remove:hover { opacity: 1; }
+    .add-chip-btn {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px dashed var(--border-dark);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .add-chip-btn:hover { background: #F5F5F4; color: var(--ink); }
+
+    /* TOGGLE SWITCH */
+    .switch-container { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      background: var(--border-dark);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .toggle.on { background: var(--obsidian); }
+    .toggle-handle {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .toggle.on .toggle-handle { transform: translateX(20px); }
+    .toggle-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .toggle.on + .toggle-label { color: var(--ink); }
+
+    /* RATE LIMIT & QUOTAS FORM */
+    .quota-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .field-desc {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .text-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 45px 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--ink);
+      background: var(--surface);
+    }
+    .text-input:focus {
+      outline: none;
+      border-color: var(--obsidian);
+      box-shadow: 0 0 0 1px var(--obsidian);
+    }
+    .input-unit {
+      position: absolute;
+      right: 12px;
+      font-size: 12px;
+      color: var(--faint);
+      pointer-events: none;
+    }
+
+    /* MICROSERVICES HEALTH MONITORING */
+    .service-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .service-row {
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #FAFAF9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: border-color 0.15s;
+    }
+    .service-row:hover { border-color: var(--border-dark); background: #FFFFFF; }
+    
+    .srv-left { display: flex; align-items: center; gap: 12px; }
+    .srv-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #16A34A;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+    }
+    .srv-indicator.amber {
+      background: #D97706;
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15);
+    }
+    .srv-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .srv-port {
+      font-size: 11px;
+      color: var(--faint);
+      background: #E7E5E4;
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    
+    .srv-metrics {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .srv-metric-item span { color: var(--ink); font-weight: 600; }
+    
+    .srv-actions { display: flex; align-items: center; gap: 6px; }
+    .btn-micro {
+      padding: 4px 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .btn-micro:hover { color: var(--ink); border-color: var(--border-dark); }
+
+    /* AUDIT LOG PREVIEW */
+    .log-feed {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      line-height: 1.6;
+      background: #18181B;
+      color: #D4D4D8;
+      border-radius: 8px;
+      padding: 12px 14px;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+    .log-entry { margin-bottom: 4px; }
+    .log-ts { color: #A1A1AA; }
+    .log-actor { color: #60A5FA; font-weight: 500; }
+    .log-action { color: #34D399; }
+  </style>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <header class="top-nav">
+    <div class="nav-left">
+      <div class="brand-logo">
+        <div class="brand-badge">A</div>
+        <span>GR2 HUST &bull; Admin Console</span>
+      </div>
+      <div class="v-divider"></div>
+      
+      <!-- PRIMARY ADMIN TABS -->
+      <nav class="admin-tabs">
+        <a href="scr-ad-01.html" class="admin-tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Người dùng &amp; Tài khoản
+        </a>
+        <a href="scr-ad-02.html" class="admin-tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M6 6h10M6 10h10"/></svg>
+          Danh mục &amp; Lớp học
+        </a>
+        <a href="scr-ad-03.html" class="admin-tab active">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/></svg>
+          Cấu hình AI &amp; Giám sát
+        </a>
+      </nav>
+    </div>
+
+    <div class="nav-right">
+      <div class="status-pill">
+        <div class="status-dot"></div>
+        <span>Toàn bộ 9 Services Healthy</span>
+      </div>
+      <div class="v-divider"></div>
+      <div class="admin-profile">
+        <div class="admin-avatar">AN</div>
+        <span>Admin &bull; Nguyễn Văn An</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN VIEW -->
+  <main class="container">
+    
+    <!-- PAGE TITLE & ACTIONS -->
+    <div class="page-header">
+      <div class="header-left">
+        <h1>Cấu hình Chức năng Hệ thống &amp; Giám sát Microservices</h1>
+        <p>Kiểm soát bật/tắt tính năng AI (Feature Flags), định mức hạn ngạch sinh viên và giám sát vận hành hạ tầng phân tán.</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn-secondary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
+          Kiểm tra kết nối
+        </button>
+        <button class="btn-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Lưu thay đổi cấu hình
+        </button>
+      </div>
+    </div>
+
+    <!-- SUMMARY METRICS OVERVIEW -->
+    <section class="telemetry-summary">
+      <div class="summary-card">
+        <div class="summary-title">Tình trạng Cụm Dịch vụ</div>
+        <div class="summary-value">
+          9/9 Online
+          <span class="badge-sub">100% Up</span>
+        </div>
+        <div class="summary-sub">Tất cả Microservices và Workers phản hồi tốt</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-title">Độ trễ Trung bình (P95)</div>
+        <div class="summary-value">
+          42 ms
+          <span class="badge-sub">Ổn định</span>
+        </div>
+        <div class="summary-sub">Bao gồm API Gateway &amp; Auth Service</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-title">Hàng đợi RabbitMQ</div>
+        <div class="summary-value">
+          14 jobs
+          <span class="badge-sub">Bình thường</span>
+        </div>
+        <div class="summary-sub">4 Chấm bài &bull; 1 Sinh đề &bull; 9 Lộ trình</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-title">Vector DB (Qdrant)</div>
+        <div class="summary-value">
+          1,248,500
+          <span class="badge-sub">18 Collections</span>
+        </div>
+        <div class="summary-sub">Dung lượng bộ nhớ Vector: 4.8 GB</div>
+      </div>
+    </section>
+
+    <!-- 2-COLUMN DASHBOARD GRID -->
+    <div class="dashboard-grid">
+
+      <!-- LEFT COLUMN: FEATURE FLAGS & QUOTAS -->
+      <div class="grid-left">
+
+        <!-- SECTION 1: AI FEATURE FLAGS -->
+        <div class="section-card">
+          <div class="section-header">
+            <div class="section-title">
+              <span>Bật / Tắt Module AI (Feature Flags)</span>
+              <span class="section-badge">4 Modules</span>
+            </div>
+            <span style="font-size: 11px; color: var(--muted);">Chính sách ghi đè theo lớp học</span>
+          </div>
+
+          <div class="section-body">
+            
+            <!-- FLAG 1: RAG TUTOR -->
+            <div class="flag-item">
+              <div class="flag-info">
+                <div class="flag-title-row">
+                  <span class="flag-name">Trợ giảng RAG Tri thức Lớp học</span>
+                  <span class="flag-code">FLAG_AI_TUTOR_RAG</span>
+                </div>
+                <p class="flag-desc">Sinh viên hỏi đáp kiến thức từ Slide, Sách giáo trình đã được nhúng vector vào Qdrant với trích dẫn PDF số trang chuẩn xác.</p>
+                <div class="scope-row">
+                  <span class="scope-label">Phạm vi:</span>
+                  <span class="course-chip">Toàn trường (Tất cả môn học)</span>
+                </div>
+              </div>
+              <div class="switch-container">
+                <div class="toggle on"><div class="toggle-handle"></div></div>
+                <span class="toggle-label">BẬT</span>
+              </div>
+            </div>
+
+            <!-- FLAG 2: ESSAY GRADING -->
+            <div class="flag-item">
+              <div class="flag-info">
+                <div class="flag-title-row">
+                  <span class="flag-name">Chấm điểm Tự luận OCR &amp; Rubric</span>
+                  <span class="flag-code">FLAG_AI_ESSAY_GRADING</span>
+                </div>
+                <p class="flag-desc">Xử lý nhận diện bài làm viết tay qua OCR, so sánh ma trận tiêu chí Rubric và phát hiện sao chép tương đồng &ge; 80%.</p>
+                <div class="scope-row">
+                  <span class="scope-label">Phạm vi:</span>
+                  <span class="course-chip">IT4010 &bull; Mạng máy tính <span class="chip-remove">&times;</span></span>
+                  <span class="course-chip">IT3080 &bull; CSDL <span class="chip-remove">&times;</span></span>
+                  <button class="add-chip-btn">+ Thêm lớp thử nghiệm</button>
+                </div>
+              </div>
+              <div class="switch-container">
+                <div class="toggle on"><div class="toggle-handle"></div></div>
+                <span class="toggle-label">BẬT</span>
+              </div>
+            </div>
+
+            <!-- FLAG 3: QUIZ GENERATOR -->
+            <div class="flag-item">
+              <div class="flag-info">
+                <div class="flag-title-row">
+                  <span class="flag-name">Sinh đề thi Trắc nghiệm chuẩn Bloom</span>
+                  <span class="flag-code">FLAG_AI_QUIZ_GEN</span>
+                </div>
+                <p class="flag-desc">Tự động sinh câu hỏi theo tỷ lệ Nhận biết/Thông hiểu/Vận dụng, có cơ chế khoá độc quyền 15 phút khi Giáo viên chỉnh sửa.</p>
+                <div class="scope-row">
+                  <span class="scope-label">Phạm vi:</span>
+                  <span class="course-chip">Toàn trường (Tất cả môn học)</span>
+                </div>
+              </div>
+              <div class="switch-container">
+                <div class="toggle on"><div class="toggle-handle"></div></div>
+                <span class="toggle-label">BẬT</span>
+              </div>
+            </div>
+
+            <!-- FLAG 4: LEARNING PATH -->
+            <div class="flag-item">
+              <div class="flag-info">
+                <div class="flag-title-row">
+                  <span class="flag-name">Đánh giá Năng lực &amp; Lộ trình Thích ứng</span>
+                  <span class="flag-code">FLAG_AI_LEARNING_PATH</span>
+                </div>
+                <p class="flag-desc">Phân tích kết quả kiểm tra, chẩn đoán điểm nghẽn kiến thức theo tuần và mở khoá bài kiểm tra vượt cấp &ge; 70%.</p>
+                <div class="scope-row">
+                  <span class="scope-label">Phạm vi:</span>
+                  <span class="course-chip">IT4010 &bull; Mạng máy tính <span class="chip-remove">&times;</span></span>
+                  <button class="add-chip-btn">+ Thêm lớp thử nghiệm</button>
+                </div>
+              </div>
+              <div class="switch-container">
+                <div class="toggle on"><div class="toggle-handle"></div></div>
+                <span class="toggle-label">BẬT</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- SECTION 2: SYSTEM QUOTAS & LIMITS -->
+        <div class="section-card">
+          <div class="section-header">
+            <div class="section-title">
+              <span>Hạn mức Hệ thống &amp; Quy định Giới hạn Tải</span>
+              <span class="section-badge">Rate Limits &amp; Quotas</span>
+            </div>
+            <span style="font-size: 11px; color: var(--muted);">Áp dụng toàn bộ sinh viên</span>
+          </div>
+
+          <div class="section-body">
+            <div class="quota-grid">
+              
+              <div class="field-group">
+                <label class="field-label">Hạn ngạch RAG mỗi Sinh viên</label>
+                <div class="input-wrapper">
+                  <input type="text" class="text-input" value="50">
+                  <span class="input-unit">câu/môn/ngày</span>
+                </div>
+                <span class="field-desc">Reset tự động lúc 00:00 hàng ngày theo từng môn học. Giảng viên không áp dụng giới hạn này.</span>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Kích thước file Bài nộp Tự luận (SV)</label>
+                <div class="input-wrapper">
+                  <input type="text" class="text-input" value="20">
+                  <span class="input-unit">MB/file</span>
+                </div>
+                <span class="field-desc">Hỗ trợ định dạng PDF, JPG, PNG (tối đa 10 ảnh hoặc 1 file PDF scan).</span>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Kích thước Giáo trình RAG (GV)</label>
+                <div class="input-wrapper">
+                  <input type="text" class="text-input" value="50">
+                  <span class="input-unit">MB/file</span>
+                </div>
+                <span class="field-desc">Tệp Slide bài giảng, Sách PDF nạp vào vector Qdrant.</span>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Số lần Thử lại tối đa (Worker Retry)</label>
+                <div class="input-wrapper">
+                  <input type="text" class="text-input" value="3">
+                  <span class="input-unit">lần thử</span>
+                </div>
+                <span class="field-desc">Nếu lỗi quá 3 lần, job tự động chuyển vào RabbitMQ Dead-Letter Queue (DLQ).</span>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN: TELEMETRY & SERVICES HEALTH -->
+      <div class="grid-right">
+
+        <!-- SECTION 3: SERVICES HEALTH LIST -->
+        <div class="section-card">
+          <div class="section-header">
+            <div class="section-title">
+              <span>Sức khỏe Microservices &amp; Hạ tầng</span>
+              <span class="section-badge">9 Nút Dịch vụ</span>
+            </div>
+            <button class="btn-micro" style="font-size: 10px;">Làm mới</button>
+          </div>
+
+          <div class="section-body">
+            <div class="service-list">
+
+              <!-- S1: AUTH -->
+              <div class="service-row">
+                <div class="srv-left">
+                  <div class="srv-indicator"></div>
+                  <div>
+                    <div class="srv-name">auth-service <span class="srv-port">:8001</span></div>
+                  </div>
+                </div>
+                <div class="srv-metrics">
+                  <div class="srv-metric-item">Ping: <span>16ms</span></div>
+                  <div class="srv-metric-item">RAM: <span>210MB</span></div>
+                </div>
+              </div>
+
+              <!-- S2: COURSE -->
+              <div class="service-row">
+                <div class="srv-left">
+                  <div class="srv-indicator"></div>
+                  <div>
+                    <div class="srv-name">course-service <span class="srv-port">:8002</span></div>
+                  </div>
+                </div>
+                <div class="srv-metrics">
+                  <div class="srv-metric-item">Ping: <span>24ms</span></div>
+                  <div class="srv-metric-item">DB: <span>18/50 conn</span></div>
+                </div>
+              </div>
+
+              <!-- S3: RAG -->
+              <div class="service-row">
+                <div class="srv-left">
+                  <div class="srv-indicator"></div>
+                  <div>
+                    <div class="srv-name">ai-tutor-rag <span class="srv-port">:8003</span></div>
+                  </div>
+                </div>
+                <div class="srv-metrics">
+                  <div class="srv-metric-item">Ping: <span>110ms</span></div>
+                  <div class="srv-metric-item">Active: <span>86 sess</span></div>
+                </div>
+              </div>
+
+              <!-- S4: ESSAY GRADING WORKER -->
+              <div class="service-row">
+                <div class="srv-left">
+                  <div class="srv-indicator"></div>
+                  <div>
+                    <div class="srv-name">ai-essay-worker <span class="srv-port">:8004</span></div>
+                  </div>
+                </div>
+                <div class="srv-metrics">
+                  <div class="srv-metric-item">Queue: <span>4 jobs</span></div>
+                  <div class="srv-metric-item">OCR: <span>1.8s</span></div>
+                </div>
+              </div>
+
+              <!-- S5: QUIZ GEN WORKER -->
+              <div class="service-row">
+                <div class="srv-left">
+                  <div class="srv-indicator"></div>
+                  <div>
+                    <div class="srv-name">ai-quiz-worker <span class="srv-port">:8005</span></div>
+                  </div>
+                </div>
+                <div class="srv-metrics">
+                  <div class="srv-metric-item">Queue: <span>1 job</span></div>
+                  <div class="srv-metric-item">LLM: <span>2.1s</span></div>
+                </div>
+              </div>
+
+              <!-- S6: LEARNING PATH -->
+              <div class="service-row">
+                <div class="srv-left">
+                  <div class="srv-indicator"></div>
+                  <div>
+                    <div class="srv-name">ai-learning-path <span class="srv-port">:8006</span></div>
+                  </div>
+                </div>
+                <div class="srv-metrics">
+                  <div class="srv-metric-item">Ping: <span>38ms</span></div>
+                  <div class="srv-metric-item">Cache: <span>89% hit</span></div>
+                </div>
+              </div>
+
+              <!-- S7: RABBITMQ -->
+              <div class="service-row">
+                <div class="srv-left">
+                  <div class="srv-indicator"></div>
+                  <div>
+                    <div class="srv-name">RabbitMQ Broker <span class="srv-port">:5672</span></div>
+                  </div>
+                </div>
+                <div class="srv-metrics">
+                  <div class="srv-metric-item">Queues: <span>3</span></div>
+                  <div class="srv-metric-item">Ack: <span>35 m/s</span></div>
+                </div>
+              </div>
+
+              <!-- S8: QDRANT -->
+              <div class="service-row">
+                <div class="srv-left">
+                  <div class="srv-indicator"></div>
+                  <div>
+                    <div class="srv-name">Qdrant Vector DB <span class="srv-port">:6333</span></div>
+                  </div>
+                </div>
+                <div class="srv-metrics">
+                  <div class="srv-metric-item">Vecs: <span>1.2M</span></div>
+                  <div class="srv-metric-item">RAM: <span>4.8GB</span></div>
+                </div>
+              </div>
+
+              <!-- S9: MINIO -->
+              <div class="service-row">
+                <div class="srv-left">
+                  <div class="srv-indicator"></div>
+                  <div>
+                    <div class="srv-name">MinIO S3 Storage <span class="srv-port">:9000</span></div>
+                  </div>
+                </div>
+                <div class="srv-metrics">
+                  <div class="srv-metric-item">Used: <span>86.4GB</span></div>
+                  <div class="srv-metric-item">I/O: <span>8.5M/s</span></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 4: AUDIT LOG -->
+        <div class="section-card">
+          <div class="section-header">
+            <div class="section-title">
+              <span>Nhật ký Cấu hình Gần nhất</span>
+              <span class="section-badge">Audit Trail</span>
+            </div>
+            <a href="#" style="font-size: 11px; color: var(--muted); text-decoration: none;">Xem tất cả</a>
+          </div>
+
+          <div class="section-body" style="padding: 14px 20px;">
+            <div class="log-feed">
+              <div class="log-entry">
+                <span class="log-ts">[10:42:15]</span> <span class="log-actor">admin_an</span>: Cập nhật hạn ngạch RAG thành <span class="log-action">50 câu/ngày</span>
+              </div>
+              <div class="log-entry">
+                <span class="log-ts">[09:18:02]</span> <span class="log-actor">system</span>: Bật cờ thử nghiệm <span class="log-action">FLAG_AI_LEARNING_PATH</span> cho lớp IT4010
+              </div>
+              <div class="log-entry">
+                <span class="log-ts">[08:00:00]</span> <span class="log-actor">cron_job</span>: Qdrant snapshot auto-synced (1,248,500 vectors)
+              </div>
+              <div class="log-entry">
+                <span class="log-ts">[Hôm qua]</span> <span class="log-actor">admin_an</span>: Cấp phát 45 tài khoản sinh viên lớp IT3080
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+</body>
+</html>
+
