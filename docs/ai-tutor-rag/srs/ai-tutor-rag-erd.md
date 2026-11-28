@@ -103,7 +103,7 @@ erDiagram
         string pedagogy_mode "theory | socratic | out_of_scope | pinned_faq"
         string pinned_faq_id FK "câu trả lời chuẩn được dùng, rỗng nếu không"
         string topic_id FK "chủ đề phân loại cho thống kê Top 5"
-        decimal top_similarity "điểm tương đồng cao nhất, từ chối khi dưới 0.65"
+        decimal top_similarity "điểm tương đồng cao nhất của lọc thô tầng 1, ngưỡng hiệu chỉnh theo mô hình nhúng (BR-04), KHÔNG phải cổng chặn duy nhất"
         string status "streaming | completed | stopped | timeout"
         boolean counted_in_quota "có tính vào hạn mức ngày, hoàn trả khi ngoài phạm vi hoặc quá 30 giây"
         string suggested_followups "2-3 câu hỏi gợi ý tiếp theo (JSONB/TEXT[])"

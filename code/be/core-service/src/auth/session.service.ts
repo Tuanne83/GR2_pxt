@@ -78,6 +78,39 @@ export class SessionService {
     return { userId: session.user_id };
   }
 
+  /**
+   * Nâng phạm vi quyền của phiên ĐANG DÙNG — `FC.AUTH.DMK.CB.05` ("nâng cấp phiên
+   * làm việc hiện tại thành phiên chính thức").
+   *
+   * Phạm vi quyền nằm trong mã phiên đã ký nên không sửa được tại chỗ: phải ký
+   * mã mới. Nhưng `jti` giữ nguyên, tức vẫn là MỘT Mã phiên làm việc
+   * (`FC.AUTH.DNH.13`) — không sinh phiên thứ hai, không làm sai số phiên đang mở.
+   *
+   * Thời điểm hết hạn giữ nguyên theo bản ghi cũ, KHÔNG gia hạn thêm: đổi mật
+   * khẩu không phải lý do để phiên sống dài hơn.
+   *
+   * Mã cũ mất hiệu lực ngay vì `token_hash` đã thay.
+   */
+  async upgradeScope(
+    sessionId: string,
+    userId: string,
+    role: user_role,
+    scope: SessionScope,
+  ): Promise<{ token: string; expiresAt: Date }> {
+    const session = await this.prisma.user_sessions.findUniqueOrThrow({ where: { id: sessionId } });
+    const remainingSec = Math.floor((session.expires_at.getTime() - Date.now()) / 1000);
+
+    const payload: JwtPayload = { sub: userId, jti: sessionId, role, scope };
+    const token = await this.jwt.signAsync(payload, { expiresIn: Math.max(remainingSec, 60) });
+
+    await this.prisma.user_sessions.update({
+      where: { id: sessionId },
+      data: { token_hash: hashToken(token) },
+    });
+
+    return { token, expiresAt: session.expires_at };
+  }
+
   /** Thu hồi một phiên — `FC.AUTH.DNH.TD.02` khi người dùng chủ động đăng xuất. */
   async revoke(sessionId: string, reason: session_revoke_reason): Promise<void> {
     await this.prisma.user_sessions.updateMany({

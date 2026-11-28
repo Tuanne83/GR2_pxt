@@ -1,6 +1,11 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AcademicModule } from './academic/academic.module';
+import { TutorModule } from './tutor/tutor.module';
+import { AdminModule } from './admin/admin.module';
+import { HealthController } from './health.controller';
 import { AuthModule } from './auth/auth.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 /**
@@ -19,6 +24,11 @@ import { PrismaModule } from './prisma/prisma.module';
     }),
     PrismaModule,
     AuthModule,
+    AdminModule,
+    AcademicModule,
+    TutorModule,
+    NotificationsModule,
   ],
+  controllers: [HealthController],
 })
 export class AppModule {}

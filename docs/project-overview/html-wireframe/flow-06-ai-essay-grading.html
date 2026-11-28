@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flow 06 — Chấm bài Tự luận AI theo Barem, Công bố & Phúc khảo (MD.CBTL) • HUST AI Learning Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --hust-page: #FAFAF9;
+    --hust-surface: #FFFFFF;
+    --hust-action: #18181B;
+    --hust-action-hover: #27272A;
+    --hust-ink: #1C1917;
+    --hust-secondary: #57534E;
+    --hust-placeholder: #78716C;
+    --hust-muted: #A8A29E;
+    --hust-line: #D6D3D1;
+    --hust-subtle: #E7E5E4;
+    --hust-support: #F5F5F4;
+    --hust-error: #B91C1C;
+    --hust-error-bg: #FEF2F2;
+    --hust-error-border: #FECACA;
+    --hust-success: #15803D;
+    --hust-success-bg: #F0FDF4;
+    --hust-success-border: #BBF7D0;
+    --hust-warning: #B45309;
+    --hust-warning-bg: #FEFCE8;
+    --hust-warning-border: #FEF08A;
+    --hust-warning-text: #854D0E;
+    --hust-info: #0369A1;
+    --hust-info-bg: #F0F9FF;
+    --hust-info-border: #BAE6FD;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--hust-page);
+    color: var(--hust-ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  /* Floating Bottom Screen Switcher */
+  .flow-control-bar {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(24, 24, 27, 0.94); backdrop-filter: blur(8px);
+    color: #FFFFFF; border-radius: 999px; padding: 6px 14px;
+    display: flex; align-items: center; gap: 8px; z-index: 1000;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.4);
+  }
+  .flow-control-btn {
+    background: transparent; color: #D4D4D8; border: none; padding: 6px 12px;
+    border-radius: 999px; font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .flow-control-btn.active, .flow-control-btn:hover { background: #FFFFFF; color: #18181B; font-weight: 600; }
+  .screen-pane { display: none; min-height: 100vh; }
+  .screen-pane.active { display: block; }
+
+  /* Topbar */
+  .app-header {
+    height: 56px; background: var(--hust-surface); border-bottom: 1px solid var(--hust-subtle);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 32px;
+  }
+  .brand-group { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--hust-ink); }
+  .brand-badge {
+    width: 22px; height: 22px; background: var(--hust-action); color: #fff;
+    border-radius: 5px; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; font-family: var(--font-mono);
+  }
+  .header-actions { display: flex; align-items: center; gap: 14px; }
+  .user-badge {
+    display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600;
+    padding: 4px 8px; border-radius: 6px; background: var(--hust-support); border: 1px solid var(--hust-subtle);
+  }
+  .avatar {
+    width: 24px; height: 24px; border-radius: 999px; background: var(--hust-action);
+    color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;
+  }
+
+  /* Workspace Tabs */
+  .workspace-tabs {
+    display: flex; align-items: center; gap: 4px; padding: 0 32px;
+    background: var(--hust-surface); border-bottom: 1px solid var(--hust-subtle);
+  }
+  .tab-btn {
+    padding: 12px 14px; font-size: 13px; font-weight: 500; color: var(--hust-secondary);
+    border-bottom: 2px solid transparent; background: transparent; border-top: none; border-left: none; border-right: none;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+  }
+  .tab-btn.active { color: var(--hust-action); font-weight: 700; border-bottom-color: var(--hust-action); }
+
+  /* Buttons & Controls */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 36px; padding: 0 14px; border-radius: 6px; font-size: 13px; font-weight: 500;
+    cursor: pointer; border: 1px solid var(--hust-subtle); background: var(--hust-surface);
+    color: var(--hust-ink); transition: all 0.15s; font-family: var(--font-sans); text-decoration: none;
+  }
+  .btn:hover { background: var(--hust-support); }
+  .btn-primary { background: var(--hust-action); color: #FFFFFF; border-color: var(--hust-action); }
+  .btn-primary:hover { background: var(--hust-action-hover); }
+  .btn-danger { background: var(--hust-error-bg); color: var(--hust-error); border-color: var(--hust-error-border); }
+  .btn-danger:hover { background: #FEE2E2; }
+  .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+
+  .input, .select, .textarea {
+    height: 36px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--hust-subtle);
+    background: var(--hust-surface); color: var(--hust-ink); font-size: 13px; font-family: var(--font-sans);
+    outline: none; transition: border-color 0.15s; width: 100%;
+  }
+  .input:focus, .select:focus, .textarea:focus { border-color: var(--hust-action); }
+  .textarea { height: auto; padding: 10px 12px; }
+
+  /* Badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500;
+  }
+  .badge-green { background: var(--hust-success-bg); color: var(--hust-success); border: 1px solid var(--hust-success-border); }
+  .badge-amber { background: var(--hust-warning-bg); color: var(--hust-warning-text); border: 1px solid var(--hust-warning-border); }
+  .badge-blue { background: var(--hust-info-bg); color: var(--hust-info); border: 1px solid var(--hust-info-border); }
+  .badge-red { background: var(--hust-error-bg); color: var(--hust-error); border: 1px solid var(--hust-error-border); }
+  .badge-neutral { background: var(--hust-support); color: var(--hust-secondary); border: 1px solid var(--hust-subtle); }
+  .badge-purple { background: #FAF5FF; color: #6B21A8; border: 1px solid #E9D5FF; }
+
+  /* Modal Backdrop System */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(24, 24, 27, 0.55);
+    backdrop-filter: blur(2px); z-index: 2000; display: none;
+    align-items: center; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--hust-surface); border-radius: 12px; border: 1px solid var(--hust-subtle);
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15); width: 100%; max-width: 560px; overflow: hidden;
+  }
+  .modal-header {
+    padding: 14px 20px; border-bottom: 1px solid var(--hust-subtle);
+    display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 14px;
+  }
+  .modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .modal-footer {
+    padding: 12px 20px; background: var(--hust-support); border-top: 1px solid var(--hust-subtle);
+    display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  }
+
+  .table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .table th {
+    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--hust-placeholder); font-weight: 600; padding: 11px 16px; background: var(--hust-support);
+    border-bottom: 1px solid var(--hust-subtle);
+  }
+  .table td { padding: 13px 16px; border-bottom: 1px solid var(--hust-subtle); vertical-align: middle; }
+</style>
+</head>
+<body>
+
+<!-- Floating Screen Switcher -->
+<div class="flow-control-bar">
+  <span style="font-size:11px;color:#A1A1AA;font-weight:600;text-transform:uppercase;margin-right:4px;">Flow 06:</span>
+  <button class="flow-control-btn active" onclick="switchScreen('screen-eg-01', this)">SCR-EG-01 (Đề & Barem)</button>
+  <button class="flow-control-btn" onclick="switchScreen('screen-eg-02', this)">SCR-EG-02 (SV Nộp bài 2 bước)</button>
+  <button class="flow-control-btn" onclick="switchScreen('screen-eg-03', this)">SCR-EG-03 (Quản lý chấm & Phổ điểm)</button>
+  <button class="flow-control-btn" onclick="switchScreen('screen-eg-04', this)">SCR-EG-04 (Chấm 2 cột & OCR 🚧)</button>
+  <button class="flow-control-btn" onclick="switchScreen('screen-eg-05', this)">SCR-EG-05 (Xem điểm & Phúc khảo 🚧)</button>
+</div>
+
+<!-- ===================================================================== -->
+<!-- SCREEN 1: SCR-EG-01 THIẾT LẬP ĐỀ & BAREM 10.0 (FC.CBTL.TDB)          -->
+<!-- ===================================================================== -->
+<div id="screen-eg-01" class="screen-pane active">
+  <header class="app-header">
+    <div class="brand-group">
+      <div class="brand-badge">BK</div>
+      <span>HUST AI Learning Platform</span>
+      <span style="color:var(--hust-placeholder);font-weight:400;">/</span>
+      <span style="font-weight:600;">Thiết lập Đề Tự luận & Barem Chấm Điểm 10.0 • CS101</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-sm btn-primary" onclick="openModal('modal-ai-suggest-rubric')">✨ AI Gợi ý Barem (M1)</button>
+      <div class="user-badge">
+        <div class="avatar">GV</div>
+        <span>TS. Nguyễn Văn A</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="workspace-tabs">
+    <a href="flow-03-class-workspace-syllabus-and-materials.html" class="tab-btn">1. Tổng quan & Thành viên</a>
+    <a href="flow-03-class-workspace-syllabus-and-materials.html" class="tab-btn">2. Tài liệu học phần</a>
+    <a href="flow-03-class-workspace-syllabus-and-materials.html" class="tab-btn">3. Chuẩn đầu ra (CLO)</a>
+    <a href="flow-04-ai-tutor-rag.html" class="tab-btn">4. Trợ giảng AI</a>
+    <a href="flow-05-ai-quiz-generation.html" class="tab-btn">5. Đề trắc nghiệm</a>
+    <button class="tab-btn active">6. Bài tự luận</button>
+    <a href="flow-07-ai-learning-path.html" class="tab-btn">7. Lộ trình học tập</a>
+  </nav>
+
+  <main style="max-width:1200px;margin:24px auto;padding:0 24px;display:grid;grid-template-columns:1fr 1.25fr;gap:20px;">
+    <!-- Left: Prompt & Constraints -->
+    <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px;">
+      <h2 style="font-size:15px;font-weight:700;">1. Đề bài & Đáp án Mẫu</h2>
+      <div>
+        <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Tiêu đề bài tập <span style="color:var(--hust-error);">*</span></label>
+        <input class="input" type="text" value="Bài tập Lớn: Thiết kế Cây AVL & Đánh giá Hiệu năng Tìm kiếm">
+      </div>
+      <div>
+        <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Yêu cầu đề bài <span style="color:var(--hust-error);">*</span></label>
+        <textarea class="textarea" rows="3">Trình bày thuật toán tái cân bằng cây AVL khi chèn phần tử mới (phân tích 4 trường hợp xoay LL, RR, LR, RL) và chứng minh độ phức tạp thời gian luôn đạt O(log N).</textarea>
+      </div>
+      <div>
+        <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Đáp án mẫu chuẩn của Giảng viên (Căn cứ AI đối chiếu)</label>
+        <textarea class="textarea" rows="2">1. Định nghĩa hệ số cân bằng BF = h(left) - h(right)... 2. Chứng minh chiều cao tối đa qua dãy Fibonacci...</textarea>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div>
+          <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Hạn nộp chuẩn</label>
+          <input class="input" type="text" value="05/12/2026 23:00" style="font-family:var(--font-mono);">
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Hạn đóng cổng</label>
+          <input class="input" type="text" value="06/12/2026 23:59" style="font-family:var(--font-mono);">
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;background:var(--hust-support);padding:8px 12px;border-radius:6px;cursor:pointer;">
+        <input type="checkbox" checked>
+        <span>Cho phép nộp ảnh chụp viết tay (OCR hỗ trợ quét sang văn bản 🚧)</span>
+      </label>
+    </div>
+
+    <!-- Right: 10.0 Rubric Table -->
+    <div style="background:var(--hust-surface);border:2px solid var(--hust-action);border-radius:10px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div>
+            <h2 style="font-size:15px;font-weight:700;">2. Bảng Barem Chấm điểm (1–10 Tiêu chí)</h2>
+            <div style="font-size:11.5px;color:var(--hust-secondary);">Khóa Barem ngay khi có bài nộp đầu tiên (BR-23)</div>
+          </div>
+          <span class="badge badge-green" style="font-size:12px;font-family:var(--font-mono);">✓ Tổng điểm: 10.0 / 10.0</span>
+        </div>
+
+        <table class="table" style="font-size:12px;">
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Tiêu chí & Mô tả mức đạt</th>
+              <th>CLO</th>
+              <th style="width:80px;">Điểm</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="font-family:var(--font-mono);font-weight:700;">C1.1</td>
+              <td>
+                <div style="font-weight:600;">Khái niệm Cây AVL & Hệ số thăng bằng</div>
+                <div style="font-size:11px;color:var(--hust-secondary);">Nêu đúng công thức BF và điều kiện cân bằng -1, 0, 1.</div>
+              </td>
+              <td><span class="badge badge-blue">CLO1</span></td>
+              <td style="font-family:var(--font-mono);font-weight:700;">2.5 đ</td>
+            </tr>
+            <tr>
+              <td style="font-family:var(--font-mono);font-weight:700;">C1.2</td>
+              <td>
+                <div style="font-weight:600;">Thuật toán Xoay cây & Cài đặt 4 trường hợp</div>
+                <div style="font-size:11px;color:var(--hust-secondary);">Trình bày chính xác xoay đơn LL/RR và xoay kép LR/RL.</div>
+              </td>
+              <td><span class="badge badge-green">CLO2</span></td>
+              <td style="font-family:var(--font-mono);font-weight:700;">4.5 đ</td>
+            </tr>
+            <tr>
+              <td style="font-family:var(--font-mono);font-weight:700;">C1.3</td>
+              <td>
+                <div style="font-weight:600;">Chứng minh Độ phức tạp Tìm kiếm O(log N)</div>
+                <div style="font-size:11px;color:var(--hust-secondary);">Dùng cây Fibonacci để chứng minh chiều cao tối đa.</div>
+              </td>
+              <td><span class="badge badge-green">CLO2</span></td>
+              <td style="font-family:var(--font-mono);font-weight:700;">3.0 đ</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--hust-subtle);">
+        <button class="btn btn-sm">Lưu bản nháp</button>
+        <button class="btn btn-sm btn-primary" onclick="switchScreen('screen-eg-03', document.querySelectorAll('.flow-control-btn')[2])">
+          🚀 Xuất bản Đề Tự luận cho Lớp 148290 →
+        </button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ===================================================================== -->
+<!-- SCREEN 2: SCR-EG-02 SV NỘP BÀI 2 BƯỚC (FC.CBTL.LNB)                   -->
+<!-- ===================================================================== -->
+<div id="screen-eg-02" class="screen-pane">
+  <header class="app-header">
+    <div class="brand-group">
+      <div class="brand-badge">BK</div>
+      <span>HUST AI Learning Platform</span>
+      <span style="color:var(--hust-placeholder);font-weight:400;">/</span>
+      <span style="font-weight:600;">Bài tập Lớn: Thiết kế Cây AVL • Không gian Nộp bài Sinh viên</span>
+    </div>
+    <div class="header-actions">
+      <span class="badge badge-green">● Đã tự lưu nháp (mỗi 30s)</span>
+      <button class="btn btn-sm" onclick="openModal('modal-resubmit')">↻ Nộp lại bài (M1)</button>
+      <button class="btn btn-sm btn-primary" onclick="openModal('modal-lock-submission')">🔒 Bước 2: Nộp để chấm (M2)</button>
+    </div>
+  </header>
+
+  <main style="max-width:1000px;margin:24px auto;padding:0 24px;display:flex;flex-direction:column;gap:16px;">
+    <!-- Public Rubric Pill -->
+    <div style="background:var(--hust-support);border:1px solid var(--hust-subtle);border-radius:8px;padding:12px 16px;font-size:12px;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <strong>Barem điểm công khai (10.0đ):</strong> C1.1 Khái niệm (2.5đ • CLO1) • C1.2 Thuật toán xoay (4.5đ • CLO2) • C1.3 Chứng minh O(log N) (3.0đ • CLO2)
+      </div>
+      <span class="badge badge-blue">Hạn nộp: 05/12 23:00</span>
+    </div>
+
+    <!-- Text Area -->
+    <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:10px;padding:20px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <label style="font-size:12px;font-weight:600;">Nội dung bài làm trực tuyến (Tối đa 50,000 ký tự)</label>
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--hust-placeholder);">3,420 / 50,000</span>
+      </div>
+      <textarea class="textarea" rows="10">1. Khái niệm và Hệ số thăng bằng của Cây AVL:
+Cây AVL là cây nhị phân tìm kiếm tự cân bằng trong đó hiệu số chiều cao giữa cây con trái và cây con phải (BF = h_left - h_right) tại mọi nút chỉ nhận một trong ba giá trị {-1, 0, 1}.
+
+2. Thuật toán xoay cây trong 4 trường hợp mất cân bằng:
+- Xoay đơn LL: Khi nút mất cân bằng có BF = +2 và nút con trái có BF = +1. Ta thực hiện xoay phải nút cha.
+- Xoay kép LR: Khi nút mất cân bằng có BF = +2 và con trái có BF = -1. Ta xoay trái nút con trái rồi xoay phải nút cha.
+
+3. Chứng minh độ phức tạp thời gian O(log N):
+Gọi N(h) là số nút tối thiểu của cây AVL có chiều cao h. Ta có công thức truy hồi N(h) = N(h-1) + N(h-2) + 1, tương tự dãy Fibonacci, từ đó suy ra h <= 1.44 log2(N).</textarea>
+    </div>
+
+    <!-- Attachment / OCR -->
+    <div style="background:var(--hust-surface);border:1px dashed var(--hust-subtle);border-radius:10px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span style="font-size:20px;">📎</span>
+        <div>
+          <div style="font-weight:600;font-size:12.5px;">Bai_lam_cay_AVL_20204921.pdf</div>
+          <div style="font-size:11.5px;color:var(--hust-placeholder);">1.8 MB • Kèm ảnh chụp sơ đồ xoay cây tay</div>
+        </div>
+      </div>
+      <button class="btn btn-sm">Thay tệp đính kèm</button>
+    </div>
+  </main>
+</div>
+
+<!-- ===================================================================== -->
+<!-- SCREEN 3: SCR-EG-03 QUẢN LÝ TIẾN ĐỘ CHẤM (FC.CBTL.QLC/CBD)          -->
+<!-- ===================================================================== -->
+<div id="screen-eg-03" class="screen-pane">
+  <header class="app-header">
+    <div class="brand-group">
+      <div class="brand-badge">BK</div>
+      <span>HUST AI Learning Platform</span>
+      <span style="color:var(--hust-placeholder);font-weight:400;">/</span>
+      <span style="font-weight:600;">Tiến độ Chấm Bài Tự luận • CS101 (56/58 bài nộp)</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-sm btn-primary" onclick="openModal('modal-publish-grades')">📢 Xem Phổ điểm & Công bố Hàng loạt (M1)</button>
+    </div>
+  </header>
+
+  <main style="max-width:1200px;margin:24px auto;padding:0 24px;display:flex;flex-direction:column;gap:16px;">
+    <!-- Submissions Table showing 10 lifecycle states -->
+    <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:10px;overflow:hidden;">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>MSSV & Họ tên</th>
+            <th>Thời điểm nộp</th>
+            <th>Trạng thái vòng đời</th>
+            <th>Cờ cảnh báo (Đạo văn / OCR)</th>
+            <th>Điểm AI / Chốt</th>
+            <th style="text-align:right;">Hành động</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>20204921</strong> — Phạm Minh Tuấn</td>
+            <td style="font-family:var(--font-mono);">05/12 21:14 (Đúng hạn)</td>
+            <td><span class="badge badge-purple">8. Có yêu cầu phúc khảo</span></td>
+            <td><span class="badge badge-green">Hợp lệ</span></td>
+            <td style="font-family:var(--font-mono);font-weight:700;">AI: 8.5 • GV: 9.0</td>
+            <td style="text-align:right;">
+              <button class="btn btn-sm btn-primary" onclick="switchScreen('screen-eg-04', document.querySelectorAll('.flow-control-btn')[3])">⚖️ Xét phúc khảo</button>
+            </td>
+          </tr>
+          <tr>
+            <td><strong>20215104</strong> — Nguyễn Thu Trang</td>
+            <td style="font-family:var(--font-mono);">05/12 22:05 (Đúng hạn)</td>
+            <td><span class="badge badge-blue">5. AI đã gợi ý — Chờ duyệt</span></td>
+            <td>
+              <span class="badge badge-red">🚩 Nghi vấn trùng 84%</span>
+              <span class="badge badge-amber">⚠️ OCR 74%</span>
+            </td>
+            <td style="font-family:var(--font-mono);font-weight:700;">AI: 7.5 • (Chưa duyệt)</td>
+            <td style="text-align:right;">
+              <div style="display:inline-flex;gap:6px;">
+                <button class="btn btn-sm" onclick="openModal('modal-plagiarism')">🔍 So sánh đạo văn (M2)</button>
+                <button class="btn btn-sm btn-primary" onclick="switchScreen('screen-eg-04', document.querySelectorAll('.flow-control-btn')[3])">Mở chấm 2 cột</button>
+              </div>
+            </td>
+          </tr>
+          <tr style="background:var(--hust-error-bg);">
+            <td><strong>20215311</strong> — Trần Quốc Bảo</td>
+            <td style="font-family:var(--font-mono);">06/12 01:20 <span class="badge badge-amber">Nộp trễ</span></td>
+            <td><span class="badge badge-red">4b. Chấm lỗi [E-EG-06] (Timeout)</span></td>
+            <td><span class="badge badge-neutral">Chưa phân tích</span></td>
+            <td style="font-family:var(--font-mono);color:var(--hust-error);">-- / 10.0</td>
+            <td style="text-align:right;">
+              <div style="display:inline-flex;gap:6px;">
+                <button class="btn btn-sm">↻ Chấm lại AI</button>
+                <button class="btn btn-sm btn-primary" onclick="switchScreen('screen-eg-04', document.querySelectorAll('.flow-control-btn')[3])">✍️ Chấm thủ công</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- ===================================================================== -->
+<!-- SCREEN 4: SCR-EG-04 KHÔNG GIAN CHẤM 2 CỘT (FC.CBTL.KGC)              -->
+<!-- ===================================================================== -->
+<div id="screen-eg-04" class="screen-pane">
+  <header class="app-header">
+    <div class="brand-group">
+      <div class="brand-badge">BK</div>
+      <span>HUST AI Learning Platform</span>
+      <span style="color:var(--hust-placeholder);font-weight:400;">/</span>
+      <span style="font-weight:600;">Không gian Chấm bài 2 Cột • Phạm Minh Tuấn (20204921)</span>
+    </div>
+    <div class="header-actions">
+      <span class="badge badge-amber">AI gợi ý: 8.5 / 10.0</span>
+      <span class="badge badge-green">Điểm GV chốt: 9.0 / 10.0</span>
+      <button class="btn btn-sm btn-primary">Lưu & Hoàn tất chấm</button>
+    </div>
+  </header>
+
+  <main style="max-width:1300px;margin:20px auto;padding:0 24px;display:grid;grid-template-columns:1.15fr 1fr;gap:20px;">
+    <!-- Left: Highlighted Evidence Text -->
+    <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:10px;padding:20px;">
+      <div style="font-weight:700;font-size:14px;margin-bottom:12px;">Bài làm Sinh viên (Tô màu bằng chứng theo Barem)</div>
+      <div style="font-size:13px;line-height:1.7;">
+        <p style="margin-bottom:12px;">
+          <strong>1. Khái niệm và Hệ số thăng bằng:</strong><br>
+          <span style="background:#DCFCE7;border-bottom:2px solid #15803D;padding:2px 4px;border-radius:3px;">
+            [Bằng chứng C1.1] Cây AVL là cây nhị phân tìm kiếm tự cân bằng trong đó hiệu số chiều cao giữa cây con trái và cây con phải (BF = h_left - h_right) tại mọi nút chỉ nhận một trong ba giá trị {-1, 0, 1}.
+          </span>
+        </p>
+        <p style="margin-bottom:12px;">
+          <strong>2. Thuật toán xoay cây:</strong><br>
+          <span style="background:#E0F2FE;border-bottom:2px solid #0369A1;padding:2px 4px;border-radius:3px;">
+            [Bằng chứng C1.2] - Xoay đơn LL: Xoay phải nút cha. - Xoay kép LR: Xoay trái con trái rồi xoay phải nút cha để khôi phục cấu trúc cân bằng tại nút sâu nhất.
+          </span>
+        </p>
+        <p>
+          <strong>3. Chứng minh O(log N):</strong><br>
+          <span style="background:#FEF9C3;border-bottom:2px solid #CA8A04;padding:2px 4px;border-radius:3px;">
+            [Bằng chứng C1.3] N(h) = N(h-1) + N(h-2) + 1, tương đương hệ thức Fibonacci, suy ra h <= 1.44 log2(N).
+          </span>
+        </p>
+      </div>
+    </div>
+
+    <!-- Right: Rubric Criteria & Appeal Resolution -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <!-- Appeal Card (SCR-EG-04-PK) -->
+      <div style="background:#FAF5FF;border:2px solid #6B21A8;border-radius:10px;padding:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="color:#6B21A8;font-size:13px;">⚖️ Đơn Phúc khảo của Sinh viên (Tiêu chí C1.2)</strong>
+          <span class="badge badge-purple">GR3</span>
+        </div>
+        <p style="font-size:12px;color:var(--hust-ink);margin-bottom:8px;">
+          <em>"Thưa thầy, ở mục 2 em đã nêu rõ 2 bước của phép xoay kép LR (xoay trái con rồi xoay phải cha), mong thầy xem xét cộng thêm điểm ạ."</em>
+        </p>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm btn-primary">✓ Chấp nhận (Cộng 0.5đ C1.2)</button>
+          <button class="btn btn-sm">✕ Từ chối (Giữ nguyên)</button>
+        </div>
+      </div>
+
+      <!-- Rubric Criteria 1.2 -->
+      <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:10px;padding:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-weight:700;">C1.2 — Thuật toán xoay cây (CLO2 • Tối đa 4.5đ)</span>
+          <span class="badge badge-blue">AI gợi ý: 4.0 / 4.5đ</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--hust-secondary);margin-bottom:8px;">
+          AI nhận xét: Nêu đúng 4 trường hợp, trích dẫn chuẩn xác đoạn 2.
+        </div>
+        <div style="display:grid;grid-template-columns:120px 1fr;gap:10px;">
+          <div>
+            <label style="display:block;font-size:11px;font-weight:600;margin-bottom:2px;">Điểm chốt</label>
+            <input class="input" type="number" step="0.1" value="4.5" style="font-weight:700;color:var(--hust-error);font-family:var(--font-mono);">
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;font-weight:600;margin-bottom:2px;">Lý do điều chỉnh</label>
+            <input class="input" type="text" value="Đồng ý phúc khảo: Bổ sung 0.5đ do giải trình đúng xoay kép LR.">
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ===================================================================== -->
+<!-- SCREEN 5: SCR-EG-05 SV XEM ĐIỂM & ĐƠN PHÚC KHẢO (FC.CBTL.CBD/XPK)    -->
+<!-- ===================================================================== -->
+<div id="screen-eg-05" class="screen-pane">
+  <header class="app-header">
+    <div class="brand-group">
+      <div class="brand-badge">BK</div>
+      <span>HUST AI Learning Platform</span>
+      <span style="color:var(--hust-placeholder);font-weight:400;">/</span>
+      <span style="font-weight:600;">Kết quả Chấm Bài Tự luận • Phạm Minh Tuấn</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-sm btn-primary" onclick="openModal('modal-appeal-drawer')">📝 Gửi Đơn Phúc khảo (SCR-EG-06)</button>
+    </div>
+  </header>
+
+  <main style="max-width:1000px;margin:24px auto;padding:0 24px;display:flex;flex-direction:column;gap:16px;">
+    <!-- Score Header -->
+    <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:10px;padding:20px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <h2 style="font-size:17px;font-weight:700;">Kết quả Bài tập Lớn Cây AVL</h2>
+        <div style="font-size:12px;color:var(--hust-secondary);margin-top:2px;">
+          Thời hạn nộp đơn phúc khảo còn: <strong>05 ngày 14 giờ</strong> (BR-30)
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:24px;font-weight:700;color:var(--hust-error);font-family:var(--font-mono);">9.0 / 10.0</div>
+        <div style="font-size:11px;color:var(--hust-placeholder);">Điểm trước phúc khảo: <span style="text-decoration:line-through;">8.5</span></div>
+      </div>
+    </div>
+
+    <!-- Detailed Rubric Results -->
+    <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:10px;overflow:hidden;">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Tiêu chí Barem</th>
+            <th>Điểm</th>
+            <th>Câu văn bằng chứng & Nhận xét của Giảng viên</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>C1.1</strong> — Khái niệm & BF (CLO1)</td>
+            <td style="font-family:var(--font-mono);font-weight:700;">2.5 / 2.5đ</td>
+            <td>
+              <div style="background:#DCFCE7;padding:4px 8px;border-radius:4px;font-size:12px;margin-bottom:4px;">
+                <em>"Cây AVL là cây nhị phân tìm kiếm tự cân bằng trong đó BF tại mọi nút thuộc {-1, 0, 1}."</em>
+              </div>
+              <div style="font-size:11.5px;color:var(--hust-secondary);">Định nghĩa chính xác, đạt điểm tuyệt đối.</div>
+            </td>
+          </tr>
+          <tr style="background:var(--hust-error-bg);">
+            <td><strong>C1.2</strong> — Thuật toán xoay cây (CLO2)</td>
+            <td style="font-family:var(--font-mono);">
+              <span style="color:var(--hust-error);font-weight:700;">4.5 / 4.5đ (Điểm mới bôi đỏ)</span>
+              <div style="font-size:11px;color:var(--hust-placeholder);text-decoration:line-through;">Điểm cũ: 4.0đ</div>
+            </td>
+            <td>
+              <div style="font-size:11.5px;color:var(--hust-error);font-weight:600;">✓ Đã cộng 0.5đ sau khi thầy duyệt đơn phúc khảo.</div>
+            </td>
+          </tr>
+          <tr>
+            <td><strong>C1.3</strong> — Chứng minh O(log N) (CLO2)</td>
+            <td style="font-family:var(--font-mono);font-weight:700;">2.0 / 3.0đ</td>
+            <td>
+              <div style="font-size:11.5px;color:var(--hust-secondary);">Phần chứng minh qua dãy Fibonacci chưa giải thích rõ h <= 1.44 log2(N).</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<!-- ===================================================================== -->
+<!-- MODALS                                                                -->
+<!-- ===================================================================== -->
+
+<!-- Modal: AI Suggest Rubric (M1) -->
+<div id="modal-ai-suggest-rubric" class="modal-backdrop" onclick="closeModalOnBackdrop(event, this)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>AI Gợi ý Barem Chấm điểm (SCR-EG-01-M1)</span>
+      <button class="btn btn-sm" onclick="closeModal('modal-ai-suggest-rubric')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--hust-secondary);">
+        Hệ thống sẽ phân tích đề bài và tự động sinh 3–5 tiêu chí Barem có tổng điểm đúng <strong>10.0</strong>, bước nhảy 0.1 và tự động gán với các CLO tương ứng.
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('modal-ai-suggest-rubric')">Hủy</button>
+      <button class="btn btn-sm btn-primary" onclick="closeModal('modal-ai-suggest-rubric')">Tạo & Ghi đè Barem</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Resubmit Warning (M1) -->
+<div id="modal-resubmit" class="modal-backdrop" onclick="closeModalOnBackdrop(event, this)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>Xác nhận nộp lại bài làm (SCR-EG-02-M1)</span>
+      <button class="btn btn-sm" onclick="closeModal('modal-resubmit')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--hust-secondary);">
+        Bản nộp mới sẽ <strong>ghi đè hoàn toàn bản nộp trước đó</strong> và cập nhật lại mốc thời gian nộp bài của bạn.
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('modal-resubmit')">Hủy</button>
+      <button class="btn btn-sm btn-primary" onclick="closeModal('modal-resubmit')">Xác nhận Nộp lại</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Final Lock for Grading (M2) -->
+<div id="modal-lock-submission" class="modal-backdrop" onclick="closeModalOnBackdrop(event, this)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>Khóa bài & Gửi chấm AI (SCR-EG-02-M2)</span>
+      <button class="btn btn-sm" onclick="closeModal('modal-lock-submission')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:var(--hust-warning-bg);border:1px solid var(--hust-warning-border);padding:12px;border-radius:6px;font-size:12.5px;color:var(--hust-warning-text);">
+        🔒 <strong>Cảnh báo khóa bài vĩnh viễn:</strong> Sau khi xác nhận, bạn sẽ không thể chỉnh sửa hoặc nộp lại bài nữa. Bài làm sẽ được chuyển sang hàng đợi chấm AI.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('modal-lock-submission')">Kiểm tra lại</button>
+      <button class="btn btn-sm btn-primary" onclick="closeModal('modal-lock-submission')">Khóa bài & Gửi chấm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Publish Grades (M1) -->
+<div id="modal-publish-grades" class="modal-backdrop" onclick="closeModalOnBackdrop(event, this)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>Công bố Điểm Tự luận Hàng loạt (M1)</span>
+      <button class="btn btn-sm" onclick="closeModal('modal-publish-grades')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;text-align:center;">
+        <div style="background:var(--hust-support);padding:10px;border-radius:6px;">
+          <div style="font-size:11px;color:var(--hust-placeholder);">Điểm TB</div>
+          <div style="font-size:18px;font-weight:700;">8.15</div>
+        </div>
+        <div style="background:var(--hust-support);padding:10px;border-radius:6px;">
+          <div style="font-size:11px;color:var(--hust-placeholder);">Cao nhất</div>
+          <div style="font-size:18px;font-weight:700;color:var(--hust-success);">9.50</div>
+        </div>
+        <div style="background:var(--hust-support);padding:10px;border-radius:6px;">
+          <div style="font-size:11px;color:var(--hust-placeholder);">Thấp nhất</div>
+          <div style="font-size:18px;font-weight:700;color:var(--hust-warning-text);">5.00</div>
+        </div>
+      </div>
+      <p style="font-size:12.5px;color:var(--hust-secondary);">
+        Công bố <strong>52 bài đã duyệt</strong> và tự động mở cổng phúc khảo trong 7 ngày tới. 4 bài đang lỗi/chưa duyệt sẽ được giữ lại.
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('modal-publish-grades')">Hủy</button>
+      <button class="btn btn-sm btn-primary" onclick="closeModal('modal-publish-grades')">Xác nhận Công bố Điểm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Plagiarism Comparison (M2 🚧) -->
+<div id="modal-plagiarism" class="modal-backdrop" onclick="closeModalOnBackdrop(event, this)">
+  <div class="modal-box" style="max-width:680px;">
+    <div class="modal-header">
+      <span>Đối chiếu Trùng lặp Văn bản 84% (M2 🚧)</span>
+      <button class="btn btn-sm" onclick="closeModal('modal-plagiarism')">✕</button>
+    </div>
+    <div class="modal-body" style="font-size:12px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div style="background:var(--hust-support);padding:12px;border-radius:6px;">
+          <strong>Bài SV Trang (20215104):</strong>
+          <div style="margin-top:4px;">"...hiệu số chiều cao giữa cây con trái và phải tại mọi nút chỉ nhận một trong ba giá trị..."</div>
+        </div>
+        <div style="background:var(--hust-support);padding:12px;border-radius:6px;">
+          <strong>Bài SV Quân (20215209):</strong>
+          <div style="margin-top:4px;">"...hiệu số chiều cao giữa cây con trái và phải tại mọi nút chỉ nhận một trong ba giá trị..."</div>
+        </div>
+      </div>
+      <div style="color:var(--hust-secondary);font-size:11.5px;">Giảng viên quyết định mức độ ảnh hưởng đến điểm số của sinh viên.</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('modal-plagiarism')">Đóng</button>
+      <button class="btn btn-sm btn-primary" onclick="closeModal('modal-plagiarism')">Đã Thẩm định</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Appeal Drawer (SCR-EG-06 🚧) -->
+<div id="modal-appeal-drawer" class="modal-backdrop" onclick="closeModalOnBackdrop(event, this)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>Gửi Đơn Phúc khảo (SCR-EG-06 🚧)</span>
+      <button class="btn btn-sm" onclick="closeModal('modal-appeal-drawer')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:12px;color:var(--hust-secondary);">Mỗi sinh viên chỉ được gửi đơn <strong>tối đa 1 lần</strong> (BR-30).</div>
+      <div>
+        <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Chọn tiêu chí cần phúc khảo</label>
+        <select class="select">
+          <option>C1.2 — Thuật toán xoay cây (CLO2)</option>
+          <option>C1.3 — Chứng minh O(log N) (CLO2)</option>
+        </select>
+      </div>
+      <div>
+        <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Lý do giải trình học thuật (20–1000 ký tự)</label>
+        <textarea class="textarea" rows="4" placeholder="Nhập rõ căn cứ trong bài làm của bạn..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('modal-appeal-drawer')">Hủy</button>
+      <button class="btn btn-sm btn-primary" onclick="closeModal('modal-appeal-drawer')">Gửi Đơn Phúc khảo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function switchScreen(screenId, btn) {
+    document.querySelectorAll('.screen-pane').forEach(el => el.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+    document.querySelectorAll('.flow-control-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openModal(modalId) {
+    document.getElementById(modalId).classList.add('open');
+  }
+
+  function closeModal(modalId) {
+    document.getElementById(modalId).classList.remove('open');
+  }
+
+  function closeModalOnBackdrop(event, backdropEl) {
+    if (event.target === backdropEl) {
+      backdropEl.classList.remove('open');
+    }
+  }
+</script>
+</body>
+</html>

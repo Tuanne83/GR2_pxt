@@ -8,6 +8,39 @@
 # (xem infra/init-db/01-init-databases.sh). Các lần sau, nếu ổ đĩa đã có dữ liệu thì
 # script KHÔNG chạy lại — muốn dựng lại phải `docker compose down -v`.
 
+# ──────────────── Khối cấu hình dùng chung cho bốn dịch vụ AI ────────────────
+# Bốn dịch vụ AI dùng CHUNG một Dockerfile (be/ai-service.Dockerfile) và chung
+# hai khối dưới đây. Mỗi dịch vụ chỉ khai riêng: tên, CSDL của nó, và cổng.
+# Nhờ vậy ràng buộc "sáu dịch vụ riêng" không kéo theo bốn bản sao cấu hình.
+x-ai-service: &ai-service
+  depends_on:
+    postgres:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+  restart: unless-stopped
+
+x-ai-env: &ai-env
+  RABBITMQ_URL: amqp://gr2:gr2@rabbitmq:5672
+  QDRANT_URL: http://qdrant:6333
+  LOG_LEVEL: INFO
+  # Dịch vụ AI tự tải tệp từ kho về để bóc tách — thông điệp hàng đợi chỉ mang
+  # khóa tệp, không mang nội dung (xem ai-core/storage.py).
+  S3_ENDPOINT: http://storage:8333
+  S3_ACCESS_KEY: gr2storage
+  S3_SECRET_KEY: gr2storage123
+  S3_BUCKET: gr2-files
+  S3_REGION: us-east-1
+  # Mô hình sinh văn bản cho Trợ giảng ảo (FC.TGAR.HDS). Lấy từ `code/.env` —
+  # KHÔNG viết khóa thẳng vào tệp này vì tệp này được quản lý phiên bản.
+  # Thiếu khóa thì phần lập chỉ mục vẫn chạy, chỉ phần hỏi đáp trả E-TR-05.
+  LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+  LLM_MODEL: ${LLM_MODEL:-}
+  LLM_API_KEY: ${LLM_API_KEY:-}
+  # Mức suy luận nội bộ thấp nhất mà API nhận. Xem chú thích trong
+  # `ai-core/ai_core/llm.py` về mốc 2 giây của BR-08.
+  LLM_THINKING_LEVEL: ${LLM_THINKING_LEVEL:-minimal}
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -87,6 +120,124 @@ services:
     volumes:
       - storagedata:/data
       - ./infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+
+  # ──────────────── Giao diện (React + Vite, phục vụ qua nginx) ────────────────
+  frontend:
+    container_name: gr2-frontend
+    build:
+      context: ./fe
+      dockerfile: ../fe.Dockerfile
+      args:
+        # Trình duyệt gọi backend qua cổng đã publish ra máy chủ, không qua
+        # tên dịch vụ trong mạng Docker — nó chạy ngoài mạng đó.
+        VITE_API_BASE_URL: http://localhost:3000
+    depends_on:
+      - core-service
+    ports:
+      # 5174 chứ không phải 5173: cổng 5173 để dành cho `npm run dev` của Vite
+      # chạy trực tiếp trên máy. Hai thứ cùng tồn tại — bản dựng trong Docker
+      # để demo và kiểm tích hợp, bản dev để sửa giao diện có nạp lại nóng.
+      - '${FRONTEND_PORT:-5174}:80'
+    restart: unless-stopped
+
+  # ──────────────── Core LMS (NestJS) ────────────────
+  core-service:
+    container_name: gr2-core
+    build:
+      context: ./be/core-service
+    # Lấy JWT_SECRET và các khóa khác từ .env của máy; riêng địa chỉ hạ tầng
+    # phải ghi đè vì trong mạng Docker không có `localhost:5433`.
+    env_file:
+      - .env
+    environment:
+      CORE_DATABASE_URL: postgresql://gr2:gr2@postgres:5432/gr2_core
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://gr2:gr2@rabbitmq:5672
+      S3_ENDPOINT: http://storage:8333
+      CORE_PORT: 3000
+      NODE_ENV: production
+      # Khối giám sát sức khỏe của SCR-AD-03 (FC.LMSC.CHH) thăm dò theo TÊN
+      # DỊCH VỤ trong mạng Docker — `localhost` ở đây là chính container Core.
+      AI_TUTOR_URL: http://ai-tutor-service:8000
+      AI_QUIZ_URL: http://ai-quiz-service:8000
+      AI_GRADING_URL: http://ai-grading-service:8000
+      AI_PATH_URL: http://ai-path-service:8000
+      QDRANT_URL: http://qdrant:6333
+      RABBITMQ_MGMT_URL: http://rabbitmq:15672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - '3000:3000'
+    restart: unless-stopped
+
+  # ──────────────── Bốn dịch vụ AI (Python / FastAPI) ────────────────
+  # Sprint 1: mới là khung — có /health và bộ tiêu thụ hàng đợi ghi log.
+  # Phần ruột vào dần theo docs/_shared/sprint-roadmap2.md Mục 5.
+
+  ai-tutor-service:
+    <<: *ai-service
+    container_name: gr2-ai-tutor
+    build:
+      context: ./be
+      dockerfile: ai-service.Dockerfile
+      args:
+        SERVICE_DIR: ai-tutor-service
+    environment:
+      <<: *ai-env
+      SERVICE_NAME: ai-tutor
+      DATABASE_URL: postgresql://gr2:gr2@postgres:5432/gr2_tgar
+    ports:
+      - '3101:8000'
+
+  ai-quiz-service:
+    <<: *ai-service
+    container_name: gr2-ai-quiz
+    build:
+      context: ./be
+      dockerfile: ai-service.Dockerfile
+      args:
+        SERVICE_DIR: ai-quiz-service
+    environment:
+      <<: *ai-env
+      SERVICE_NAME: ai-quiz
+      DATABASE_URL: postgresql://gr2:gr2@postgres:5432/gr2_qltn
+    ports:
+      - '3102:8000'
+
+  ai-grading-service:
+    <<: *ai-service
+    container_name: gr2-ai-grading
+    build:
+      context: ./be
+      dockerfile: ai-service.Dockerfile
+      args:
+        SERVICE_DIR: ai-grading-service
+    environment:
+      <<: *ai-env
+      SERVICE_NAME: ai-grading
+      DATABASE_URL: postgresql://gr2:gr2@postgres:5432/gr2_cbtl
+    ports:
+      - '3103:8000'
+
+  ai-path-service:
+    <<: *ai-service
+    container_name: gr2-ai-path
+    build:
+      context: ./be
+      dockerfile: ai-service.Dockerfile
+      args:
+        SERVICE_DIR: ai-path-service
+    environment:
+      <<: *ai-env
+      SERVICE_NAME: ai-path
+      DATABASE_URL: postgresql://gr2:gr2@postgres:5432/gr2_ltht
+    ports:
+      - '3104:8000'
 
 volumes:
   pgdata:

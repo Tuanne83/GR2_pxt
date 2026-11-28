@@ -1,0 +1,16 @@
+pyproject.toml
+ai_core/__init__.py
+ai_core/chunk.py
+ai_core/config.py
+ai_core/embed.py
+ai_core/llm.py
+ai_core/pdf.py
+ai_core/queue.py
+ai_core/service.py
+ai_core/storage.py
+ai_core/vector.py
+ai_core.egg-info/PKG-INFO
+ai_core.egg-info/SOURCES.txt
+ai_core.egg-info/dependency_links.txt
+ai_core.egg-info/requires.txt
+ai_core.egg-info/top_level.txt

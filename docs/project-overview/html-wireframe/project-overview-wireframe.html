@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Master Wireframe Hub — 7 Flows • 46 FCs • 25 Screens • 38 Modals/Drawers • HUST AI Learning Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas: #FAFAF9; --surface: #FFFFFF; --surface-subtle: #F5F5F4;
+    --obsidian: #18181B; --obsidian-2: #27272A; --obsidian-3: #3F3F46;
+    --ink: #1C1917; --muted: #57534E; --faint: #78716C; --border: #E7E5E4;
+    --green-bg: #F0FDF4; --green-text: #15803D; --green-border: #BBF7D0;
+    --amber-bg: #FEFCE8; --amber-text: #854D0E; --amber-border: #FEF08A;
+    --blue-bg: #F0F9FF; --blue-text: #0369A1; --blue-border: #BAE6FD;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans); background: var(--obsidian); color: #FAFAFA;
+    height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .hub-topbar {
+    height: 58px; background: #09090B; border-bottom: 1px solid var(--obsidian-3);
+    padding: 0 20px; display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .hub-brand { display: flex; align-items: center; gap: 12px; }
+  .hub-logo {
+    width: 30px; height: 30px; border-radius: 7px; background: #FAFAFA; color: #09090B;
+    display: flex; align-items: center; justify-content: center; font-weight: 800;
+    font-family: var(--font-mono); font-size: 13px;
+  }
+  .hub-btn {
+    background: var(--obsidian-2); color: #E4E4E7; border: 1px solid var(--obsidian-3);
+    padding: 6px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .hub-btn:hover, .hub-btn.active { background: #FAFAFA; color: #09090B; border-color: #FAFAFA; }
+  .hub-layout { display: grid; grid-template-columns: 350px 1fr; flex: 1; overflow: hidden; }
+  .hub-sidebar {
+    background: #121215; border-right: 1px solid var(--obsidian-3);
+    overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .flow-group {
+    background: #18181B; border: 1px solid #27272A; border-radius: 8px; overflow: hidden;
+  }
+  .flow-group.active { border-color: #38BDF8; }
+  .flow-head {
+    padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 3px;
+    background: #1F1F23; border-bottom: 1px solid #27272A;
+  }
+  .flow-head:hover { background: #27272A; }
+  .flow-head-top { display: flex; align-items: center; justify-content: space-between; }
+  .flow-code { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: #38BDF8; }
+  .flow-title { font-size: 12.5px; font-weight: 600; color: #FAFAFA; }
+  .flow-links { padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .anchor-link {
+    padding: 5px 8px; border-radius: 5px; font-size: 11.5px; color: #A1A1AA;
+    text-decoration: none; display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer;
+  }
+  .anchor-link:hover, .anchor-link.current { background: #27272A; color: #FFFFFF; }
+  .hub-main { position: relative; flex: 1; background: #18181B; overflow: hidden; display: flex; flex-direction: column; }
+  #flow-iframe { width: 100%; height: 100%; border: none; flex: 1; background: #18181B; }
+  #overview-panel {
+    position: absolute; inset: 0; background: #18181B; overflow-y: auto;
+    padding: 28px 36px; display: none;
+  }
+  .ov-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 18px; }
+  .ov-card {
+    background: #27272A; border: 1px solid #3F3F46; border-radius: 10px; padding: 18px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  }
+  .ov-card:hover { border-color: #FAFAFA; }
+  .pill {
+    font-family: var(--font-mono); font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: #3F3F46; color: #FAFAFA;
+  }
+</style>
+</head>
+<body>
+
+<div class="hub-topbar">
+  <div class="hub-brand">
+    <div class="hub-logo">BK</div>
+    <div>
+      <div style="font-weight:700;font-size:14px;">HUST AI LEARNING PLATFORM — MASTER HIGH-FIDELITY HTML WIREFRAME HUB</div>
+      <div style="font-size:11.5px;color:#A1A1AA;">Độ phủ 100% dự án: 6 Phân hệ • 7 Flows • 46/46 FCs • 25 Màn hình chính (SCR-*) • 38 Hộp thoại/Ngăn kéo (-M*, -D*)</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <button class="hub-btn" id="btn-overview" onclick="toggleOverview(true)">🗺️ Bản đồ Tổng quan 7 Flows &amp; Đối chiếu Figma</button>
+    <button class="hub-btn active" id="btn-viewer" onclick="toggleOverview(false)">🖥️ Khung Xem Màn hình Chi tiết (1440px)</button>
+    <a class="hub-btn" id="btn-open-tab" href="flow-01-auth-and-account-lifecycle.html" target="_blank">Mở file hiện tại ở Tab mới ↗</a>
+  </div>
+</div>
+
+<div class="hub-layout">
+  <!-- Left Sidebar TOC -->
+  <aside class="hub-sidebar">
+    <!-- Flow 01 -->
+    <div class="flow-group active" id="fg-1">
+      <div class="flow-head" onclick="loadFlow(1, 'flow-01-auth-and-account-lifecycle.html', '#s1')">
+        <div class="flow-head-top"><span class="flow-code">FLOW 01 • MD.AUTH</span><span class="pill">4 FCs • 2 SCR + 8 M</span></div>
+        <div class="flow-title">Xác thực &amp; Vòng đời Tài khoản</div>
+      </div>
+      <div class="flow-links">
+        <a class="anchor-link" onclick="loadFlow(1, 'flow-01-auth-and-account-lifecycle.html', '#s1')"><span>s1: SCR-01 Cổng Đăng nhập &amp; 4 trạng thái lỗi</span><span>DNH</span></a>
+        <a class="anchor-link" onclick="loadFlow(1, 'flow-01-auth-and-account-lifecycle.html', '#s2')"><span>s2: SCR-01-M0 (Quên MK), M1 (Kích hoạt), SCR-00-M1</span><span>DMK</span></a>
+        <a class="anchor-link" onclick="loadFlow(1, 'flow-01-auth-and-account-lifecycle.html', '#s3')"><span>s3: SCR-AD-01 Quản lý Tài khoản (Đã bỏ nút Xoá cứng)</span><span>QLT</span></a>
+        <a class="anchor-link" onclick="loadFlow(1, 'flow-01-auth-and-account-lifecycle.html', '#s4')"><span>s4: SCR-AD-01-M2 (Cấp lẻ) &amp; M3 (Nhập Excel 500 dòng)</span><span>CPT</span></a>
+        <a class="anchor-link" onclick="loadFlow(1, 'flow-01-auth-and-account-lifecycle.html', '#s5')"><span>s5: SCR-AD-01-M1 (Reset MK), M4 (Khóa E-AU-07), M5 (Sửa)</span><span>QLT</span></a>
+      </div>
+    </div>
+
+    <!-- Flow 02 -->
+    <div class="flow-group" id="fg-2">
+      <div class="flow-head" onclick="loadFlow(2, 'flow-02-admin-academic-and-system-config.html', '#s1')">
+        <div class="flow-head-top"><span class="flow-code">FLOW 02 • MD.LMSC (ADMIN)</span><span class="pill">4 FCs • 2 SCR + 6 M</span></div>
+        <div class="flow-title">Danh mục Học vụ, Ghi danh &amp; Cấu hình AI</div>
+      </div>
+      <div class="flow-links">
+        <a class="anchor-link" onclick="loadFlow(2, 'flow-02-admin-academic-and-system-config.html', '#s1')"><span>s1: SCR-AD-02 (4 Sub-tabs: Khoa • Kỳ • Môn • Lớp)</span><span>DMH/MLH</span></a>
+        <a class="anchor-link" onclick="loadFlow(2, 'flow-02-admin-academic-and-system-config.html', '#s2')"><span>s2: SCR-AD-02-M0 (Danh mục) &amp; M1 (Mở lớp/Bàn giao GV)</span><span>MLH</span></a>
+        <a class="anchor-link" onclick="loadFlow(2, 'flow-02-admin-academic-and-system-config.html', '#s3')"><span>s3: SCR-AD-02-M2 (Ghi danh), M3 (Lưu trữ), M4 (Rút tên)</span><span>GDS</span></a>
+        <a class="anchor-link" onclick="loadFlow(2, 'flow-02-admin-academic-and-system-config.html', '#s4')"><span>s4: SCR-AD-03 (Cờ AI 2 cấp, 9 Services) &amp; SCR-AD-03-M1</span><span>CHH</span></a>
+      </div>
+    </div>
+
+    <!-- Flow 03 -->
+    <div class="flow-group" id="fg-3">
+      <div class="flow-head" onclick="loadFlow(3, 'flow-03-class-workspace-syllabus-and-materials.html', '#s1')">
+        <div class="flow-head-top"><span class="flow-code">FLOW 03 • MD.LMSC (WORKSPACE)</span><span class="pill">4 FCs • 4 SCR + 6 M</span></div>
+        <div class="flow-title">Không gian Lớp học 8 Tab, Học liệu &amp; 3 Bảng CLO</div>
+      </div>
+      <div class="flow-links">
+        <a class="anchor-link" onclick="loadFlow(3, 'flow-03-class-workspace-syllabus-and-materials.html', '#s1')"><span>s1: SCR-02 Dashboard Lớp học &amp; Chuông thông báo</span><span>KGL</span></a>
+        <a class="anchor-link" onclick="loadFlow(3, 'flow-03-class-workspace-syllabus-and-materials.html', '#s2')"><span>s2: SCR-03 Khung 8 Tab chuẩn &amp; Tab 1 Tổng quan</span><span>KGL</span></a>
+        <a class="anchor-link" onclick="loadFlow(3, 'flow-03-class-workspace-syllabus-and-materials.html', '#s3')"><span>s3: SCR-03-T2 Danh mục Chương &amp; Kho Tài liệu PDF</span><span>DMC/TLH</span></a>
+        <a class="anchor-link" onclick="loadFlow(3, 'flow-03-class-workspace-syllabus-and-materials.html', '#s4')"><span>s4: SCR-03-T2-M1..M3 (Modals Chương &amp; Gỡ tài liệu 2 bước)</span><span>TLH</span></a>
+        <a class="anchor-link" onclick="loadFlow(3, 'flow-03-class-workspace-syllabus-and-materials.html', '#s5')"><span>s5: SCR-03-T3 Chuẩn đầu ra CLO (3 Bảng chuẩn Bách Khoa)</span><span>CDR</span></a>
+        <a class="anchor-link" onclick="loadFlow(3, 'flow-03-class-workspace-syllabus-and-materials.html', '#s6')"><span>s6: SCR-03-T3-M1..M3 (AI Bóc tách &amp; Khớp chương NL.07)</span><span>CDR</span></a>
+      </div>
+    </div>
+
+    <!-- Flow 04 -->
+    <div class="flow-group" id="fg-4">
+      <div class="flow-head" onclick="loadFlow(4, 'flow-04-ai-tutor-rag.html', '#s1')">
+        <div class="flow-head-top"><span class="flow-code">FLOW 04 • MD.TGAR</span><span class="pill">7 FCs • 4 SCR + 6 M</span></div>
+        <div class="flow-title">Trợ giảng AI Hỏi đáp RAG &amp; Đối chiếu PDF</div>
+      </div>
+      <div class="flow-links">
+        <a class="anchor-link" onclick="loadFlow(4, 'flow-04-ai-tutor-rag.html', '#s1')"><span>s1: SCR-TR-01 Hội thoại RAG, E-TR-03 &amp; SCR-TR-01-FB 🚧</span><span>QLP/HDS</span></a>
+        <a class="anchor-link" onclick="loadFlow(4, 'flow-04-ai-tutor-rag.html', '#s2')"><span>s2: SCR-TR-02 Dual-Pane PDF &amp; Popover Hỏi trang này</span><span>TDP</span></a>
+        <a class="anchor-link" onclick="loadFlow(4, 'flow-04-ai-tutor-rag.html', '#s3')"><span>s3: SCR-TR-03 Kho Tri thức RAG (Mã lỗi chuẩn E-TR-04)</span><span>KTT</span></a>
+        <a class="anchor-link" onclick="loadFlow(4, 'flow-04-ai-tutor-rag.html', '#s4')"><span>s4: SCR-TR-04 Thống kê Ẩn danh &amp; Pinned FAQ 🚧</span><span>TKV/GHM</span></a>
+        <a class="anchor-link" onclick="loadFlow(4, 'flow-04-ai-tutor-rag.html', '#s5')"><span>s5: 5 Modals (Xóa chat M1 • Kho M1/M2 • Pinned FAQ M1/M2)</span><span>Modals</span></a>
+      </div>
+    </div>
+
+    <!-- Flow 05 -->
+    <div class="flow-group" id="fg-5">
+      <div class="flow-head" onclick="loadFlow(5, 'flow-05-ai-quiz-generation.html', '#s1')">
+        <div class="flow-head-top"><span class="flow-code">FLOW 05 • MD.QLTN</span><span class="pill">10 FCs • 6 SCR + 11 M/D</span></div>
+        <div class="flow-title">Sinh đề Trắc nghiệm AI, Ngân hàng &amp; Làm bài</div>
+      </div>
+      <div class="flow-links">
+        <a class="anchor-link" onclick="loadFlow(5, 'flow-05-ai-quiz-generation.html', '#s1')"><span>s1: SCR-QG-01 (Bloom + Khối 2b CLO), M1 &amp; Drawer D1</span><span>TBG/TTD</span></a>
+        <a class="anchor-link" onclick="loadFlow(5, 'flow-05-ai-quiz-generation.html', '#s2')"><span>s2: SCR-QG-02 Duyệt đề AI, Gán CLO, Khóa 15p &amp; M1..M4</span><span>DUY/LNH</span></a>
+        <a class="anchor-link" onclick="loadFlow(5, 'flow-05-ai-quiz-generation.html', '#s3')"><span>s3: SCR-QG-03 Ngân hàng, Drawer Version D1 &amp; M1 🚧</span><span>TKN/SCH</span></a>
+        <a class="anchor-link" onclick="loadFlow(5, 'flow-05-ai-quiz-generation.html', '#s4')"><span>s4: SCR-QG-04 Thiết lập Đề, Độ phủ CLO &amp; Snapshot M1..M3</span><span>TBK/XBN</span></a>
+        <a class="anchor-link" onclick="loadFlow(5, 'flow-05-ai-quiz-generation.html', '#s5')"><span>s5: SCR-QG-05A (Làm bài + M1) &amp; SCR-QG-05B (2 Chế độ KQ)</span><span>LAM/KQ</span></a>
+      </div>
+    </div>
+
+    <!-- Flow 06 -->
+    <div class="flow-group" id="fg-6">
+      <div class="flow-head" onclick="loadFlow(6, 'flow-06-ai-essay-grading.html', '#s1')">
+        <div class="flow-head-top"><span class="flow-code">FLOW 06 • MD.CBTL</span><span class="pill">9 FCs • 5 SCR + 8 M/D</span></div>
+        <div class="flow-title">Chấm bài Tự luận AI theo Barem &amp; Phúc khảo</div>
+      </div>
+      <div class="flow-links">
+        <a class="anchor-link" onclick="loadFlow(6, 'flow-06-ai-essay-grading.html', '#s1')"><span>s1: SCR-EG-01 Thiết lập Đề, Barem 10.0, CLO &amp; M1</span><span>TDB</span></a>
+        <a class="anchor-link" onclick="loadFlow(6, 'flow-06-ai-essay-grading.html', '#s2')"><span>s2: SCR-EG-02 Làm bài Tự luận &amp; Nộp 2 bước (M1, M2)</span><span>LNB</span></a>
+        <a class="anchor-link" onclick="loadFlow(6, 'flow-06-ai-essay-grading.html', '#s3')"><span>s3: SCR-EG-03 (10 trạng thái, Nút kép E-EG-06), M1 &amp; M2 🚧</span><span>QLC/CBD</span></a>
+        <a class="anchor-link" onclick="loadFlow(6, 'flow-06-ai-essay-grading.html', '#s4')"><span>s4: SCR-EG-04 Chấm 2 cột, OCR 🚧, M1 &amp; Thẻ Phúc khảo PK 🚧</span><span>KGC/GPK</span></a>
+        <a class="anchor-link" onclick="loadFlow(6, 'flow-06-ai-essay-grading.html', '#s5')"><span>s5: SCR-EG-05 SV Xem điểm (Điểm sửa bôi đỏ) &amp; SCR-EG-06 🚧</span><span>XPK</span></a>
+      </div>
+    </div>
+
+    <!-- Flow 07 -->
+    <div class="flow-group" id="fg-7">
+      <div class="flow-head" onclick="loadFlow(7, 'flow-07-ai-learning-path.html', '#s1')">
+        <div class="flow-head-top"><span class="flow-code">FLOW 07 • MD.LTHT</span><span class="pill">8 FCs • 4 SCR + 9 M/D</span></div>
+        <div class="flow-title">Lộ trình Học tập Cá nhân hóa AI &amp; Giám sát Lớp</div>
+      </div>
+      <div class="flow-links">
+        <a class="anchor-link" onclick="loadFlow(7, 'flow-07-ai-learning-path.html', '#s1')"><span>s1: SCR-LP-01 (3 Trạng thái Khởi tạo) &amp; Cảnh báo M1</span><span>TMT</span></a>
+        <a class="anchor-link" onclick="loadFlow(7, 'flow-07-ai-learning-path.html', '#s2')"><span>s2: SCR-LP-02 Timeline Tuần, Modal PDF M0 &amp; Chat D1 🚧</span><span>TDT/HTG</span></a>
+        <a class="anchor-link" onclick="loadFlow(7, 'flow-07-ai-learning-path.html', '#s3')"><span>s3: SCR-LP-02-M1 (Tạo mới), M2 (Gia hạn) &amp; SCR-LP-05 🚧</span><span>TCB/TLL</span></a>
+        <a class="anchor-link" onclick="loadFlow(7, 'flow-07-ai-learning-path.html', '#s4')"><span>s4: SCR-LP-03 Mastery Test, E-LP-05, M0 &amp; Kết quả M1</span><span>KCN/DGK</span></a>
+        <a class="anchor-link" onclick="loadFlow(7, 'flow-07-ai-learning-path.html', '#s5')"><span>s5: SCR-LP-04 Giám sát Lớp (Heatmap, CLO, Cờ đỏ) &amp; D1 🚧</span><span>GSL</span></a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right Main Content: Live Iframe or Overview Map -->
+  <main class="hub-main">
+    <iframe id="flow-iframe" src="flow-01-auth-and-account-lifecycle.html"></iframe>
+
+    <div id="overview-panel">
+      <h2 style="font-size:22px;font-weight:700;">Bản đồ Tổng quan 7 Luồng Giao diện HTML Có Màu (Warm Obsidian Design System)</h2>
+      <p style="font-size:13.5px;color:#A1A1AA;margin-top:4px;">Toàn bộ 21 frame có sẵn trên Figma <code>7dg586TbNk80UwW1zUFFYd</code> đã được kế thừa, sửa sạch lỗi nghiệp vụ/thiếu nút và bổ sung đầy đủ các màn hình + hộp thoại xác nhận còn thiếu để đạt độ phủ 100% (46/46 FCs).</p>
+
+      <div class="ov-grid">
+        <div class="ov-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="flow-code">FLOW 01 • MD.AUTH</span><span class="pill">4/4 FCs</span></div>
+            <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Xác thực &amp; Vòng đời Tài khoản</div>
+            <div style="font-size:12.5px;color:#D4D4D8;">Kế thừa <code>SCR-01</code>, <code>SCR-01-M1</code>, <code>SCR-AD-01</code>, <code>SCR-AD-01-M2</code>. Đã bỏ nút <em>"Xoá người dùng"</em> trái quy tắc trên <code>SCR-AD-01</code>, thêm bộ lọc Khoa/Viện và bổ sung đủ 6 modal: <code>SCR-01-M0</code>, <code>SCR-00-M1</code>, <code>SCR-AD-01-M1</code>, <code>M3</code> (Excel 500 dòng), <code>M4</code> (Chặn E-AU-07), <code>M5</code>.</div>
+          </div>
+          <button class="hub-btn" onclick="loadFlow(1, 'flow-01-auth-and-account-lifecycle.html', '#s1')">Mở Flow 01 →</button>
+        </div>
+
+        <div class="ov-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="flow-code">FLOW 02 • MD.LMSC (ADMIN)</span><span class="pill">4/4 FCs</span></div>
+            <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Quản trị Học vụ, Ghi danh &amp; Cấu hình AI</div>
+            <div style="font-size:12.5px;color:#D4D4D8;">Kế thừa <code>SCR-AD-02</code>, <code>SCR-AD-02-M1</code>, <code>SCR-AD-03</code>. Đã bổ sung 4 Sub-tabs Học vụ (Khoa/Viện, Học kỳ <code>isCurrent</code>, Học phần gốc 1–10 TC, Lớp theo kỳ) cùng các modal <code>M0</code>, <code>M1</code> (Bàn giao GV giải phóng khóa 15p), <code>M2</code> (Ghi danh), <code>M3</code> (Lưu trữ), <code>M4</code> (Rút tên) và <code>SCR-AD-03-M1</code>.</div>
+          </div>
+          <button class="hub-btn" onclick="loadFlow(2, 'flow-02-admin-academic-and-system-config.html', '#s1')">Mở Flow 02 →</button>
+        </div>
+
+        <div class="ov-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="flow-code">FLOW 03 • MD.LMSC (WORKSPACE)</span><span class="pill">4/4 FCs</span></div>
+            <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Không gian Lớp học 8 Tab, Học liệu &amp; Đề cương CLO</div>
+            <div style="font-size:12.5px;color:#D4D4D8;">Nâng cấp <code>SCR-03</code> từ 3 tab cũ lên đúng 8 Tab chuẩn. Thiết kế mới hoàn chỉnh <code>SCR-03-T2</code> (Danh mục Chương ≤ 50 + Kho Tài liệu kiểm tra Text Layer vs Scan thuần ảnh + Modal gỡ 2 bước <code>M3</code>) và <code>SCR-03-T3</code> (Bộ 3 Bảng CLO chuẩn Bách Khoa + Cổng khớp chương lệch tên <code>NL.07</code>).</div>
+          </div>
+          <button class="hub-btn" onclick="loadFlow(3, 'flow-03-class-workspace-syllabus-and-materials.html', '#s1')">Mở Flow 03 →</button>
+        </div>
+
+        <div class="ov-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="flow-code">FLOW 04 • MD.TGAR</span><span class="pill">7/7 FCs</span></div>
+            <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Trợ giảng AI Hỏi đáp RAG &amp; Trích dẫn Trang</div>
+            <div style="font-size:12.5px;color:#D4D4D8;">Kế thừa <code>SCR-TR-01..04</code>. Đã bỏ icon đính kèm file/@mention trên <code>SCR-TR-01</code>, đổi mã lỗi scan trên <code>SCR-TR-03</code> sang đúng <code>E-TR-04</code>, xóa bảng SV có nguy cơ đặt nhầm trên <code>SCR-TR-04</code>, bổ sung Popover <em>"Hỏi thêm về trang này"</em> và Khung Bản chụp văn bản tĩnh trên <code>SCR-TR-02</code>.</div>
+          </div>
+          <button class="hub-btn" onclick="loadFlow(4, 'flow-04-ai-tutor-rag.html', '#s1')">Mở Flow 04 →</button>
+        </div>
+
+        <div class="ov-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="flow-code">FLOW 05 • MD.QLTN</span><span class="pill">10/10 FCs</span></div>
+            <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Sinh đề Trắc nghiệm AI, Ngân hàng &amp; Làm bài</div>
+            <div style="font-size:12.5px;color:#D4D4D8;">Kế thừa <code>SCR-QG-01..02</code>, bổ sung Khối 2b Phân bổ theo CLO (<code>BR-37</code>), Drawer Tiến độ sinh ngầm <code>D1</code>, Hộp chọn CLO &amp; Nhãn căn cứ gán chuẩn, 4 Modals khóa 15p/so sánh câu trùng <code>M1..M4</code>, và thiết kế mới toàn bộ <code>SCR-QG-03</code> (Ngân hàng), <code>SCR-QG-04</code> (Độ phủ CLO &amp; Snapshot), <code>SCR-QG-05A/B</code>.</div>
+          </div>
+          <button class="hub-btn" onclick="loadFlow(5, 'flow-05-ai-quiz-generation.html', '#s1')">Mở Flow 05 →</button>
+        </div>
+
+        <div class="ov-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="flow-code">FLOW 06 • MD.CBTL</span><span class="pill">9/9 FCs</span></div>
+            <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Chấm bài Tự luận AI theo Barem &amp; Phúc khảo</div>
+            <div style="font-size:12.5px;color:#D4D4D8;">Thiết kế mới <code>SCR-EG-01</code> (Barem 10.0 + CLO), <code>SCR-EG-05/06</code> (SV xem điểm &amp; gửi phúc khảo); hoàn thiện <code>SCR-EG-02</code> (Nộp bài 2 bước <code>M1/M2</code>), <code>SCR-EG-03</code> (Đủ 10 trạng thái, 2 nút khi lỗi <code>E-EG-06</code>, điểm sửa sau công bố BÔI ĐỎ, Modal Phổ điểm <code>M1</code> &amp; Đạo văn 2 cột <code>M2</code>), <code>SCR-EG-04</code> (Soi ảnh OCR &amp; Thẻ Phúc khảo <code>PK</code>).</div>
+          </div>
+          <button class="hub-btn" onclick="loadFlow(6, 'flow-06-ai-essay-grading.html', '#s1')">Mở Flow 06 →</button>
+        </div>
+
+        <div class="ov-card" style="grid-column:span 2;">
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span class="flow-code">FLOW 07 • MD.LTHT</span><span class="pill">8/8 FCs</span></div>
+            <div style="font-weight:700;font-size:15px;margin-bottom:6px;">Lộ trình Học tập Cá nhân hóa AI, Kiểm chứng Năng lực &amp; Giám sát Lớp học</div>
+            <div style="font-size:12.5px;color:#D4D4D8;">Thiết kế mới <code>SCR-LP-01</code> (3 trạng thái: Cổng tiên quyết <code>E-LP-01/NL.07/E-LP-03</code>, Biểu mẫu &amp; Modal cảnh báo khả thi <code>M1</code>, Xử lý ngầm ~15s &amp; <code>E-LP-04</code> không trừ lượt) và <code>SCR-LP-04</code> (Giám sát lớp Read-only: Heatmap + Cảnh báo kho đề &lt; 15 / &lt; 5 câu + Bảng làm chủ theo CLO + Cờ đỏ <code>🚩 Cần trợ giúp</code>); hoàn thiện <code>SCR-LP-02</code>, <code>SCR-LP-03</code> (kèm dự phòng <code>E-LP-05</code> &amp; Modal kết quả Đạt/Trượt + Trấn an khi trượt ≥ 3 lần).</div>
+          </div>
+          <button class="hub-btn" onclick="loadFlow(7, 'flow-07-ai-learning-path.html', '#s1')">Mở Flow 07 →</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  function loadFlow(groupNum, fileUrl, hash) {
+    toggleOverview(false);
+    const iframe = document.getElementById('flow-iframe');
+    const targetUrl = fileUrl + (hash || '');
+    iframe.src = targetUrl;
+    document.getElementById('btn-open-tab').href = targetUrl;
+    for (let i = 1; i <= 7; i++) {
+      document.getElementById('fg-' + i).classList.toggle('active', i === groupNum);
+    }
+  }
+  function toggleOverview(showOverview) {
+    document.getElementById('overview-panel').style.display = showOverview ? 'block' : 'none';
+    document.getElementById('btn-overview').classList.toggle('active', showOverview);
+    document.getElementById('btn-viewer').classList.toggle('active', !showOverview);
+  }
+</script>
+</body>
+</html>

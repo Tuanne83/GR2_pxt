@@ -1,0 +1,15 @@
+Metadata-Version: 2.4
+Name: ai-core
+Version: 0.1.0
+Summary: Khung dùng chung cho bốn dịch vụ AI của GR2
+Requires-Python: >=3.11
+Requires-Dist: fastapi>=0.115
+Requires-Dist: uvicorn[standard]>=0.32
+Requires-Dist: aio-pika>=9.5
+Requires-Dist: asyncpg>=0.30
+Requires-Dist: pydantic-settings>=2.6
+Requires-Dist: pypdf>=5.1
+Requires-Dist: fastembed>=0.5
+Requires-Dist: qdrant-client>=1.12
+Requires-Dist: boto3>=1.35
+Requires-Dist: httpx>=0.27

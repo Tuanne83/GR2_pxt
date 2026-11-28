@@ -35,9 +35,9 @@ Sinh viên nhập câu hỏi vào ô chat tại Không gian Trợ giảng ảo c
 1. Sinh viên mở một phiên trò chuyện đang có (hoặc tạo phiên mới) trên màn hình Trợ giảng ảo `SCR-TG-01`, nhập nội dung câu hỏi (từ 5 đến 1.000 ký tự) và bấm nút **Gửi**.
 2. Hệ thống kiểm tra điều kiện tiên quyết: tính khả dụng của cờ tính năng AI, trạng thái kho tri thức lớp học, độ dài câu hỏi và hạn ngạch sử dụng còn lại trong ngày của sinh viên.
 3. Hệ thống đối chiếu câu hỏi với danh sách Câu trả lời chuẩn đã ghim (*Pinned FAQ*) của giảng viên: không khớp chủ đề ghim nào đạt ngưỡng $\ge 0.80$.
-4. Hệ thống thực hiện tìm kiếm ngữ nghĩa trong kho tri thức của lớp, truy xuất từ 3 đến 5 đoạn văn bản (`DOC_CHUNK`) có độ tương đồng cao nhất và ghi nhận điểm tương đồng cao nhất đạt $\ge 0.65$.
+4. Hệ thống thực hiện tìm kiếm ngữ nghĩa trong kho tri thức của lớp, truy xuất từ 3 đến 5 đoạn văn bản (`DOC_CHUNK`) có độ tương đồng cao nhất và ghi nhận điểm tương đồng cao nhất đạt ngưỡng lọc thô tầng 1 của `BR-04` (hiệu chỉnh theo mô hình nhúng đang dùng, không phải hằng số cố định).
 5. Hệ thống phân loại mục đích sư phạm: câu hỏi thuộc nhóm lý thuyết / giải thích khái niệm.
-6. Hệ thống kích hoạt chế độ **Giải thích lý thuyết**, tạo bản ghi `CHAT_MESSAGE`, tăng bộ đếm sử dụng trong ngày `DAILY_QUOTA` thêm 1 lượt và truyền phản hồi dạng luồng (chữ đầu tiên $\le 2.0$ giây, hoàn tất trung bình $\le 8.0$ giây) kèm nhãn *[Giải thích lý thuyết]*.
+6. Hệ thống yêu cầu mô hình sinh xác nhận các đoạn văn bản đã truy xuất CÓ chứa căn cứ trả lời (tầng 2 của `BR-04` — chốt chặn chính); xác nhận có căn cứ thì kích hoạt chế độ **Giải thích lý thuyết**, tạo bản ghi `CHAT_MESSAGE`, tăng bộ đếm sử dụng trong ngày `DAILY_QUOTA` thêm 1 lượt và truyền phản hồi dạng luồng (chữ đầu tiên $\le 4.0$ giây, hoàn tất trung bình $\le 8.0$ giây) kèm nhãn *[Giải thích lý thuyết]*, chỉ dựa trên nội dung các đoạn đã truy xuất.
 7. Hệ thống gắn kèm ít nhất 01 thẻ trích dẫn tương tác `[Tên tài liệu, trang X]` và tạo 2 đến 3 câu hỏi gợi ý tiếp theo bên dưới câu trả lời.
 8. Sinh viên nhấp vào thẻ trích dẫn `[Tên tài liệu, trang X]`.
 9. Hệ thống mở khung trình xem PDF 2 cột bên phải màn hình, tự động nhảy đến đúng trang `X` và tô sáng đoạn văn bản nguồn tương ứng.
@@ -61,10 +61,14 @@ Sinh viên nhập câu hỏi vào ô chat tại Không gian Trợ giảng ảo c
   - 3a1. Hệ thống ưu tiên lấy nội dung câu trả lời chuẩn đã lưu tại `PINNED_FAQ`, gắn nhãn nổi bật *"Câu trả lời được Giảng viên phê duyệt"* và trích dẫn trang tài liệu tham chiếu (nếu có).
   - 3a2. Hệ thống trừ 01 lượt hỏi trong ngày, tăng bộ đếm lượt phục vụ của FAQ và hoàn tất phản hồi.
   - 3a3. Luồng chuyển sang bước 8.
-- **4a. Điểm tương đồng ngữ nghĩa cao nhất dưới ngưỡng 0.65 — Câu hỏi ngoài phạm vi (`E-TR-03`):**
+- **4a. Câu hỏi ngoài phạm vi, phát hiện ở lọc thô tầng 1 — điểm tương đồng dưới ngưỡng hiệu chỉnh (`E-TR-03`):**
   - 4a1. Hệ thống từ chối trả lời bằng thông điệp chuẩn `E-TR-03`: *"Câu hỏi này nằm ngoài tài liệu của lớp nên mình không thể trả lời chắc chắn. Bạn vui lòng tham khảo thêm tài liệu môn học hoặc thảo luận cùng giảng viên nhé!"*
   - 4a2. Hệ thống **hoàn trả lại 01 lượt hỏi** trong ngày cho sinh viên (bảo toàn `used_count`).
   - 4a3. Use case kết thúc.
+- **6a. Câu hỏi ngoài phạm vi, phát hiện ở tầng 2 — qua được lọc thô nhưng mô hình sinh xác nhận đoạn trích KHÔNG chứa căn cứ trả lời (`E-TR-03`):**
+  - 6a1. Hệ thống KHÔNG để mô hình suy đoán; từ chối trả lời bằng cùng thông điệp chuẩn `E-TR-03` của `4a1`.
+  - 6a2. Hệ thống **hoàn trả lại 01 lượt hỏi** trong ngày cho sinh viên (bảo toàn `used_count`).
+  - 6a3. Use case kết thúc.
 - **5a. Câu hỏi yêu cầu giải hộ bài tập về nhà, xin mã nguồn hoàn chỉnh hoặc trùng đề kiểm tra:**
   - 5a1. Hệ thống kích hoạt chế độ **Gợi ý tư duy Socratic**, gắn huy hiệu *[Gợi ý tư duy Socratic]*.
   - 5a2. Hệ thống từ chối đưa ra lời giải trọn gói hoặc mã nguồn chạy ngay, chỉ trích dẫn các định lý, công thức hoặc khái niệm nền tảng trong slide và đặt câu hỏi gợi mở từng bước để sinh viên tự tư duy.
@@ -84,6 +88,6 @@ Sinh viên nhập câu hỏi vào ô chat tại Không gian Trợ giảng ảo c
 ## Related Requirements
 
 - Phủ chức năng: `FC.TGAR.HDS`, `FC.TGAR.TDP`, `FC.TGAR.TKV` thuộc `MD.TGAR`.
-- Quy tắc nghiệp vụ liên quan: `BR-01` (Cô lập kho tri thức), `BR-03` (Độ dài & Hạn mức 50 câu/ngày), `BR-04` (Từ chối ngoài phạm vi $<0.65$), `BR-05` (Chế độ Socratic), `BR-06` (Thẻ trích dẫn tương tác), `BR-07` (Khớp Pinned FAQ), `BR-08` (Thời gian phản hồi & Timeout 30s), `BR-11` (Chống Jailbreak).
+- Quy tắc nghiệp vụ liên quan: `BR-01` (Cô lập kho tri thức), `BR-03` (Độ dài & Hạn mức 50 câu/ngày), `BR-04` (Từ chối ngoài phạm vi, cổng chặn hai tầng — lọc thô + mô hình sinh tự xác nhận căn cứ), `BR-05` (Chế độ Socratic), `BR-06` (Thẻ trích dẫn tương tác), `BR-07` (Khớp Pinned FAQ), `BR-08` (Thời gian phản hồi & Timeout 30s), `BR-11` (Chống Jailbreak).
 - Màn hình liên quan: `SCR-03`, `SCR-TG-01`, `SCR-TG-02` (khung PDF đối chiếu 2 cột).
 - Mã lỗi liên quan: `E-TR-01`, `E-TR-02`, `E-TR-03`, `E-TR-05`.

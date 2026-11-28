@@ -1,10 +1,15 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { session_revoke_reason, user_accounts } from '@prisma/client';
+import { session_revoke_reason, user_accounts, user_status } from '@prisma/client';
+import { AUDIT_ACTIONS, AUDIT_ENTITIES } from '../common/audit-actions';
+import { AuditService } from '../common/audit.service';
 import { AppException } from '../common/app.exception';
 import { PrismaService } from '../prisma/prisma.service';
 import { HOME_SCREEN_BY_ROLE, SessionScope } from './auth.types';
+import { ActivateAccountDto } from './dto/activate-account.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { LoginResponseDto } from './dto/login-response.dto';
+import { PasswordChangeResultDto } from './dto/password-change-result.dto';
 import { PasswordService } from './password.service';
 import { SessionService } from './session.service';
 
@@ -17,6 +22,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
+    private readonly audit: AuditService,
   ) {}
 
   /**
@@ -113,6 +119,157 @@ export class AuthService {
       mustChangePassword: scope === 'password_change_only',
       nextScreen: scope === 'full' ? HOME_SCREEN_BY_ROLE[account.role] : 'SCR-01',
     };
+  }
+
+  /**
+   * FC.AUTH.DMK — Kích hoạt tài khoản lần đầu (`CB.03` đến `CB.05`).
+   *
+   * Gọi bằng phiên tạm `password_change_only` do `FC.AUTH.DNH.TD.01` cấp.
+   */
+  async activateFirstPassword(
+    userId: string,
+    sessionId: string,
+    dto: ActivateAccountDto,
+  ): Promise<PasswordChangeResultDto> {
+    const account = await this.prisma.user_accounts.findUniqueOrThrow({ where: { id: userId } });
+
+    // CB.03: xét hợp lệ. Mật khẩu "hiện tại" ở đây là mật khẩu khởi tạo/tạm.
+    await this.assertNewPasswordValid(dto.newPassword, dto.confirmPassword, account.password_hash);
+
+    const newHash = await this.passwords.hash(dto.newPassword);
+    const now = new Date();
+
+    // CB.04: một giao dịch nguyên tử — đổi mật khẩu, chuyển trạng thái, gỡ cờ,
+    // xóa mốc hết hạn, ghi nhật ký kiểm toán. Tách ra sẽ có lúc mật khẩu đã đổi
+    // mà trạng thái còn Chờ kích hoạt, hoặc đổi rồi mà không còn dấu vết.
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user_accounts.update({
+        where: { id: userId },
+        data: {
+          password_hash: newHash,
+          status: user_status.active,
+          must_change_password: false,
+          temp_password_expires_at: null,
+          password_changed_at: now,
+        },
+      });
+
+      await this.audit.record(
+        {
+          action: AUDIT_ACTIONS.ACCOUNT_ACTIVATE,
+          targetEntity: AUDIT_ENTITIES.USER_ACCOUNT,
+          targetId: userId,
+          actorId: userId,
+          details: {
+            login_code: account.login_code,
+            status_truoc: account.status,
+            status_sau: user_status.active,
+          },
+        },
+        tx,
+      );
+    });
+
+    // CB.04: thu hồi các phiên khác. Để NGOÀI giao dịch có chủ đích — thu hồi
+    // thất bại thì việc đổi mật khẩu vẫn phải đứng, và thử lại được.
+    const revoked = await this.sessions.revokeAllForUser(
+      userId,
+      session_revoke_reason.password_changed_elsewhere,
+      sessionId,
+    );
+
+    // CB.05: nâng phiên tạm thành phiên chính thức, giữ nguyên Mã phiên làm việc.
+    const { token } = await this.sessions.upgradeScope(sessionId, userId, account.role, 'full');
+
+    return {
+      message: 'Kích hoạt tài khoản và đổi mật khẩu thành công!',
+      accessToken: token,
+      scope: 'full',
+      nextScreen: HOME_SCREEN_BY_ROLE[account.role],
+      revokedOtherSessions: revoked,
+    };
+  }
+
+  /**
+   * FC.AUTH.DMK.TD.01 — người dùng đang hoạt động tự đổi mật khẩu định kỳ.
+   *
+   * Khác luồng kích hoạt ở ba điểm: phải nhập đúng mật khẩu hiện tại (`E-AU-04`),
+   * trạng thái tài khoản không đổi, và phiên hiện tại giữ nguyên cả mã phiên lẫn
+   * mã thông hành — chỉ các thiết bị khác bị ngắt (`BR-10`).
+   */
+  async changeOwnPassword(
+    userId: string,
+    sessionId: string,
+    dto: ChangePasswordDto,
+  ): Promise<PasswordChangeResultDto> {
+    const account = await this.prisma.user_accounts.findUniqueOrThrow({ where: { id: userId } });
+
+    // NL.02 / E-AU-04: sai mật khẩu hiện tại.
+    if (!(await this.passwords.verify(account.password_hash, dto.currentPassword))) {
+      throw new AppException('E-AU-04', HttpStatus.BAD_REQUEST, 'currentPassword');
+    }
+
+    await this.assertNewPasswordValid(dto.newPassword, dto.confirmPassword, account.password_hash);
+
+    const newHash = await this.passwords.hash(dto.newPassword);
+    const now = new Date();
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user_accounts.update({
+        where: { id: userId },
+        data: { password_hash: newHash, password_changed_at: now },
+      });
+
+      await this.audit.record(
+        {
+          action: AUDIT_ACTIONS.ACCOUNT_CHANGE_OWN_PASSWORD,
+          targetEntity: AUDIT_ENTITIES.USER_ACCOUNT,
+          targetId: userId,
+          actorId: userId,
+          details: { login_code: account.login_code },
+        },
+        tx,
+      );
+    });
+
+    const revoked = await this.sessions.revokeAllForUser(
+      userId,
+      session_revoke_reason.password_changed_elsewhere,
+      sessionId,
+    );
+
+    return {
+      message: 'Đổi mật khẩu cá nhân thành công!',
+      scope: 'full',
+      revokedOtherSessions: revoked,
+    };
+  }
+
+  /**
+   * Bốn điều kiện của `CB.03`, vi phạm bất kỳ điều nào đều trả `E-AU-03` với
+   * cùng một câu thông báo (`BR-04`, `BR.DMK.02`).
+   *
+   * `field` chỉ dùng để giao diện biết bôi đỏ ô nào, không đổi mã lỗi.
+   */
+  private async assertNewPasswordValid(
+    newPassword: string,
+    confirmPassword: string,
+    currentHash: string,
+  ): Promise<void> {
+    // (1) độ dài 9–64 và (2) không chứa khoảng trắng
+    if (!this.passwords.isValidNewPassword(newPassword)) {
+      throw new AppException('E-AU-03', HttpStatus.BAD_REQUEST, 'newPassword');
+    }
+
+    // (4) hai lần nhập phải khớp hoàn toàn
+    if (newPassword !== confirmPassword) {
+      throw new AppException('E-AU-03', HttpStatus.BAD_REQUEST, 'confirmPassword');
+    }
+
+    // (3) khác mật khẩu đang dùng
+    if (await this.passwords.verify(currentHash, newPassword)) {
+      throw new AppException('E-AU-03', HttpStatus.BAD_REQUEST, 'newPassword');
+    }
   }
 
   /**

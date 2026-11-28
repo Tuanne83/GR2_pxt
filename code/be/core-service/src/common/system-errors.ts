@@ -31,6 +31,10 @@ export const SYSTEM_ERRORS: Record<number, { code: string; message: string }> = 
     code: 'E-SYS-404',
     message: 'Không tìm thấy nội dung yêu cầu.',
   },
+  [HttpStatus.CONFLICT]: {
+    code: 'E-SYS-409',
+    message: 'Trạng thái hiện tại của dữ liệu không cho phép thực hiện thao tác này.',
+  },
   [HttpStatus.INTERNAL_SERVER_ERROR]: {
     code: 'E-SYS-500',
     message: 'Hệ thống đang gặp sự cố. Vui lòng thử lại sau.',

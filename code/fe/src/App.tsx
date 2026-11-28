@@ -1,15 +1,76 @@
+import { useCallback } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import LoginPage from '@/pages/auth/LoginPage';
+import AdminUsersRoute from '@/routes/AdminUsersRoute';
+import AdminCatalogRoute from '@/routes/AdminCatalogRoute';
+import DashboardRoute from '@/routes/DashboardRoute';
+import ClassWorkspaceRoute from '@/routes/ClassWorkspaceRoute';
+import AdminConfigRoute from '@/routes/AdminConfigRoute';
+
+import AiTutorWorkspace from '@/pages/course/AiTutorWorkspace';
+import { activateFirstPassword, getCurrentUser, login, type UserRole } from '@/api/auth';
+
+/**
+ * Trang chủ theo vai trò — `BR-11` của `MD.AUTH`.
+ *
+ * Máy chủ trả về MÃ MÀN HÌNH (`SCR-AD-01`, `SCR-02`) chứ không phải đường dẫn,
+ * vì tài liệu nghiệp vụ định nghĩa bằng mã màn còn đường dẫn là lựa chọn của
+ * bên giao diện. Không dùng thẳng mã đó để chọn đường được: Giảng viên và Sinh
+ * viên CÙNG về `SCR-02` nhưng hai màn khác nhau, nên phải tra theo vai trò.
+ */
+const HOME_ROUTE: Record<UserRole, string> = {
+  admin: '/admin/users',
+  instructor: '/instructor/courses',
+  student: '/student/courses',
+};
+
+/**
+ * Nối `SCR-01` với backend — `FC.AUTH.DNH` và `FC.AUTH.DMK`.
+ *
+ * Tách thành component riêng vì `useNavigate` chỉ dùng được bên trong cây
+ * định tuyến.
+ */
+function LoginRoute() {
+  const navigate = useNavigate();
+
+  const goHome = useCallback(() => {
+    const user = getCurrentUser();
+    navigate(user ? HOME_ROUTE[user.role] : '/', { replace: true });
+  }, [navigate]);
+
+  return (
+    <LoginPage
+      onLogin={async ({ identifier, password, remember }) => {
+        const result = await login({ identifier, password, remember });
+        // Còn cờ bắt buộc đổi mật khẩu thì `LoginPage` mở hộp thoại kích hoạt
+        // thay vì điều hướng — phiên lúc này mới là phiên tạm.
+        return { requirePasswordChange: result.mustChangePassword };
+      }}
+      onActivate={async (newPassword) => {
+        await activateFirstPassword(newPassword);
+        // Hộp thoại không tự điều hướng, nên chuyển màn ở đây sau khi phiên tạm
+        // đã được nâng thành phiên chính thức.
+        goHome();
+      }}
+      onSuccess={goHome}
+    />
+  );
+}
+
 export default function App() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-xl border bg-card p-6 shadow-sm text-card-foreground">
-        <div className="flex flex-col space-y-2 text-center">
-          <h1 className="text-2xl font-bold tracking-tight text-primary">GR2 — AI Learning Platform</h1>
-          <p className="text-sm text-muted-foreground">Đại học Bách Khoa Hà Nội</p>
-        </div>
-        <div className="mt-6 text-center text-sm text-muted-foreground">
-          Frontend đã sẵn sàng cho Sprint 0 (SCR-01 Đăng nhập).
-        </div>
-      </div>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<LoginRoute />} />
+        <Route path="/admin/users" element={<AdminUsersRoute />} />
+        <Route path="/admin/catalog" element={<AdminCatalogRoute />} />
+        <Route path="/admin/config" element={<AdminConfigRoute />} />
+        <Route path="/student/courses" element={<DashboardRoute />} />
+        <Route path="/instructor/courses" element={<DashboardRoute />} />
+        <Route path="/classes/:classId" element={<ClassWorkspaceRoute />} />
+        <Route path="/courses/cs101/tutor" element={<AiTutorWorkspace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }

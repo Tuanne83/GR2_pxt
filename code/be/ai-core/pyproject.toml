@@ -1,0 +1,37 @@
+[project]
+name = "ai-core"
+version = "0.1.0"
+description = "Khung dùng chung cho bốn dịch vụ AI của GR2"
+requires-python = ">=3.11"
+
+# Phần khung mà CẢ BỐN dịch vụ đều cần, cộng phần ruột AI thêm ở Sprint 4.
+#
+# Phần ruột nằm chung ở đây (không tách theo dịch vụ) vì `ai-service.Dockerfile`
+# cài `ai-core` TRƯỚC khi chép mã riêng, nên lớp này được cả bốn ảnh dùng lại —
+# tốn chỗ một lần chứ không bốn lần. Mô hình nhúng thì nạp MUỘN (xem `embed.py`),
+# nên ba dịch vụ không dùng vector cũng không tốn RAM cho nó.
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "aio-pika>=9.5",
+    "asyncpg>=0.30",
+    "pydantic-settings>=2.6",
+    # Đọc PDF theo từng trang — giữ số trang cho thẻ trích dẫn (BR-06).
+    "pypdf>=5.1",
+    # Nhúng vector chạy tại máy bằng ONNX. KHÔNG dùng sentence-transformers vì
+    # nó kéo theo torch khoảng 2 GB vào lớp dùng chung của cả bốn dịch vụ.
+    "fastembed>=0.5",
+    "qdrant-client>=1.12",
+    # Đọc tệp từ kho tương thích S3 (SeaweedFS) — giáo trình, đề cương, bài nộp.
+    "boto3>=1.35",
+    # Gọi mô hình sinh theo luồng SSE (xem llm.py). Cần client bất đồng bộ có
+    # hỗ trợ stream để ngắt được giữa chừng khi sinh viên bấm Dừng (TD.03).
+    "httpx>=0.27",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["ai_core*"]

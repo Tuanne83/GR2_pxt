@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flow 07 — Lộ trình Học tập Cá nhân hóa AI, Kiểm chứng & Giám sát Lớp (MD.LTHT) • HUST AI Learning Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --hust-page: #FAFAF9;
+    --hust-surface: #FFFFFF;
+    --hust-action: #18181B;
+    --hust-action-hover: #27272A;
+    --hust-ink: #1C1917;
+    --hust-secondary: #57534E;
+    --hust-placeholder: #78716C;
+    --hust-muted: #A8A29E;
+    --hust-line: #D6D3D1;
+    --hust-subtle: #E7E5E4;
+    --hust-support: #F5F5F4;
+    --hust-error: #B91C1C;
+    --hust-error-bg: #FEF2F2;
+    --hust-error-border: #FECACA;
+    --hust-success: #15803D;
+    --hust-success-bg: #F0FDF4;
+    --hust-success-border: #BBF7D0;
+    --hust-warning: #B45309;
+    --hust-warning-bg: #FEFCE8;
+    --hust-warning-border: #FEF08A;
+    --hust-warning-text: #854D0E;
+    --hust-info: #0369A1;
+    --hust-info-bg: #F0F9FF;
+    --hust-info-border: #BAE6FD;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--hust-page);
+    color: var(--hust-ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  /* Floating Bottom Screen Switcher */
+  .flow-control-bar {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(24, 24, 27, 0.94); backdrop-filter: blur(8px);
+    color: #FFFFFF; border-radius: 999px; padding: 6px 14px;
+    display: flex; align-items: center; gap: 8px; z-index: 1000;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.4);
+  }
+  .flow-control-btn {
+    background: transparent; color: #D4D4D8; border: none; padding: 6px 12px;
+    border-radius: 999px; font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .flow-control-btn.active, .flow-control-btn:hover { background: #FFFFFF; color: #18181B; font-weight: 600; }
+  .screen-pane { display: none; min-height: 100vh; }
+  .screen-pane.active { display: block; }
+
+  /* App Top Header */
+  .app-header {
+    height: 56px; background: var(--hust-surface); border-bottom: 1px solid var(--hust-subtle);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 32px;
+  }
+  .brand-group { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--hust-ink); }
+  .brand-badge {
+    width: 22px; height: 22px; background: var(--hust-action); color: #fff;
+    border-radius: 5px; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; font-family: var(--font-mono);
+  }
+  .header-actions { display: flex; align-items: center; gap: 14px; }
+  .user-badge {
+    display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600;
+    padding: 4px 8px; border-radius: 6px; background: var(--hust-support); border: 1px solid var(--hust-subtle);
+  }
+  .avatar {
+    width: 24px; height: 24px; border-radius: 999px; background: var(--hust-action);
+    color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;
+  }
+
+  /* Workspace Tabs */
+  .workspace-tabs {
+    display: flex; align-items: center; gap: 4px; padding: 0 32px;
+    background: var(--hust-surface); border-bottom: 1px solid var(--hust-subtle);
+  }
+  .tab-btn {
+    padding: 12px 14px; font-size: 13px; font-weight: 500; color: var(--hust-secondary);
+    border-bottom: 2px solid transparent; background: transparent; border-top: none; border-left: none; border-right: none;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+  }
+  .tab-btn.active { color: var(--hust-action); font-weight: 700; border-bottom-color: var(--hust-action); }
+
+  /* Buttons & Controls */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 36px; padding: 0 14px; border-radius: 6px; font-size: 13px; font-weight: 500;
+    cursor: pointer; border: 1px solid var(--hust-subtle); background: var(--hust-surface);
+    color: var(--hust-ink); transition: all 0.15s; font-family: var(--font-sans); text-decoration: none;
+  }
+  .btn:hover { background: var(--hust-support); }
+  .btn-primary { background: var(--hust-action); color: #FFFFFF; border-color: var(--hust-action); }
+  .btn-primary:hover { background: var(--hust-action-hover); }
+  .btn-danger { background: var(--hust-error-bg); color: var(--hust-error); border-color: var(--hust-error-border); }
+  .btn-danger:hover { background: #FEE2E2; }
+  .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+
+  .input, .select, .textarea {
+    height: 36px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--hust-subtle);
+    background: var(--hust-surface); color: var(--hust-ink); font-size: 13px; font-family: var(--font-sans);
+    outline: none; transition: border-color 0.15s; width: 100%;
+  }
+  .input:focus, .select:focus, .textarea:focus { border-color: var(--hust-action); }
+  .textarea { height: auto; padding: 10px 12px; }
+
+  /* Badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500;
+  }
+  .badge-green { background: var(--hust-success-bg); color: var(--hust-success); border: 1px solid var(--hust-success-border); }
+  .badge-amber { background: var(--hust-warning-bg); color: var(--hust-warning-text); border: 1px solid var(--hust-warning-border); }
+  .badge-blue { background: var(--hust-info-bg); color: var(--hust-info); border: 1px solid var(--hust-info-border); }
+  .badge-red { background: var(--hust-error-bg); color: var(--hust-error); border: 1px solid var(--hust-error-border); }
+  .badge-neutral { background: var(--hust-support); color: var(--hust-secondary); border: 1px solid var(--hust-subtle); }
+
+  /* Stepper Timeline */
+  .timeline-container { position: relative; padding-left: 36px; margin-top: 16px; }
+  .timeline-container::before {
+    content: ''; position: absolute; left: 14px; top: 12px; bottom: 12px;
+    width: 2px; background: var(--hust-subtle);
+  }
+  .timeline-step { position: relative; margin-bottom: 20px; }
+  .step-node {
+    position: absolute; left: -36px; top: 12px; width: 26px; height: 26px; border-radius: 999px;
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; z-index: 2;
+  }
+  .step-node.done { background: var(--hust-success); color: #fff; }
+  .step-node.active { background: var(--hust-action); color: #fff; }
+  .step-node.locked { background: var(--hust-support); border: 1px solid var(--hust-subtle); color: var(--hust-placeholder); }
+
+  /* Modal Backdrop System */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(24, 24, 27, 0.55);
+    backdrop-filter: blur(2px); z-index: 2000; display: none;
+    align-items: center; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--hust-surface); border-radius: 12px; border: 1px solid var(--hust-subtle);
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15); width: 100%; max-width: 560px; overflow: hidden;
+  }
+  .modal-header {
+    padding: 14px 20px; border-bottom: 1px solid var(--hust-subtle);
+    display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 14px;
+  }
+  .modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .modal-footer {
+    padding: 12px 20px; background: var(--hust-support); border-top: 1px solid var(--hust-subtle);
+    display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  }
+
+  .table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .table th {
+    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--hust-placeholder); font-weight: 600; padding: 11px 16px; background: var(--hust-support);
+    border-bottom: 1px solid var(--hust-subtle);
+  }
+  .table td { padding: 13px 16px; border-bottom: 1px solid var(--hust-subtle); vertical-align: middle; }
+</style>
+</head>
+<body>
+
+<!-- Floating Screen Switcher -->
+<div class="flow-control-bar">
+  <span style="font-size:11px;color:#A1A1AA;font-weight:600;text-transform:uppercase;margin-right:4px;">Flow 07:</span>
+  <button class="flow-control-btn active" onclick="switchScreen('screen-lp-01', this)">SCR-LP-01 (Mục tiêu & Khởi tạo)</button>
+  <button class="flow-control-btn" onclick="switchScreen('screen-lp-02', this)">SCR-LP-02 (Roadmap Tuần)</button>
+  <button class="flow-control-btn" onclick="switchScreen('screen-lp-03', this)">SCR-LP-03 (Mastery Test)</button>
+  <button class="flow-control-btn" onclick="switchScreen('screen-lp-04', this)">SCR-LP-04 (Giám sát Lớp 🚧)</button>
+</div>
+
+<!-- ===================================================================== -->
+<!-- SCREEN 1: SCR-LP-01 THIẾT LẬP MỤC TIÊU & KHỞI TẠO (FC.LTHT.TMT)      -->
+<!-- ===================================================================== -->
+<div id="screen-lp-01" class="screen-pane active">
+  <header class="app-header">
+    <div class="brand-group">
+      <div class="brand-badge">BK</div>
+      <span>HUST AI Learning Platform</span>
+      <span style="color:var(--hust-placeholder);font-weight:400;">/</span>
+      <span style="font-weight:600;">Khởi tạo Lộ trình Học tập Cá nhân hóa • CS101</span>
+    </div>
+    <div class="header-actions">
+      <span class="badge badge-green">Lượt khởi tạo học kỳ: Còn 3/3 lần (BR-35)</span>
+      <div class="user-badge">
+        <div class="avatar">TP</div>
+        <span>Tuấn Phạm (Sinh viên)</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="workspace-tabs">
+    <a href="flow-03-class-workspace-syllabus-and-materials.html" class="tab-btn">1. Tổng quan & Thành viên</a>
+    <a href="flow-03-class-workspace-syllabus-and-materials.html" class="tab-btn">2. Tài liệu học phần</a>
+    <a href="flow-03-class-workspace-syllabus-and-materials.html" class="tab-btn">3. Chuẩn đầu ra (CLO)</a>
+    <a href="flow-04-ai-tutor-rag.html" class="tab-btn">4. Trợ giảng AI</a>
+    <a href="flow-05-ai-quiz-generation.html" class="tab-btn">5. Đề trắc nghiệm</a>
+    <a href="flow-06-ai-essay-grading.html" class="tab-btn">6. Bài tự luận</a>
+    <button class="tab-btn active">7. Lộ trình học tập</button>
+  </nav>
+
+  <main style="max-width:1100px;margin:28px auto;padding:0 24px;display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+    <!-- Form Card -->
+    <div style="background:var(--hust-surface);border:2px solid var(--hust-action);border-radius:10px;padding:24px;display:flex;flex-direction:column;gap:16px;">
+      <div>
+        <h2 style="font-size:16px;font-weight:700;">Thiết lập Mục tiêu & Quỹ thời gian Học phần</h2>
+        <p style="font-size:12px;color:var(--hust-secondary);margin-top:2px;">
+          AI sẽ dựa trên kết quả kiểm tra đầu vào và đề cương để lên kế hoạch học tập từng tuần phù hợp nhất.
+        </p>
+      </div>
+
+      <div>
+        <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Điểm số mục tiêu (5.0 – 10.0)</label>
+        <select class="select">
+          <option selected>8.5 / 10.0 (Khá - Giỏi)</option>
+          <option>9.0 / 10.0 (Xuất sắc)</option>
+          <option>8.0 / 10.0</option>
+        </select>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Thời hạn (1–16 tuần)</label>
+          <input class="input" type="number" value="6" style="font-family:var(--font-mono);font-weight:700;">
+        </div>
+        <div>
+          <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Quỹ giờ mỗi tuần (1–40h)</label>
+          <input class="input" type="number" value="4" style="font-family:var(--font-mono);font-weight:700;">
+        </div>
+      </div>
+
+      <div style="background:var(--hust-warning-bg);border:1px solid var(--hust-warning-border);border-radius:8px;padding:12px;font-size:12px;color:var(--hust-warning-text);">
+        ⚠️ <strong>Cảnh báo Khả thi (SCR-LP-01-M1):</strong> Mục tiêu 8.5 trong 6 tuần với 4h/tuần có cường độ học tập khá cao. Khuyến nghị dành ít nhất <strong>6h/tuần</strong>.
+      </div>
+
+      <button class="btn btn-primary" style="height:42px;font-size:14px;font-weight:600;" onclick="switchScreen('screen-lp-02', document.querySelectorAll('.flow-control-btn')[1])">
+        ✨ Khởi tạo Lộ trình Học tập Cá nhân hóa →
+      </button>
+    </div>
+
+    <!-- Prerequisites & Diagnostics Card -->
+    <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:10px;padding:24px;display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <h2 style="font-size:15px;font-weight:700;margin-bottom:12px;">Dữ liệu Chẩn đoán Ban đầu</h2>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="background:var(--hust-success-bg);border:1px solid var(--hust-success-border);padding:12px;border-radius:8px;font-size:12px;">
+            <div style="font-weight:600;color:var(--hust-success);">✓ Đã có kết quả Kiểm tra Chẩn đoán Đầu vào</div>
+            <div style="color:var(--hust-secondary);margin-top:2px;">Quiz Tuần 1: <strong>6.5 / 10.0</strong> (Điểm yếu: Chương 4 Cây AVL & CLO2).</div>
+          </div>
+          <div style="background:var(--hust-success-bg);border:1px solid var(--hust-success-border);padding:12px;border-radius:8px;font-size:12px;">
+            <div style="font-weight:600;color:var(--hust-success);">✓ Kho Học liệu Lớp đã Sẵn sàng</div>
+            <div style="color:var(--hust-secondary);margin-top:2px;">Đã lập chỉ mục 3 tệp PDF giáo trình (18.4 MB • 386 Chunks).</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:11.5px;color:var(--hust-placeholder);border-top:1px solid var(--hust-subtle);padding-top:12px;">
+        Hệ thống đảm bảo không bao giờ trừ lượt khi AI gặp lỗi mạng hoặc quá hạn 15s (E-LP-04).
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ===================================================================== -->
+<!-- SCREEN 2: SCR-LP-02 ROADMAP TUẦN (FC.LTHT.TDT)                       -->
+<!-- ===================================================================== -->
+<div id="screen-lp-02" class="screen-pane">
+  <header class="app-header">
+    <div class="brand-group">
+      <div class="brand-badge">BK</div>
+      <span>HUST AI Learning Platform</span>
+      <span style="color:var(--hust-placeholder);font-weight:400;">/</span>
+      <span style="font-weight:600;">Lộ trình Học tập Tuần • CS101 (Phiên bản v1)</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-sm" onclick="openModal('modal-archived-paths')">📜 Lịch sử lộ trình (SCR-LP-05 🚧)</button>
+      <button class="btn btn-sm" onclick="openModal('modal-rebalance-suggestion')">⚡ Tái cân bằng (🚧)</button>
+    </div>
+  </header>
+
+  <main style="max-width:1000px;margin:24px auto;padding:0 24px;display:flex;flex-direction:column;gap:20px;">
+    <!-- Progress Banner -->
+    <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:10px;padding:20px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <h2 style="font-size:16px;font-weight:700;">Mục tiêu: 8.5 / 10.0 (Tiến độ: 2 / 6 tuần — 33%)</h2>
+          <span class="badge badge-green">Đúng kế hoạch</span>
+        </div>
+        <div style="font-size:12px;color:var(--hust-secondary);margin-top:4px;">
+          Thời lượng: 6 tuần • Quỹ giờ: 6h/tuần • Mở khóa tuần tự nghiêm ngặt khi đạt Mastery Test ≥ 70% (BR-32).
+        </div>
+      </div>
+      <div style="width:200px;text-align:right;">
+        <div style="height:8px;background:var(--hust-support);border-radius:999px;overflow:hidden;margin-bottom:4px;">
+          <div style="width:33%;height:100%;background:var(--hust-action);"></div>
+        </div>
+        <span style="font-size:11px;color:var(--hust-placeholder);">2/6 tuần hoàn thành</span>
+      </div>
+    </div>
+
+    <!-- Timeline Stepper -->
+    <div class="timeline-container">
+      <!-- Week 1: Done -->
+      <div class="timeline-step">
+        <div class="step-node done">✓</div>
+        <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:8px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <strong style="font-size:13px;">Tuần 1: Tổng quan Cấu trúc Dữ liệu & Đánh giá Độ phức tạp O(N)</strong>
+            <div style="font-size:11.5px;color:var(--hust-placeholder);margin-top:2px;">Hoàn thành ngày 10/11/2026</div>
+          </div>
+          <span class="badge badge-green">✓ Mastery Test: 9.0 / 10.0 (Đạt)</span>
+        </div>
+      </div>
+
+      <!-- Week 2: Done -->
+      <div class="timeline-step">
+        <div class="step-node done">✓</div>
+        <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:8px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <strong style="font-size:13px;">Tuần 2: Ngăn xếp (Stack), Hàng đợi (Queue) & Danh sách liên kết</strong>
+            <div style="font-size:11.5px;color:var(--hust-placeholder);margin-top:2px;">Hoàn thành ngày 17/11/2026</div>
+          </div>
+          <span class="badge badge-green">✓ Mastery Test: 8.5 / 10.0 (Đạt)</span>
+        </div>
+      </div>
+
+      <!-- Week 3: Active (Needs Review) -->
+      <div class="timeline-step">
+        <div class="step-node active">●</div>
+        <div style="background:var(--hust-surface);border:2px solid var(--hust-action);border-radius:8px;padding:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="badge badge-amber">⚠️ Tuần 3: Đang học — Cần ôn tập lại (Lần thử trước: 6.0/10 &lt; 7.0)</span>
+              <span class="badge badge-blue">Chuẩn: CLO2 • 6 giờ</span>
+            </div>
+            <span style="font-size:11.5px;color:var(--hust-placeholder);">2/3 hoạt động</span>
+          </div>
+
+          <h3 style="font-size:15px;font-weight:700;margin-bottom:10px;">Chủ đề: Cây AVL — Thao tác Xoay kép LR/RL & Tự cân bằng</h3>
+
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+            <div style="padding:10px 12px;background:var(--hust-success-bg);border:1px solid var(--hust-success-border);border-radius:6px;display:flex;justify-content:space-between;align-items:center;">
+              <span>☑ 1. Đọc tài liệu <code>Slide_Chuong4_BST.pdf</code> — <strong>Trang 12–17</strong></span>
+              <span class="badge badge-green">Đã đọc</span>
+            </div>
+            <div style="padding:10px 12px;background:var(--hust-warning-bg);border:1px solid var(--hust-warning-border);border-radius:6px;display:flex;justify-content:space-between;align-items:center;">
+              <span>☐ 2. <strong>[Cần đọc lại]</strong> <code>Slide_Chuong4_BST.pdf</code> — <strong>Trang 18–28</strong> (Các phép xoay cây)</span>
+              <button class="btn btn-sm btn-primary" onclick="openModal('modal-pdf-viewer')">📖 Mở đọc từ Trang 18 (M0)</button>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--hust-subtle);">
+            <button class="btn btn-sm" onclick="openModal('modal-tutor-drawer')">🤖 Hỏi Trợ giảng AI theo Ngữ cảnh Tuần 3 (D1 🚧)</button>
+            <button class="btn btn-sm btn-primary" onclick="switchScreen('screen-lp-03', document.querySelectorAll('.flow-control-btn')[2])">
+              📝 Làm lại Bài Kiểm chứng Năng lực Tuần 3 (SCR-LP-03) →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Week 4: Locked strictly -->
+      <div class="timeline-step">
+        <div class="step-node locked">🔒</div>
+        <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:8px;padding:14px 18px;opacity:0.75;display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <strong style="font-size:13px;color:var(--hust-secondary);">Tuần 4 – Tuần 6: Đang khóa (BR-32)</strong>
+            <div style="font-size:11.5px;color:var(--hust-placeholder);margin-top:2px;">Chương 5: Đồ thị, Thuật toán Dijkstra & Cây khung nhỏ nhất (CLO3)</div>
+          </div>
+          <span style="font-size:11px;color:var(--hust-placeholder);">Cần đạt ≥ 7.0/10 ở Tuần 3 để mở khóa</span>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ===================================================================== -->
+<!-- SCREEN 3: SCR-LP-03 MASTERY TEST RUNNER (FC.LTHT.KCN/DGK)             -->
+<!-- ===================================================================== -->
+<div id="screen-lp-03" class="screen-pane">
+  <header class="app-header">
+    <div class="brand-group">
+      <div class="brand-badge">BK</div>
+      <span>HUST AI Learning Platform</span>
+      <span style="color:var(--hust-placeholder);font-weight:400;">/</span>
+      <span style="font-weight:600;">Kiểm chứng Năng lực Tuần 3 (Mastery Test) • 10 Câu hỏi</span>
+    </div>
+    <div class="header-actions">
+      <span class="badge badge-amber" style="font-family:var(--font-mono);font-size:12px;">⏱ Thời gian còn: 11:45</span>
+      <button class="btn btn-sm btn-primary" onclick="openModal('modal-mastery-result')">Nộp bài kiểm chứng →</button>
+    </div>
+  </header>
+
+  <main style="max-width:1100px;margin:24px auto;padding:0 24px;display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+    <!-- Question Runner -->
+    <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:10px;padding:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span style="font-weight:700;font-size:13.5px;">Câu 04 / 10 • Bloom: Vận dụng (CLO2)</span>
+        <span class="badge badge-blue">Ngưỡng đạt: ≥ 7.0/10</span>
+      </div>
+
+      <!-- Question Palette 1..10 -->
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
+        <span class="badge badge-green">01 ✓</span>
+        <span class="badge badge-green">02 ✓</span>
+        <span class="badge badge-green">03 ✓</span>
+        <span class="badge" style="background:var(--hust-action);color:#FFF;">04 (Đang làm)</span>
+        <span class="badge badge-neutral">05</span>
+        <span class="badge badge-neutral">06</span>
+        <span class="badge badge-neutral">07</span>
+        <span class="badge badge-neutral">08</span>
+        <span class="badge badge-neutral">09</span>
+        <span class="badge badge-neutral">10</span>
+      </div>
+
+      <div style="background:var(--hust-support);padding:14px;border-radius:8px;border:1px solid var(--hust-subtle);margin-bottom:14px;">
+        <div style="font-weight:600;font-size:13px;margin-bottom:10px;">
+          Khi chèn khóa 45 vào cây AVL làm mất cân bằng dạng LR, thứ tự xoay nào đúng?
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label style="padding:8px 10px;border-radius:6px;border:2px solid var(--hust-action);background:var(--hust-surface);font-size:12.5px;cursor:pointer;">
+            <input type="radio" checked> A. Xoay trái tại nút con trái rồi xoay phải tại nút cha mất cân bằng
+          </label>
+          <label style="padding:8px 10px;border-radius:6px;border:1px solid var(--hust-subtle);background:var(--hust-surface);font-size:12.5px;cursor:pointer;">
+            <input type="radio"> B. Xoay phải một lần tại nút cha mất cân bằng
+          </label>
+        </div>
+      </div>
+
+      <!-- Fallback when questions < 5 (E-LP-05) -->
+      <div style="background:var(--hust-warning-bg);border:1px solid var(--hust-warning-border);border-radius:8px;padding:10px 12px;font-size:11.5px;color:var(--hust-warning-text);">
+        ℹ️ <strong>Cơ chế dự phòng E-LP-05:</strong> Nếu kho đề của chủ đề có &lt; 5 câu, sinh viên có thể tự xác nhận đã đọc xong tài liệu để tránh bị kẹt lộ trình.
+      </div>
+    </div>
+
+    <!-- Result Preview Guidance -->
+    <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px;">
+      <div style="font-weight:700;font-size:14px;">Quy tắc Đánh giá Làm chủ (DGK)</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="background:var(--hust-success-bg);border:1px solid var(--hust-success-border);padding:12px;border-radius:8px;font-size:12px;">
+          <div style="font-weight:700;color:var(--hust-success);">Nhánh Đạt (≥ 7.0 / 10.0):</div>
+          <div style="color:var(--hust-secondary);margin-top:2px;">Tự động chuyển Tuần 3 sang Hoàn thành, mở khóa Tuần 4 và gỡ cờ đỏ trên bảng giảng viên.</div>
+        </div>
+        <div style="background:var(--hust-error-bg);border:1px solid var(--hust-error-border);padding:12px;border-radius:8px;font-size:12px;">
+          <div style="font-weight:700;color:var(--hust-error);">Nhánh Chưa đạt (&lt; 7.0 / 10.0 — E-LP-02):</div>
+          <div style="color:var(--hust-secondary);margin-top:2px;">Giữ khóa tuần tiếp theo, trích xuất chính xác số trang PDF cần đọc lại và cho phép làm lại đề ngẫu nhiên mới.</div>
+        </div>
+        <div style="background:var(--hust-support);border:1px solid var(--hust-subtle);padding:12px;border-radius:8px;font-size:12px;">
+          <div style="font-weight:600;">Thông báo trấn an khi trượt ≥ 3 lần (BR-34):</div>
+          <div style="color:var(--hust-secondary);margin-top:2px;">Hệ thống gửi thông báo hỗ trợ tới Giảng viên, không phạt và khuyến khích sinh viên hỏi Trợ giảng AI.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ===================================================================== -->
+<!-- SCREEN 4: SCR-LP-04 (🚧 GR3) GIÁM SÁT LỚP HỌC (FC.LTHT.GSL)           -->
+<!-- ===================================================================== -->
+<div id="screen-lp-04" class="screen-pane">
+  <header class="app-header">
+    <div class="brand-group">
+      <div class="brand-badge">BK</div>
+      <span>HUST AI Learning Platform</span>
+      <span style="color:var(--hust-placeholder);font-weight:400;">/</span>
+      <span style="font-weight:600;">Giám sát Lộ trình Học tập Lớp 148290 (CS101)</span>
+      <span class="badge badge-amber" style="font-weight:600;">🚧 GR3 Roadmap</span>
+    </div>
+    <div class="header-actions">
+      <span class="badge badge-neutral">Chế độ Chỉ xem (Read-only)</span>
+      <div class="user-badge">
+        <div class="avatar">GV</div>
+        <span>TS. Nguyễn Văn A</span>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width:1200px;margin:24px auto;padding:0 24px;display:flex;flex-direction:column;gap:20px;">
+    <!-- 3 KPI Cards -->
+    <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:16px;">
+      <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:10px;padding:16px;">
+        <div style="font-size:12px;color:var(--hust-secondary);">1. SV Đã khởi tạo Lộ trình AI</div>
+        <div style="font-size:24px;font-weight:700;margin-top:6px;font-family:var(--font-mono);">52 / 58 SV (89.6%)</div>
+      </div>
+      <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:10px;padding:16px;">
+        <div style="font-size:12px;color:var(--hust-secondary);">2. Tiến độ Hoàn thành Tuần TB</div>
+        <div style="font-size:24px;font-weight:700;margin-top:6px;color:var(--hust-success);font-family:var(--font-mono);">64.2%</div>
+      </div>
+      <div style="background:var(--hust-error-bg);border:1px solid var(--hust-error-border);border-radius:10px;padding:16px;">
+        <div style="font-size:12px;color:var(--hust-error);font-weight:600;">3. SV Cần Trợ giúp (Trượt ≥ 3 lần 🚩)</div>
+        <div style="font-size:24px;font-weight:700;margin-top:6px;color:var(--hust-error);font-family:var(--font-mono);">02 Sinh viên 🚩</div>
+      </div>
+    </div>
+
+    <!-- Heatmap & CLO Mastery -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <!-- Heatmap -->
+      <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:10px;padding:18px;">
+        <h3 style="font-size:14px;font-weight:700;margin-bottom:12px;">Biểu đồ Nhiệt Tỷ lệ Trượt theo Chủ đề</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;">
+          <div style="padding:8px 12px;background:var(--hust-success-bg);border-radius:6px;display:flex;justify-content:space-between;">
+            <span>Chương 1 & 2: O(N) & Ngăn xếp / Hàng đợi</span>
+            <span style="color:var(--hust-success);font-weight:700;">Trượt: 8% (Thấp)</span>
+          </div>
+          <div style="padding:8px 12px;background:var(--hust-error-bg);border-radius:6px;display:flex;justify-content:space-between;">
+            <span>Chương 4: Cây AVL & Phép xoay cây</span>
+            <span style="color:var(--hust-error);font-weight:700;">Trượt: 42% (Cần chú ý)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CLO Mastery Table -->
+      <div style="background:var(--hust-surface);border:1px solid var(--hust-subtle);border-radius:10px;padding:18px;">
+        <h3 style="font-size:14px;font-weight:700;margin-bottom:12px;">Mức độ Làm chủ theo Chuẩn CLO</h3>
+        <table class="table" style="font-size:12px;">
+          <thead>
+            <tr><th>Mã CLO</th><th>Tỷ lệ Đạt ≥ 70%</th><th>Trạng thái</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="font-family:var(--font-mono);font-weight:700;">CLO1</td>
+              <td style="font-family:var(--font-mono);">92.3% (48/52 SV)</td>
+              <td><span class="badge badge-green">Vững kiến thức</span></td>
+            </tr>
+            <tr>
+              <td style="font-family:var(--font-mono);font-weight:700;">CLO2</td>
+              <td style="font-family:var(--font-mono);color:var(--hust-error);font-weight:700;">57.7% (30/52 SV)</td>
+              <td><span class="badge badge-amber">Cần phụ đạo thêm</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ===================================================================== -->
+<!-- MODALS                                                                -->
+<!-- ===================================================================== -->
+
+<!-- Modal: PDF Viewer (M0) -->
+<div id="modal-pdf-viewer" class="modal-backdrop" onclick="closeModalOnBackdrop(event, this)">
+  <div class="modal-box" style="max-width:680px;">
+    <div class="modal-header">
+      <span>Tài liệu Tuần 3: Slide_Chuong4_BST.pdf (Trang 18)</span>
+      <button class="btn btn-sm" onclick="closeModal('modal-pdf-viewer')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:#18181B;color:#FFF;padding:10px 14px;border-radius:6px;font-family:var(--font-mono);font-size:12px;display:flex;justify-content:space-between;">
+        <span>Slide_Chuong4_BST.pdf</span>
+        <span>Đang xem Trang 18 / 48</span>
+      </div>
+      <p style="font-size:12.5px;color:var(--hust-secondary);">
+        Hệ thống tự động tích chọn <code>☑ Đã xem</code> và cập nhật tiến độ tuần ngay khi bạn mở đúng trang chỉ định.
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm btn-primary" onclick="closeModal('modal-pdf-viewer')">Đóng trình xem</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Contextual Tutor Drawer (D1 🚧) -->
+<div id="modal-tutor-drawer" class="modal-backdrop" onclick="closeModalOnBackdrop(event, this)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>Trợ giảng AI theo Ngữ cảnh Tuần 3 (D1 🚧)</span>
+      <button class="btn btn-sm" onclick="closeModal('modal-tutor-drawer')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:var(--hust-info-bg);border:1px solid var(--hust-info-border);padding:10px 12px;border-radius:6px;color:var(--hust-info);font-size:12px;">
+        📌 Ngữ cảnh tự động: Tuần 3 • Slide_Chuong4_BST.pdf (Trang 18–28)
+      </div>
+      <div style="background:var(--hust-support);padding:12px;border-radius:6px;font-size:12.5px;">
+        <strong>[Gợi ý Socratic]:</strong> Bạn vừa sai câu hỏi về xoay kép LR. Hãy xem lại Trang 18 và cho biết: Khi con trái có hệ số BF = -1, ta xoay nhánh con nào trước?
+      </div>
+      <input class="input" type="text" placeholder="Hỏi thêm trợ giảng AI...">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('modal-tutor-drawer')">Đóng</button>
+      <button class="btn btn-sm btn-primary" onclick="closeModal('modal-tutor-drawer')">Gửi câu hỏi</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Rebalance Suggestion (🚧) -->
+<div id="modal-rebalance-suggestion" class="modal-backdrop" onclick="closeModalOnBackdrop(event, this)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>Gợi ý Tái cân bằng Lộ trình Tự động (FC.LTHT.TCB 🚧)</span>
+      <button class="btn btn-sm" onclick="closeModal('modal-rebalance-suggestion')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12.5px;color:var(--hust-secondary);">
+        Hệ thống phát hiện bạn cần thêm thời gian ở Chương 4 (Cây AVL). AI đề xuất giãn bớt tải sang Tuần 4 và Tuần 5.
+      </p>
+      <div style="background:var(--hust-success-bg);border:1px solid var(--hust-success-border);padding:10px;border-radius:6px;font-size:12px;color:var(--hust-success);">
+        ✓ Thao tác này <strong>không trừ vào giới hạn 3 lần tạo mới</strong> của học kỳ.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeModal('modal-rebalance-suggestion')">Hủy</button>
+      <button class="btn btn-sm btn-primary" onclick="closeModal('modal-rebalance-suggestion')">Xác nhận Tái cân bằng</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Archived Paths (SCR-LP-05 🚧) -->
+<div id="modal-archived-paths" class="modal-backdrop" onclick="closeModalOnBackdrop(event, this)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>Lịch sử Lộ trình Đã lưu trữ (SCR-LP-05 🚧)</span>
+      <button class="btn btn-sm" onclick="closeModal('modal-archived-paths')">✕</button>
+    </div>
+    <div class="modal-body" style="font-size:12px;">
+      <div style="padding:10px;border-radius:6px;border:2px solid var(--hust-action);background:var(--hust-support);margin-bottom:8px;">
+        <div style="font-weight:700;">Phiên bản v1 (Đang theo học)</div>
+        <div style="color:var(--hust-secondary);">Khởi tạo: 10/11/2026 • Mục tiêu 8.5 • 6 tuần</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm btn-primary" onclick="closeModal('modal-archived-paths')">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Mastery Test Result (M1) -->
+<div id="modal-mastery-result" class="modal-backdrop" onclick="closeModalOnBackdrop(event, this)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>Kết quả Kiểm chứng Năng lực (SCR-LP-03-M1)</span>
+      <button class="btn btn-sm" onclick="closeModal('modal-mastery-result')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="background:var(--hust-success-bg);border:1px solid var(--hust-success-border);padding:14px;border-radius:8px;">
+        <div style="font-size:16px;font-weight:700;color:var(--hust-success);">🎉 Chúc mừng bạn đã ĐẠT CHUẨN: 8.0 / 10.0 (80% ≥ 70%)</div>
+        <div style="font-size:12px;color:var(--hust-secondary);margin-top:4px;">
+          Tuần 3 đã chuyển sang trạng thái <strong>Hoàn thành</strong>. Tuần 4 đã được tự động mở khóa.
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-sm btn-primary" onclick="closeModal('modal-mastery-result'); switchScreen('screen-lp-02', document.querySelectorAll('.flow-control-btn')[1])">
+        Quay lại Lộ trình Tuần →
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function switchScreen(screenId, btn) {
+    document.querySelectorAll('.screen-pane').forEach(el => el.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+    document.querySelectorAll('.flow-control-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openModal(modalId) {
+    document.getElementById(modalId).classList.add('open');
+  }
+
+  function closeModal(modalId) {
+    document.getElementById(modalId).classList.remove('open');
+  }
+
+  function closeModalOnBackdrop(event, backdropEl) {
+    if (event.target === backdropEl) {
+      backdropEl.classList.remove('open');
+    }
+  }
+</script>
+</body>
+</html>

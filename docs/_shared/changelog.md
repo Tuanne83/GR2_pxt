@@ -177,3 +177,17 @@
 | 2026-11-17 | manual | @pxt | `docs/_shared/project-profile.md` | Chốt NestJS + Prisma cho Core LMS, FastAPI cho 4 dịch vụ AI, React + Vite cho giao diện |
 | 2026-11-17 | manual | @pxt | `docs/_shared/sprint-roadmap.md` | Chốt NestJS; sửa mâu thuẫn lockout ở Sprint 0 và bảng hạ tầng theo BR-05 của MD.AUTH |
 | 2026-11-17 | skill-setup | @tuanpham | `.claude/skills/code-review-expert/` | Đồng bộ skill code-review-expert từ Claude Code sang Antigravity (24 active skills, 10 reviewers) |
+| 2026-11-28 | /user-flow | @pxt | `docs/project-overview/srs/project-overview-userflow.md` | Nâng cấp User Flow tổng thể v2.0 phủ 100% 6 phân hệ (46/46 FCs), 25 màn hình chính, 38 Modal/Drawer xác thực-xác nhận, 47 mã lỗi và quy ước UI "Đang phát triển" cho 18 FC mở rộng |
+
+### 2026-11-28 — Thiết kế Bộ Wireframe HTML Có Màu Toàn Dự Án (7 Flows • 46 FCs • 25 Screens • 38 Modals/Drawers)
+- **Phạm vi:** Toàn bộ 6 phân hệ (`MD.AUTH`, `MD.LMSC`, `MD.TGAR`, `MD.QLTN`, `MD.CBTL`, `MD.LTHT`) theo `docs/project-overview/srs/project-overview-userflow.md` (v2.0).
+- **Đầu ra tại `docs/project-overview/html-wireframe/`:**
+  - `project-overview-wireframe.html`: Cổng điều hướng tương tác tổng hợp (Sidebar TOC 7 Flows, nhảy trực tiếp tới từng `#s1..#s6`, bản đồ tổng quan đối chiếu Figma và khung xem trực tiếp `1440px`).
+  - `flow-01-auth-and-account-lifecycle.html`: `MD.AUTH` (4 FCs: `DNH`, `DMK`, `CPT`, `QLT` — 2 màn chính + 8 modal).
+  - `flow-02-admin-academic-and-system-config.html`: `MD.LMSC` Admin (4 FCs: `DMH`, `MLH`, `GDS`, `CHH` — 2 màn chính + 6 modal).
+  - `flow-03-class-workspace-syllabus-and-materials.html`: `MD.LMSC` Workspace (4 FCs: `KGL`, `DMC`, `CDR`, `TLH` — 8 Tab chuẩn, Chương, Kho Học liệu & 3 Bảng CLO chuẩn Bách Khoa + 6 modal).
+  - `flow-04-ai-tutor-rag.html`: `MD.TGAR` (7 FCs: `KTT`, `QLP`, `HDS`, `TDP`, `DGP`, `TKV`, `GHM` — 4 màn chính + 6 modal/popover).
+  - `flow-05-ai-quiz-generation.html`: `MD.QLTN` (10 FCs: `TBG`, `TTD`, `DUY`, `LNH`, `TKN`, `SCH`, `TBK`, `XBN`, `LAM`, `KQ` — 6 màn chính + 11 modal/drawer).
+  - `flow-06-ai-essay-grading.html`: `MD.CBTL` (9 FCs: `TDB`, `LNB`, `CTD`, `QLC`, `DCD`, `KGC`, `CBD`, `XPK`, `GPK` — 5 màn chính + 8 modal/drawer).
+  - `flow-07-ai-learning-path.html`: `MD.LTHT` (8 FCs: `TMT`, `TDT`, `HTG`, `KCN`, `DGK`, `TCB`, `TLL`, `GSL` — 4 màn chính + 9 modal/drawer).
+  - `project-overview-wireframe-html-index.md`: Tài liệu mục lục & biên bản hiệu chỉnh các lỗi/thiếu nút từ Figma.

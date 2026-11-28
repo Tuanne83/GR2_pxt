@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flow 03 — Không gian Lớp học, Học liệu & Đề cương CLO (MD.LMSC Workspace) • HUST AI Learning Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --hust-page: #FAFAF9;
+    --hust-surface: #FFFFFF;
+    --hust-action: #18181B;
+    --hust-action-hover: #27272A;
+    --hust-ink: #1C1917;
+    --hust-secondary: #57534E;
+    --hust-placeholder: #78716C;
+    --hust-subtle: #E7E5E4;
+    --hust-support: #F5F5F4;
+    --hust-line: #D6D3D1;
+    --hust-success: #15803D;
+    --hust-success-bg: #F0FDF4;
+    --hust-success-border: #BBF7D0;
+    --hust-warning: #B45309;
+    --hust-warning-bg: #FEFCE8;
+    --hust-warning-border: #FEF08A;
+    --hust-warning-text: #854D0E;
+    --hust-info: #0369A1;
+    --hust-info-bg: #F0F9FF;
+    --hust-info-border: #BAE6FD;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--hust-page);
+    color: var(--hust-ink);
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  .flow-control-bar {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(24, 24, 27, 0.94); backdrop-filter: blur(8px);
+    color: #FFFFFF; border-radius: 999px; padding: 6px 14px;
+    display: flex; align-items: center; gap: 8px; z-index: 1000;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.4);
+  }
+  .flow-control-btn {
+    background: transparent; color: #D4D4D8; border: none; padding: 6px 12px;
+    border-radius: 999px; font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .flow-control-btn.active, .flow-control-btn:hover { background: #FFFFFF; color: #18181B; font-weight: 600; }
+  .screen-pane { display: none; min-height: 100vh; }
+  .screen-pane.active { display: block; }
+  .app-header {
+    height: 56px; background: var(--hust-surface); border-bottom: 1px solid var(--hust-subtle);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 32px;
+  }
+  .brand-group { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--hust-ink); }
+  .brand-badge {
+    width: 22px; height: 22px; background: var(--hust-action); color: #fff;
+    border-radius: 5px; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 36px; padding: 0 14px; border-radius: 6px; font-size: 13px; font-weight: 500;
+    cursor: pointer; border: 1px solid var(--hust-subtle); background: var(--hust-surface);
+    color: var(--hust-ink); transition: all 0.12s; text-decoration: none;
+  }
+  .btn:hover { background: var(--hust-support); border-color: var(--hust-line); }
+  .btn-primary { background: var(--hust-action); color: #FFFFFF; border-color: var(--hust-action); font-weight: 600; }
+  .btn-primary:hover { background: var(--hust-action-hover); }
+  .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; }
+  .card {
+    background: var(--hust-surface); border: 1px solid var(--hust-subtle);
+    border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .table th {
+    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--hust-placeholder); font-weight: 600; padding: 12px 16px;
+    background: var(--hust-support); border-bottom: 1px solid var(--hust-subtle);
+  }
+  .table td { padding: 13px 16px; border-bottom: 1px solid var(--hust-subtle); vertical-align: middle; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
+  }
+  .badge-green { background: var(--hust-success-bg); color: var(--hust-success); border: 1px solid var(--hust-success-border); }
+  .badge-amber { background: var(--hust-warning-bg); color: var(--hust-warning-text); border: 1px solid var(--hust-warning-border); }
+  .badge-blue { background: var(--hust-info-bg); color: var(--hust-info); border: 1px solid var(--hust-info-border); }
+  .badge-neutral { background: var(--hust-support); color: var(--hust-secondary); border: 1px solid var(--hust-subtle); }
+  /* 8 Tabs Bar matching code/fe/src/pages/course/ClassWorkspacePage.tsx */
+  .workspace-tab-bar {
+    display: flex; gap: 2px; border-bottom: 1px solid var(--hust-subtle);
+    background: var(--hust-surface); padding: 0 32px;
+  }
+  .ws-tab-btn {
+    padding: 14px 16px; font-size: 13px; font-weight: 500; color: var(--hust-secondary);
+    border-bottom: 2px solid transparent; background: transparent; border-top: none;
+    border-left: none; border-right: none; cursor: pointer; display: flex; align-items: center; gap: 6px;
+  }
+  .ws-tab-btn:hover { color: var(--hust-ink); }
+  .ws-tab-btn.active { color: var(--hust-action); font-weight: 700; border-bottom-color: var(--hust-action); }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(24, 24, 27, 0.55);
+    backdrop-filter: blur(2px); z-index: 2000; display: none;
+    align-items: center; justify-content: center; padding: 24px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: #FFFFFF; border: 1px solid var(--hust-subtle); border-radius: 12px;
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); width: 100%; max-width: 600px;
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 18px 24px; border-bottom: 1px solid var(--hust-subtle); background: #FCFCFB;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-body { padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .modal-foot {
+    padding: 14px 24px; border-top: 1px solid var(--hust-subtle); background: var(--hust-page);
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div class="flow-control-bar">
+  <span style="font-size:11px;color:#A1A1AA;font-weight:600;margin-right:4px;">FLOW 03:</span>
+  <button class="flow-control-btn active" onclick="switchScreen('scr-02')">1. SCR-02 Dashboard Lớp học</button>
+  <button class="flow-control-btn" onclick="switchScreen('scr-03')">2. SCR-03 Không gian Lớp học (8 Tab)</button>
+</div>
+
+<!-- ===================================================================== -->
+<!-- SCREEN 1: SCR-02 COURSE DASHBOARD (Matching CourseDashboard.tsx)      -->
+<!-- ===================================================================== -->
+<div id="scr-02" class="screen-pane active">
+  <header class="app-header">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div class="brand-group">
+        <div class="brand-badge">BK</div>
+        <span>AI Learning Platform</span>
+      </div>
+      <div style="width:1px;height:18px;background:var(--hust-subtle);"></div>
+      <span style="font-size:12px;color:var(--hust-placeholder);">Học kỳ 2026.1</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button class="btn btn-sm" onclick="alert('Mở Popup Danh sách Thông báo In-app')">🔔 Thông báo <span class="badge badge-amber" style="padding:1px 6px;">3</span></button>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div style="width:30px;height:30px;border-radius:50%;background:var(--hust-subtle);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;">TK</div>
+        <span style="font-weight:600;font-size:12.5px;">PGS.TS. Trần Đình Khang</span>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width:1240px;margin:0 auto;padding:28px 24px 60px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+      <div>
+        <h1 style="font-size:20px;font-weight:700;color:var(--hust-ink);letter-spacing:-0.2px;">Lớp học phần của tôi</h1>
+        <p style="font-size:13px;color:var(--hust-secondary);margin-top:2px;">Chọn một lớp học phần để truy cập học liệu và 4 công cụ AI.</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <select class="select" style="width:200px;height:36px;"><option>Học kỳ 2026.1 (Đang học)</option></select>
+        <input class="input" type="text" placeholder="Tìm theo mã lớp, tên môn..." style="width:260px;height:36px;">
+      </div>
+    </div>
+
+    <!-- Course Cards Grid & Deadlines Sidebar matching CourseDashboard -->
+    <div style="display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start;">
+      <!-- Course Cards -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <!-- Card 1 -->
+        <div class="card" style="padding:20px;border:2px solid var(--hust-action);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font-family:'JetBrains Mono';font-size:12px;font-weight:700;">IT4409 • Lớp 154321</span>
+            <span class="badge badge-green">Đang mở • 58 SV</span>
+          </div>
+          <h2 style="font-size:15px;font-weight:700;margin-bottom:6px;">Công nghệ Web và Dịch vụ Trực tuyến</h2>
+          <div style="font-size:12px;color:var(--hust-secondary);margin-bottom:16px;">3 Tín chỉ • Phòng D9-401 • Thứ 3 (Tiết 1-3)</div>
+          <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;background:var(--hust-support);padding:10px;border-radius:6px;font-size:11.5px;margin-bottom:16px;">
+            <div><span style="color:var(--hust-placeholder);">Học liệu</span><div style="font-weight:700;font-size:13px;">6 PDF</div></div>
+            <div><span style="color:var(--hust-placeholder);">Chuẩn CLO</span><div style="font-weight:700;font-size:13px;color:var(--hust-info);">5 CLO</div></div>
+            <div><span style="color:var(--hust-placeholder);">Bài chờ chấm</span><div style="font-weight:700;font-size:13px;color:var(--hust-warning-text);">12 bài</div></div>
+          </div>
+          <button class="btn btn-primary" style="width:100%;" onclick="switchScreen('scr-03')">Vào Lớp học phần →</button>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="card" style="padding:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font-family:'JetBrains Mono';font-size:12px;font-weight:700;">IT3160 • Lớp 154325</span>
+            <span class="badge badge-green">Đang mở • 62 SV</span>
+          </div>
+          <h2 style="font-size:15px;font-weight:700;margin-bottom:6px;">Nhập môn Trí tuệ Nhân tạo</h2>
+          <div style="font-size:12px;color:var(--hust-secondary);margin-bottom:16px;">3 Tín chỉ • Phòng D9-301 • Thứ 5 (Tiết 4-6)</div>
+          <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;background:var(--hust-support);padding:10px;border-radius:6px;font-size:11.5px;margin-bottom:16px;">
+            <div><span style="color:var(--hust-placeholder);">Học liệu</span><div style="font-weight:700;font-size:13px;">9 PDF</div></div>
+            <div><span style="color:var(--hust-placeholder);">Chuẩn CLO</span><div style="font-weight:700;font-size:13px;color:var(--hust-warning-text);">Chờ duyệt</div></div>
+            <div><span style="color:var(--hust-placeholder);">Đề AI</span><div style="font-weight:700;font-size:13px;">1 bộ đề</div></div>
+          </div>
+          <button class="btn" style="width:100%;" onclick="switchScreen('scr-03')">Vào Lớp học phần →</button>
+        </div>
+      </div>
+
+      <!-- Right Sidebar: Upcoming Deadlines & AI Hint matching DashboardSidebar.tsx -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="card" style="padding:18px;">
+          <h3 style="font-size:13.5px;font-weight:700;margin-bottom:12px;">⏰ Hạn nộp &amp; Nhiệm vụ sắp tới</h3>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="padding:10px;border-radius:6px;background:var(--hust-warning-bg);border:1px solid var(--hust-warning-border);">
+              <div style="font-weight:600;color:var(--hust-warning-text);">Hạn nộp Tự luận Giữa kỳ</div>
+              <div style="font-size:11.5px;color:var(--hust-secondary);margin-top:2px;">IT4409 • 23:59 Chủ Nhật (30/11)</div>
+            </div>
+            <div style="padding:10px;border-radius:6px;background:var(--hust-support);border:1px solid var(--hust-subtle);">
+              <div style="font-weight:600;">Quiz Tuần 6: React &amp; State</div>
+              <div style="font-size:11.5px;color:var(--hust-secondary);margin-top:2px;">IT4409 • Đang mở làm bài</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ===================================================================== -->
+<!-- SCREEN 2: SCR-03 CLASS WORKSPACE (Matching ClassWorkspacePage.tsx)    -->
+<!-- ===================================================================== -->
+<div id="scr-03" class="screen-pane">
+  <header class="app-header">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <button class="btn btn-sm" onclick="switchScreen('scr-02')">← Danh sách lớp</button>
+      <div style="width:1px;height:18px;background:var(--hust-subtle);"></div>
+      <div>
+        <span style="font-family:'JetBrains Mono';font-size:11.5px;font-weight:700;">IT4409 (154321)</span>
+        <span style="font-weight:600;font-size:13px;margin-left:6px;">Công nghệ Web và Dịch vụ Trực tuyến</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="badge badge-green">Học kỳ 2026.1</span>
+      <span class="btn btn-sm">PGS.TS. Trần Đình Khang</span>
+    </div>
+  </header>
+
+  <!-- 8 Tabs Bar -->
+  <nav class="workspace-tab-bar">
+    <button class="ws-tab-btn active" id="btn-t1" onclick="switchWsTab('t1')">1. Tổng quan &amp; Thành viên</button>
+    <button class="ws-tab-btn" id="btn-t2" onclick="switchWsTab('t2')">2. Tài liệu học phần <span class="badge badge-neutral">6 PDF</span></button>
+    <button class="ws-tab-btn" id="btn-t3" onclick="switchWsTab('t3')">3. Chuẩn đầu ra môn học <span class="badge badge-green">5 CLO</span></button>
+    <button class="ws-tab-btn" onclick="alert('Chuyển sang Flow 04: Trợ giảng AI RAG')">4. Trợ giảng AI</button>
+    <button class="ws-tab-btn" onclick="alert('Chuyển sang Flow 05: Đề trắc nghiệm AI')">5. Đề trắc nghiệm</button>
+    <button class="ws-tab-btn" onclick="alert('Chuyển sang Flow 06: Bài tự luận AI')">6. Bài tự luận</button>
+    <button class="ws-tab-btn" onclick="alert('Chuyển sang Flow 07: Lộ trình học tập')">7. Lộ trình học tập</button>
+    <button class="ws-tab-btn" onclick="alert('Mở Tab Báo cáo & Giám sát')">8. Báo cáo</button>
+  </nav>
+
+  <main style="max-width:1440px;margin:0 auto;padding:24px 32px 48px;">
+    <!-- Tab 1: Tổng quan & Thành viên -->
+    <div id="pane-t1" class="ws-pane">
+      <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:24px;">
+        <div class="card" style="padding:20px;">
+          <h3 style="font-size:15px;font-weight:700;margin-bottom:12px;">Trạng thái 4 Phân hệ AI trong lớp học</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div style="padding:12px;border-radius:6px;background:var(--hust-success-bg);border:1px solid var(--hust-success-border);">
+              <div style="font-weight:600;color:var(--hust-success);">● Trợ giảng AI (RAG)</div>
+              <div style="font-size:11.5px;color:var(--hust-secondary);margin-top:2px;">Sẵn sàng • 6 tài liệu đã nhúng</div>
+            </div>
+            <div style="padding:12px;border-radius:6px;background:var(--hust-success-bg);border:1px solid var(--hust-success-border);">
+              <div style="font-weight:600;color:var(--hust-success);">● Đề trắc nghiệm AI</div>
+              <div style="font-size:11.5px;color:var(--hust-secondary);margin-top:2px;">Sẵn sàng • 5 CLO đã đồng bộ</div>
+            </div>
+            <div style="padding:12px;border-radius:6px;background:var(--hust-success-bg);border:1px solid var(--hust-success-border);">
+              <div style="font-weight:600;color:var(--hust-success);">● Chấm tự luận AI</div>
+              <div style="font-size:11.5px;color:var(--hust-secondary);margin-top:2px;">Sẵn sàng • Barem 10.0</div>
+            </div>
+            <div style="padding:12px;border-radius:6px;background:var(--hust-success-bg);border:1px solid var(--hust-success-border);">
+              <div style="font-weight:600;color:var(--hust-success);">● Lộ trình thích ứng AI</div>
+              <div style="font-size:11.5px;color:var(--hust-secondary);margin-top:2px;">Sẵn sàng • Ngưỡng 70%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="overflow:hidden;">
+          <div style="padding:12px 18px;background:var(--hust-support);border-bottom:1px solid var(--hust-subtle);font-weight:700;">
+            Danh sách Thành viên Lớp (58 Sinh viên)
+          </div>
+          <table class="table" style="font-size:12px;">
+            <thead>
+              <tr><th>MSSV</th><th>Họ và tên</th><th>Trạng thái</th></tr>
+            </thead>
+            <tbody>
+              <tr><td style="font-family:'JetBrains Mono';">20204921</td><td>Phạm Minh Tuấn</td><td><span class="badge badge-green">Đang học</span></td></tr>
+              <tr><td style="font-family:'JetBrains Mono';">20215104</td><td>Nguyễn Thu Trang</td><td><span class="badge badge-green">Đang học</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Tài liệu & Danh mục Chương -->
+    <div id="pane-t2" class="ws-pane" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="display:flex;gap:4px;background:var(--hust-surface);border:1px solid var(--hust-subtle);padding:3px;border-radius:6px;">
+          <button class="btn btn-sm btn-primary" id="btn-view-docs" onclick="switchMaterialSubView('docs')">Tài liệu học phần</button>
+          <button class="btn btn-sm" id="btn-view-topics" onclick="switchMaterialSubView('topics')">Danh mục Chương (50 chương)</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm" onclick="openModal('modal-add-topic')">+ Thêm Chương</button>
+          <button class="btn btn-sm btn-primary" onclick="openModal('modal-upload-doc')">📤 Tải lên Tài liệu mới</button>
+        </div>
+      </div>
+
+      <!-- Materials List -->
+      <div id="sub-materials-docs" class="card" style="overflow:hidden;">
+        <table class="table">
+          <thead>
+            <tr><th>Tài liệu &amp; Tệp</th><th>Chương</th><th>Số trang</th><th>Lớp văn bản (Text Layer)</th><th style="text-align:right;">Thao tác</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div style="font-weight:600;">Ch01_Web_Architecture_HUST_v2.pdf</div>
+                <div style="font-size:11.5px;color:var(--hust-secondary);">4.8 MB • Phiên bản v2</div>
+              </td>
+              <td>Chương 1</td>
+              <td style="font-family:'JetBrains Mono';">42 trang</td>
+              <td><span class="badge badge-green">✓ Có Text Layer (Đã đồng bộ AI)</span></td>
+              <td style="text-align:right;">
+                <button class="btn btn-sm">Xem</button>
+                <button class="btn btn-sm btn-danger" onclick="openModal('modal-delete-doc')">Gỡ tài liệu</button>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div style="font-weight:600;">Ch03_React_State_Management.pdf</div>
+                <div style="font-size:11.5px;color:var(--hust-secondary);">7.2 MB • Phiên bản v1</div>
+              </td>
+              <td>Chương 3</td>
+              <td style="font-family:'JetBrains Mono';">64 trang</td>
+              <td><span class="badge badge-green">✓ Có Text Layer (Đã đồng bộ AI)</span></td>
+              <td style="text-align:right;">
+                <button class="btn btn-sm">Xem</button>
+                <button class="btn btn-sm btn-danger" onclick="openModal('modal-delete-doc')">Gỡ tài liệu</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Topics List -->
+      <div id="sub-materials-topics" class="card" style="display:none;padding:16px;">
+        <h4 style="font-size:13.5px;font-weight:700;margin-bottom:12px;">Danh mục Chương / Chủ đề Môn IT4409</h4>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="padding:10px 14px;background:var(--hust-support);border-radius:6px;display:flex;justify-content:space-between;align-items:center;">
+            <span><strong>Chương 1:</strong> Tổng quan Kiến trúc Web &amp; HTTP (Ánh xạ: CLO1)</span>
+            <span class="badge badge-blue">2 tài liệu</span>
+          </div>
+          <div style="padding:10px 14px;background:var(--hust-support);border-radius:6px;display:flex;justify-content:space-between;align-items:center;">
+            <span><strong>Chương 3:</strong> React Hooks &amp; Quản lý Trạng thái (Ánh xạ: CLO2, CLO3)</span>
+            <span class="badge badge-blue">2 tài liệu</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Chuẩn đầu ra CLO -->
+    <div id="pane-t3" class="ws-pane" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div>
+          <h3 style="font-size:16px;font-weight:700;">Chuẩn Đầu Ra Học Phần (CLO) — IT4409</h3>
+          <p style="font-size:12px;color:var(--hust-secondary);">Bộ 3 bảng chuẩn Bách Khoa làm căn cứ sư phạm cho AI.</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm" onclick="openModal('modal-ai-syllabus')">🤖 Tải đề cương để AI bóc tách</button>
+          <button class="btn btn-sm btn-primary" onclick="alert('Đã phê duyệt bộ CLO sang trạng thái Đang dùng!')">✓ Phê duyệt CLO</button>
+        </div>
+      </div>
+
+      <div class="card" style="overflow:hidden;margin-bottom:20px;">
+        <table class="table">
+          <thead>
+            <tr><th>Mã CLO</th><th>Mô tả Chuẩn đầu ra Song ngữ</th><th>Ánh xạ PLO</th><th>Mức Bloom</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="font-family:'JetBrains Mono';font-weight:700;">CLO1</td>
+              <td>Giải thích được kiến trúc Client-Server và giao thức HTTP/HTTPS.</td>
+              <td>PLO1.2, PLO2.1</td>
+              <td><span class="badge badge-neutral">Nhớ • Hiểu</span></td>
+            </tr>
+            <tr>
+              <td style="font-family:'JetBrains Mono';font-weight:700;">CLO2</td>
+              <td>Xây dựng được giao diện người dùng tương tác SPA bằng React.</td>
+              <td>PLO2.3</td>
+              <td><span class="badge badge-blue">Vận dụng</span></td>
+            </tr>
+            <tr>
+              <td style="font-family:'JetBrains Mono';font-weight:700;">CLO3</td>
+              <td>Thiết kế và triển khai dịch vụ Backend RESTful API bảo mật.</td>
+              <td>PLO3.2</td>
+              <td><span class="badge badge-green">Vận dụng • Phân tích</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ===================================================================== -->
+<!-- MODALS FOR FLOW 03                                                    -->
+<!-- ===================================================================== -->
+
+<!-- Modal: Tải lên tài liệu mới (SCR-03-T2-M2) -->
+<div class="modal-backdrop" id="modal-upload-doc" onclick="closeOnBackdrop(event, 'modal-upload-doc')">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 style="font-size:16px;font-weight:700;">Tải lên Tài liệu Học phần Mới</h3>
+      <button class="btn btn-sm" onclick="closeModal('modal-upload-doc')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <label class="label">Chọn tệp tài liệu (.pdf, .docx ≤ 50 MB)</label>
+        <input class="input" type="file">
+      </div>
+      <div>
+        <label class="label">Gắn vào Chương / Chủ đề</label>
+        <select class="select"><option>Chương 1: Tổng quan Kiến trúc Web</option><option>Chương 3: React Hooks</option></select>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;">
+        <input type="checkbox" checked style="accent-color:var(--hust-action);"> Đồng bộ ngay vào Kho tri thức RAG của Trợ giảng AI
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('modal-upload-doc')">Hủy</button>
+      <button class="btn btn-primary" onclick="alert('Đã tải tài liệu và đồng bộ RAG!'); closeModal('modal-upload-doc');">Tải lên &amp; Đồng bộ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Gỡ tài liệu (SCR-03-T2-M3) -->
+<div class="modal-backdrop" id="modal-delete-doc" onclick="closeOnBackdrop(event, 'modal-delete-doc')">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 style="font-size:16px;font-weight:700;color:var(--hust-warning-text);">Xác nhận Gỡ Tài liệu</h3>
+      <button class="btn btn-sm" onclick="closeModal('modal-delete-doc')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;">Gỡ <strong>Ch01_Web_Architecture_HUST_v2.pdf</strong> khỏi lớp?</p>
+      <div style="font-size:12px;color:var(--hust-secondary);background:var(--hust-warning-bg);padding:10px;border-radius:6px;">
+        118 đoạn vector RAG sẽ được thu hồi. Các câu trích dẫn cũ trong lịch sử chat sẽ hiển thị ở dạng Bản chụp tĩnh dự phòng.
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('modal-delete-doc')">Giữ lại</button>
+      <button class="btn btn-primary" onclick="alert('Đã gỡ tài liệu!'); closeModal('modal-delete-doc');">Xác nhận gỡ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Bóc tách đề cương AI (SCR-03-T3-M1) -->
+<div class="modal-backdrop" id="modal-ai-syllabus" onclick="closeOnBackdrop(event, 'modal-ai-syllabus')">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 style="font-size:16px;font-weight:700;">AI Bóc tách Đề cương Chi tiết</h3>
+      <button class="btn btn-sm" onclick="closeModal('modal-ai-syllabus')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <label class="label">Tải tệp đề cương môn học (.pdf ≤ 20 MB)</label>
+        <input class="input" type="file">
+      </div>
+      <div style="font-size:12px;color:var(--hust-secondary);">
+        AI sẽ tự động trích xuất 3 bảng: Danh mục CLO song ngữ, Ánh xạ Chương–CLO và Ma trận kiểm tra đánh giá 100%.
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('modal-ai-syllabus')">Hủy</button>
+      <button class="btn btn-primary" onclick="alert('AI đã bóc tách xong 5 CLO!'); closeModal('modal-ai-syllabus');">Bắt đầu bóc tách</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function switchScreen(screenId) {
+    document.querySelectorAll('.screen-pane').forEach(el => el.classList.remove('active'));
+    document.getElementById(screenId).classList.add('active');
+    document.querySelectorAll('.flow-control-btn').forEach(btn => btn.classList.remove('active'));
+    if (screenId === 'scr-02') document.querySelectorAll('.flow-control-btn')[0].classList.add('active');
+    if (screenId === 'scr-03') document.querySelectorAll('.flow-control-btn')[1].classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function switchWsTab(tabId) {
+    document.querySelectorAll('.ws-tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('btn-' + tabId).classList.add('active');
+    document.querySelectorAll('.ws-pane').forEach(p => p.style.display = 'none');
+    document.getElementById('pane-' + tabId).style.display = 'block';
+  }
+
+  function switchMaterialSubView(view) {
+    document.getElementById('btn-view-docs').className = view === 'docs' ? 'btn btn-sm btn-primary' : 'btn btn-sm';
+    document.getElementById('btn-view-topics').className = view === 'topics' ? 'btn btn-sm btn-primary' : 'btn btn-sm';
+    document.getElementById('sub-materials-docs').style.display = view === 'docs' ? 'block' : 'none';
+    document.getElementById('sub-materials-topics').style.display = view === 'topics' ? 'block' : 'none';
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  function closeOnBackdrop(e, id) { if (e.target.id === id) closeModal(id); }
+</script>
+</body>
+</html>

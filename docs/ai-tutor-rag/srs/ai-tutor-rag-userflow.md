@@ -44,21 +44,24 @@ flowchart TD
     ACT_ERR_QUOTA --> SCR_TR_01
     DEC_CHECK_QUOTA -->|"Còn lượt hỏi trong ngày"| ACT_SUBMIT_QUERY["Gửi request SSE streaming, trừ 1 lượt Quota"]
 
-    %% Xử lý RAG Pipeline (Ưu tiên kiểm tra Pinned FAQ >= 0.80 trước khi quét kho tài liệu >= 0.65)
+    %% Xử lý RAG Pipeline — cổng chặn ngoài-phạm-vi hai tầng (BR-04 của MD.TGAR,
+    %% KHÔNG còn một ngưỡng cosine cố định — xem Ghi chú đo thật ở BR-04)
     ACT_SUBMIT_QUERY --> DEC_PINNED{"Khớp câu trả lời mẫu của Giảng viên (Pinned FAQ >= 0.80)?"}
     DEC_PINNED -->|"Có câu trả lời ghim"| ACT_RETURN_PINNED["Trả về nguyên văn câu trả lời mẫu của GV kèm nhãn 'Đã phê duyệt'"]
     ACT_RETURN_PINNED --> ACT_STREAM_VIEW
 
     DEC_PINNED -->|"Không khớp ghim FAQ"| ACT_VECTOR_SEARCH["Tìm kiếm Top 3-5 đoạn trích trong kho tri thức lớp"]
-    ACT_VECTOR_SEARCH --> DEC_COSINE{"Độ tương đồng ngữ nghĩa >= 0.65?"}
-    
-    %% Rẽ nhánh 1: Ngoài phạm vi
-    DEC_COSINE -->|"Điểm tương đồng < 0.65"| ACT_OUT_OF_SCOPE["Từ chối lịch sự bằng mẫu chuẩn ngoài giáo trình"]
+    ACT_VECTOR_SEARCH --> DEC_COSINE{"Tầng 1: đạt ngưỡng lọc thô hiệu chỉnh theo mô hình nhúng?"}
+
+    %% Rẽ nhánh 1: Lọc thô loại ngay
+    DEC_COSINE -->|"Không đạt ngưỡng lọc thô"| ACT_OUT_OF_SCOPE["Từ chối lịch sự bằng mẫu chuẩn ngoài giáo trình"]
     ACT_OUT_OF_SCOPE --> ACT_REFUND_QUOTA["Hoàn trả 1 lượt Quota & Hiển thị thông báo"]
     ACT_REFUND_QUOTA --> SCR_TR_01
 
-    %% Rẽ nhánh 2: Trong phạm vi
-    DEC_COSINE -->|"Điểm tương đồng >= 0.65"| DEC_INTENT{"Phân loại mục đích câu hỏi?"}
+    %% Rẽ nhánh 2: Qua lọc thô, còn phải qua Tầng 2 (chốt chặn chính)
+    DEC_COSINE -->|"Đạt ngưỡng lọc thô"| DEC_GROUNDED{"Tầng 2: mô hình sinh xác nhận đoạn trích có chứa căn cứ?"}
+    DEC_GROUNDED -->|"Không có căn cứ"| ACT_OUT_OF_SCOPE
+    DEC_GROUNDED -->|"Có căn cứ"| DEC_INTENT{"Phân loại mục đích câu hỏi?"}
     
     %% Nhánh Socratic vs Trực tiếp
     DEC_INTENT -->|"Hỏi giải hộ bài tập / xin code"| ACT_MODE_SOCRATIC["Kích hoạt Socratic mode: AI hỏi gợi mở từng bước, không cho đáp án"]
@@ -156,7 +159,7 @@ Phân hệ `ai-tutor-rag` được chia thành **3 Flow nghiệp vụ cốt lõi
 |---|---|---|---|
 | **SC-TR-01** | **Happy Path** | Sinh viên hỏi câu lý thuyết có trong giáo trình (Quota còn, câu hỏi hợp lệ). | RAG tìm thấy 3 chunks, LLM stream câu trả lời kèm thẻ trích dẫn `[Slide X, trang Y]`; giảm Quota đi 1. |
 | **SC-TR-02** | **Edge Case (Socratic)** | Sinh viên dán nguyên đề bài tập về nhà nhờ giải hoặc xin code hoàn chỉnh. | Bộ phân loại nhận diện bài tập; AI chuyển sang chế độ **Socratic**: từ chối cho code/đáp án, gợi ý công thức và hỏi ngược từng bước tư duy. |
-| **SC-TR-03** | **Negative 1 (Ngoài phạm vi)** | Sinh viên hỏi câu hỏi đời sống hoặc kiến thức ngoài giáo trình (Cosine $< 0.65$). | AI từ chối lịch sự theo mẫu chuẩn: *"Câu hỏi này nằm ngoài tài liệu của lớp nên mình không thể trả lời chắc chắn..."*; hoàn trả 1 lượt Quota. |
+| **SC-TR-03** | **Negative 1 (Ngoài phạm vi)** | Sinh viên hỏi câu hỏi đời sống hoặc kiến thức ngoài giáo trình, bị chặn ở lọc thô hoặc mô hình sinh không xác nhận được căn cứ (cổng chặn hai tầng của `BR-04`). | AI từ chối lịch sự theo mẫu chuẩn: *"Câu hỏi này nằm ngoài tài liệu của lớp nên mình không thể trả lời chắc chắn..."*; hoàn trả 1 lượt Quota. |
 | **SC-TR-04** | **Boundary 1 (Hết Quota)** | Sinh viên gửi câu hỏi thứ 51 trong cùng một ngày. | Ô nhập liệu bị vô hiệu hóa; hiển thị modal thông báo hết hạn ngạch kèm đồng hồ đếm ngược đến 00:00 UTC+7. |
 | **SC-TR-05** | **Boundary 2 (Câu hỏi quá dài)** | Sinh viên dán đoạn văn bản $> 1.000$ ký tự vào ô chat. | Bộ đếm ký tự chuyển sang màu đỏ (ví dụ: `1.200/1.000`), vô hiệu hóa nút gửi kèm dòng cảnh báo rút gọn ý chính. |
 | **SC-TR-06** | **Happy Path (Citation)** | Sinh viên click vào thẻ trích dẫn `[Slide_Chuong_2.pdf, trang 14]`. | `SCR-TR-02` mở ra bên phải chiếm 45% màn hình (Desktop) hoặc mở Modal toàn màn hình (Mobile), cuộn đúng trang 14 và highlight chữ. |

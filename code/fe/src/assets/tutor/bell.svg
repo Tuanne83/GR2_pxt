@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Notifications">
+<g id="bell icon">
+<path id="Vector" d="M14.0833 21.875H16.9167M19.75 12.6667C19.75 11.5395 19.3022 10.4585 18.5052 9.66146C17.7082 8.86443 16.6272 8.41667 15.5 8.41667C14.3728 8.41667 13.2918 8.86443 12.4948 9.66146C11.6978 10.4585 11.25 11.5395 11.25 12.6667C11.25 17.625 9.125 17.625 9.125 19.0417H21.875C21.875 17.625 19.75 17.625 19.75 12.6667Z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#57534E"/>
+</g>
+<circle id="Unread notification indicator" cx="25" cy="6" r="3" fill="#18181B"/>
+</g>
+</svg>

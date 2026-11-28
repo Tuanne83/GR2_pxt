@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="bot icon" clip-path="url(#clip0_0_26)">
+<path id="Vector" d="M4.08333 4.08333H9.91667C10.8832 4.08333 11.6667 4.86684 11.6667 5.83333V10.5C11.6667 11.4665 10.8832 12.25 9.91667 12.25H4.08333C3.11683 12.25 2.33333 11.4665 2.33333 10.5V5.83333C2.33333 4.86684 3.11683 4.08333 4.08333 4.08333Z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#78716C"/>
+<path id="Vector_2" d="M7 1.75V4.08333M1.16667 7.58333H2.33333M11.6667 7.58333H12.8333M5.25 9.91667H8.75" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#78716C"/>
+<path id="Vector_3" d="M5.65833 7C5.65833 7.22552 5.47552 7.40833 5.25 7.40833C5.02448 7.40833 4.84167 7.22552 4.84167 7C4.84167 6.77448 5.02448 6.59167 5.25 6.59167C5.47552 6.59167 5.65833 6.77448 5.65833 7Z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#78716C"/>
+<path id="Vector_4" d="M9.15833 7C9.15833 7.22552 8.97552 7.40833 8.75 7.40833C8.52448 7.40833 8.34167 7.22552 8.34167 7C8.34167 6.77448 8.52448 6.59167 8.75 6.59167C8.97552 6.59167 9.15833 6.77448 9.15833 7Z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#78716C"/>
+</g>
+<defs>
+<clipPath id="clip0_0_26">
+<rect width="14" height="14" fill="white"/>
+</clipPath>
+</defs>
+</svg>

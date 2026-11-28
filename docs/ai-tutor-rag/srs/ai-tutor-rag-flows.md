@@ -41,20 +41,24 @@ sequenceDiagram
     TG->>Qdrant: Tìm 3 đến 5 đoạn tương đồng nhất, lọc theo đúng lớp học phần
     Qdrant-->>TG: Các đoạn kèm điểm tương đồng, tên tài liệu và số trang
 
-    break C2 Điểm tương đồng cao nhất dưới 0.65
+    break C2 Tầng 1, lọc thô, điểm tương đồng cao nhất dưới ngưỡng hiệu chỉnh theo mô hình nhúng
         TG->>Redis: Hoàn trả lượt hỏi vừa tạm giữ
         TG-->>SV: Thông báo ngoài phạm vi tài liệu lớp, mã E-TR-03
         TG->>DB: Ghi nhận ẩn danh một lượt hỏi ngoài phạm vi
     end
 
     Note over TG: Bao bọc cách ly câu hỏi chống bẻ khóa chỉ thị, ghép tối đa 5 lượt gần nhất
-    TG->>LLM: Sinh câu trả lời theo chế độ sư phạm đã phân loại
+    TG->>LLM: Yêu cầu xác nhận đoạn trích có căn cứ trả lời, rồi sinh theo chế độ sư phạm đã phân loại
 
-    alt LLM phản hồi trong 30 giây
-        LLM-->>TG: Truyền câu trả lời theo luồng
+    alt LLM xác nhận có căn cứ, phản hồi trong 30 giây
+        LLM-->>TG: Truyền câu trả lời theo luồng, chỉ dựa trên đoạn trích
         TG-->>SV: Hiển thị dần câu trả lời kèm huy hiệu chế độ sư phạm
         TG->>DB: Lưu lượt hỏi đáp, thẻ trích dẫn tên tài liệu và trang, chủ đề ẩn danh
         TG-->>SV: Đính thẻ trích dẫn tương tác và gợi ý câu hỏi tiếp theo
+    else C2b Tầng 2, LLM xác nhận đoạn trích không chứa căn cứ trả lời
+        TG->>Redis: Hoàn trả lượt hỏi vừa tạm giữ
+        TG-->>SV: Thông báo ngoài phạm vi tài liệu lớp, mã E-TR-03
+        TG->>DB: Ghi nhận ẩn danh một lượt hỏi ngoài phạm vi
     else C3 Quá 30 giây hoặc dịch vụ AI gián đoạn
         TG->>Redis: Hoàn trả lượt hỏi vừa tạm giữ
         TG-->>SV: Thông báo hệ thống phản hồi chậm kèm nút Thử lại, mã E-TR-05

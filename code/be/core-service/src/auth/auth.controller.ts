@@ -1,15 +1,18 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { AuthenticatedUser } from './auth.types';
 import { AllowPasswordChangeSession } from './decorators/allow-password-change-session.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
+import { ActivateAccountDto } from './dto/activate-account.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { LoginResponseDto } from './dto/login-response.dto';
+import { PasswordChangeResultDto } from './dto/password-change-result.dto';
 
 /** FC.AUTH.DNH — Đăng nhập, đăng xuất và điều hướng phân quyền */
-@ApiTags('Xác thực (FC.AUTH.DNH)')
+@ApiTags('Xác thực (FC.AUTH.DNH, FC.AUTH.DMK)')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
@@ -38,6 +41,44 @@ export class AuthController {
   @ApiOperation({ summary: 'Đăng xuất, thu hồi hiệu lực phiên hiện tại' })
   logout(@CurrentUser() user: AuthenticatedUser): Promise<void> {
     return this.auth.logout(user.sessionId);
+  }
+
+  /** FC.AUTH.DMK — Kích hoạt tài khoản lần đầu và đổi mật khẩu cá nhân */
+  @AllowPasswordChangeSession()
+  @Post('activate')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Kích hoạt tài khoản lần đầu, đặt mật khẩu cá nhân mới',
+    description:
+      'Gọi bằng phiên tạm nhận được khi đăng nhập với mật khẩu khởi tạo. Không cần nhập lại ' +
+      'mật khẩu hiện tại. Thành công thì tài khoản chuyển sang Đang hoạt động và phiên tạm được ' +
+      'nâng thành phiên chính thức — giao diện phải thay mã phiên cũ bằng accessToken trả về.',
+  })
+  @ApiResponse({ status: 200, type: PasswordChangeResultDto })
+  @ApiResponse({ status: 400, description: 'E-AU-03 — mật khẩu mới không hợp lệ' })
+  activate(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ActivateAccountDto,
+  ): Promise<PasswordChangeResultDto> {
+    return this.auth.activateFirstPassword(user.userId, user.sessionId, dto);
+  }
+
+  @Patch('password')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Tự đổi mật khẩu cá nhân định kỳ',
+    description:
+      'Giữ nguyên phiên trên thiết bị hiện tại, thu hồi các phiên trên thiết bị khác. ' +
+      'Chỉ dùng được với phiên đầy đủ — tài khoản chưa kích hoạt phải gọi /auth/activate.',
+  })
+  @ApiResponse({ status: 200, type: PasswordChangeResultDto })
+  @ApiResponse({ status: 400, description: 'E-AU-04 mật khẩu hiện tại sai · E-AU-03 mật khẩu mới không hợp lệ' })
+  changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ChangePasswordDto,
+  ): Promise<PasswordChangeResultDto> {
+    return this.auth.changeOwnPassword(user.userId, user.sessionId, dto);
   }
 
   @AllowPasswordChangeSession()
