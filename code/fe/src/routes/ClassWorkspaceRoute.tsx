@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ClassWorkspacePage from '@/pages/course/ClassWorkspacePage';
 import { DualPaneCitationWorkspace } from '@/pages/course/DualPaneCitationWorkspace';
 import { MaterialsPanel } from '@/components/course/MaterialsPanel';
 import { OutcomesPanel } from '@/components/course/OutcomesPanel';
 import { CourseTopicsPanel } from '@/components/course/CourseTopicsPanel';
+import { StudentExamListPanel } from '@/components/quiz/StudentExamListPanel';
 import { NotificationBell } from '@/components/layout/NotificationBell';
 import { getCurrentUser, type UserRole } from '@/api/auth';
 import { ApiError } from '@/api/client';
 import { errorMessage } from '@/api/errors';
+import { listPublishedExams } from '@/api/quiz';
+import type { PublishedQuizExamItem } from '@/types/quiz';
 import { getClassWorkspace, type ClassWorkspace } from '@/api/workspace';
 import {
   downloadMaterial,
@@ -321,6 +324,41 @@ function TopicsTab({ courseId, courseName }: { courseId: string; courseName: str
   );
 }
 
+function StudentExamsTab({ classId }: { classId: string }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const notice =
+    (location.state as { quizNotice?: string } | null)?.quizNotice ?? null;
+
+  const load = useCallback(() => listPublishedExams(classId), [classId]);
+  const { data, error, reload } = useRemote<{ exams: PublishedQuizExamItem[] }>(load);
+
+  return (
+    <TabState error={error} onRetry={() => void reload()}>
+      {!data ? (
+        <Loading what="danh sách đề kiểm tra" />
+      ) : (
+        <StudentExamListPanel
+          exams={data.exams}
+          notice={notice}
+          onRefresh={() => void reload()}
+          onStartOrContinueExam={(exam) => {
+            navigate(
+              `/classes/${classId}/quiz/exams/${exam.id}?title=${encodeURIComponent(exam.title)}`,
+            );
+          }}
+          onViewResult={(exam) => {
+            if (!exam.attemptId) return;
+            navigate(
+              `/classes/${classId}/quiz/exams/${exam.id}?attemptId=${encodeURIComponent(exam.attemptId)}&title=${encodeURIComponent(exam.title)}`,
+            );
+          }}
+        />
+      )}
+    </TabState>
+  );
+}
+
 export default function ClassWorkspaceRoute() {
   const { classId = '' } = useParams();
   const navigate = useNavigate();
@@ -414,6 +452,28 @@ export default function ClassWorkspaceRoute() {
         'tai-lieu': <MaterialsTab classId={ws.id} />,
         'danh-muc-chuong': <TopicsTab courseId={ws.courseId} courseName={ws.courseName} />,
         'chuan-dau-ra': <OutcomesTab courseId={ws.courseId} />,
+        'de-trac-nghiem':
+          user.role === 'instructor' ? (
+            <div className="rounded-lg border border-hust-subtle bg-white p-6">
+              <h2 className="text-base font-semibold text-hust-ink">Đề trắc nghiệm AI</h2>
+              <p className="mt-2 text-sm text-hust-secondary">
+                Tạo câu hỏi từ tài liệu của lớp, theo dõi tác vụ và duyệt bộ câu hỏi nháp.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate(`/classes/${ws.id}/quiz`)}
+                className="mt-4 rounded-md bg-hust-action px-4 py-2 text-sm font-medium text-white"
+              >
+                Mở quản lý trắc nghiệm
+              </button>
+            </div>
+          ) : user.role === 'student' ? (
+            <StudentExamsTab classId={ws.id} />
+          ) : (
+            <p className="rounded-lg border border-hust-subtle bg-white p-6 text-sm text-hust-secondary">
+              Chỉ giảng viên phụ trách hoặc sinh viên ghi danh lớp mới thao tác được trên đề trắc nghiệm của lớp.
+            </p>
+          ),
         'tro-giang': (
           <TutorTab
             classId={ws.id}

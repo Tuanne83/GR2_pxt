@@ -17,6 +17,14 @@ import {
   type ChatCitation,
   type ChatMessage,
 } from '../src/components/tutor/TutorChatPanel';
+import { QuizGenerationConfig } from '../src/components/quiz/QuizGenerationConfig';
+import { QuizGenerationProgress } from '../src/components/quiz/QuizGenerationProgress';
+import { QuizReviewEditor } from '../src/components/quiz/QuizReviewEditor';
+import { StudentExamListPanel } from '../src/components/quiz/StudentExamListPanel';
+import { StudentQuizTaking } from '../src/components/quiz/StudentQuizTaking';
+import { StudentQuizResult } from '../src/components/quiz/StudentQuizResult';
+import { optionIdsToSelectedLabels } from '../src/api/quiz';
+import type { QuizQuestion } from '../src/types/quiz';
 
 const RA: Array<[string, boolean, string]> = [];
 const check = (nhan: string, dat: boolean, chiTiet = '') => RA.push([nhan, dat, chiTiet]);
@@ -249,6 +257,267 @@ const pdfPhucHoi = dungPdf({
   onClose: () => {},
 });
 check('Khôi phục phiên: citation không có materialId tự động vào khung dự phòng NL.01', pdfPhucHoi.includes('Tài liệu gốc đã thay đổi') && pdfPhucHoi.includes('Trích đoạn phục hồi từ CSDL'));
+
+// 10. MD.QLTN — Kiểm tra hợp đồng giao diện nối API thật (TBG, TTD, DUY, LAM, KQ).
+const qgCauHinhLoi = renderToStaticMarkup(
+  <QuizGenerationConfig
+    initialConfig={{
+      sourceDocId: 'mat-1',
+      sourceDocName: 'Slide_Chuong4_AVL.pdf',
+      totalDocPages: 30,
+      hasTextLayer: true,
+      fromPage: 1,
+      toPage: 45, // vượt quá 30 trang -> E-QG-03
+      totalQuestions: 20,
+      bloomDistribution: {
+        recognizePercent: 30,
+        understandPercent: 30,
+        applyPercent: 30, // tổng = 90% -> E-QG-04
+        recognizeCount: 6,
+        understandCount: 6,
+        applyCount: 8,
+      },
+      autoDetailedExplanation: true,
+      aiFocusNote: '',
+    }}
+    onStart={() => {}}
+    onCancel={() => {}}
+  />,
+);
+check('QLTN TBG: hiện thanh điều hướng toàn cục kèm nút "← Quay lại môn học" theo Figma 43:416', qgCauHinhLoi.includes('← Quay lại môn học') && qgCauHinhLoi.includes('Ngân hàng đề trắc nghiệm'));
+check('QLTN TBG: báo lỗi E-QG-03 khi trang kết thúc vượt tổng số trang tài liệu', qgCauHinhLoi.includes('Khoảng trang không hợp lệ') && qgCauHinhLoi.includes('1 đến 30'));
+check('QLTN TBG: báo lỗi E-QG-04 khi tổng tỷ lệ Bloom khác 100%', qgCauHinhLoi.includes('Tổng tỷ lệ phân bổ theo thang Bloom phải bằng chính xác 100% (Hiện tại: 90%)'));
+
+const qgTienDoChoDuyet = renderToStaticMarkup(
+  <QuizGenerationProgress
+    task={{
+      id: 'set-1',
+      materialId: 'mat-1',
+      materialName: 'Slide_Chuong4_AVL.pdf',
+      pageFrom: 1,
+      pageTo: 20,
+      requestedCount: 20,
+      generatedCount: 18,
+      ratioRecognize: 30,
+      ratioUnderstand: 40,
+      ratioApply: 30,
+      status: 'pending_review',
+    }}
+    onOpenReview={() => {}}
+  />,
+);
+check('QLTN TTD: trạng thái pending_review hiện nút Mở duyệt với generatedCount thật', qgTienDoChoDuyet.includes('Chờ duyệt câu hỏi') && qgTienDoChoDuyet.includes('Mở duyệt 18 câu hỏi'));
+
+const mauCauHoi: QuizQuestion = {
+  id: 'q-1',
+  orderNo: 1,
+  bloomLevel: 'apply',
+  stem: 'Phép xoay **LR** trên cây `AVL` có độ phức tạp là bao nhiêu?',
+  sourcePage: 18,
+  sourceSection: 'Mục 4.3',
+  outcomeId: 'out-1',
+  outcomeSource: 'ai_inferred',
+  warnTopicMismatch: true,
+  warnBloomMismatch: true,
+  isMultiAnswer: false,
+  options: [
+    { id: 'o-a', label: 'A', content: '`O(1)`', isCorrect: true },
+    { id: 'o-b', label: 'B', content: '`O(log N)`', isCorrect: false },
+    { id: 'o-c', label: 'C', content: '`O(N)`', isCorrect: false },
+    { id: 'o-d', label: 'D', content: '`O(N log N)`', isCorrect: false },
+  ],
+  explanation: 'Phép xoay chỉ đổi liên kết con trỏ cục bộ.',
+};
+
+const qgDuyetHtml = renderToStaticMarkup(
+  <QuizReviewEditor
+    quizTitle="Đề Chương 4"
+    materialName="Slide_Chuong4_AVL.pdf"
+    initialQuestions={[mauCauHoi]}
+    outcomes={[
+      {
+        id: 'out-1',
+        code: 'CLO2',
+        statementVi: 'Phân tích cấu trúc cây cân bằng',
+        statementEn: null,
+        linkedPlo: 'PLO1',
+        contributionLevel: 'M',
+        bloomLevel: 'apply',
+        orderNo: 1,
+        isManual: true,
+        status: 'active',
+        referenceCount: 0,
+        createdByCode: 'GV001',
+      },
+    ]}
+    onBackToConfig={() => {}}
+  />,
+);
+check('QLTN DUY: đã bỏ hẳn banner khóa chỉnh sửa độc quyền 15 phút', !qgDuyetHtml.includes('quyền biên soạn độc quyền') && !qgDuyetHtml.includes('Gia hạn thêm 15 phút'));
+check('QLTN DUY: tra cứu đúng mã chuẩn đầu ra CLO2 từ outcomeId và hiện căn cứ gán chuẩn (DUY.23)', qgDuyetHtml.includes('Chuẩn: CLO2') && qgDuyetHtml.includes('AI suy luận'));
+check('QLTN DUY: hiện cảnh báo lệch chuẩn chương và lệch mức Bloom (DUY.24)', qgDuyetHtml.includes('Lệch chuẩn chương') && qgDuyetHtml.includes('Lệch mức Bloom với chuẩn'));
+check('QLTN DUY: dùng materialName cấp tác vụ và sourcePage', qgDuyetHtml.includes('Slide_Chuong4_AVL.pdf (Trang 18, Mục 4.3)'));
+
+check('QLTN LAM: adapter optionIdsToSelectedLabels chuyển đúng sang chuỗi nhãn "AC"', optionIdsToSelectedLabels(mauCauHoi, ['o-c', 'o-a']) === 'AC');
+
+const qgLamBaiHtml = renderToStaticMarkup(
+  <StudentQuizTaking
+    exam={{
+      id: 'exam-1',
+      title: 'Kiểm tra Chương 4',
+      questions: [mauCauHoi],
+    }}
+    initialAnswers={[{ examQuestionId: 'q-1', selectedLabels: 'A' }]}
+    onSubmit={() => {}}
+  />,
+);
+check('QLTN LAM: khôi phục đúng lựa chọn đã lưu từ selectedLabels ("1 / 1 câu")', qgLamBaiHtml.includes('1 / 1 câu') && qgLamBaiHtml.includes('Đã trả lời (1)'));
+
+const qgKetQuaLockedHtml = renderToStaticMarkup(
+  <StudentQuizResult
+    result={{
+      submitted: true,
+      locked: true,
+      score: null,
+    }}
+  />,
+);
+check('QLTN KQ: nhánh đề thi chính thức locked=true chỉ hiện thông báo đã nộp, ẩn điểm số', qgKetQuaLockedHtml.includes('Đã nộp bài thành công') && !qgKetQuaLockedHtml.includes('Điểm số tổng kết'));
+
+const qgKetQuaMoHtml = renderToStaticMarkup(
+  <StudentQuizResult
+    result={{
+      score: 10,
+      totalScore: 10,
+      correctCount: 1,
+      totalCount: 1,
+      bloomBreakdown: {
+        recognize: { correct: 0, total: 0 },
+        understand: { correct: 0, total: 0 },
+        apply: { correct: 1, total: 1 },
+      },
+      questions: [mauCauHoi],
+      answers: [{ examQuestionId: 'q-1', selectedLabels: 'A', isCorrect: true }],
+    }}
+  />,
+);
+check('QLTN KQ: nhánh mở kết quả hiển thị đúng điểm, phân bổ Bloom (recognize/understand/apply) và đáp án đã chọn', qgKetQuaMoHtml.includes('10.0') && qgKetQuaMoHtml.includes('✓ Bạn chọn đúng'));
+
+// 11. Danh sách đề đã xuất bản cho sinh viên trong lớp (StudentExamListPanel).
+const dsDeRongHtml = renderToStaticMarkup(
+  <StudentExamListPanel
+    exams={[]}
+    onStartOrContinueExam={() => {}}
+    onViewResult={() => {}}
+  />,
+);
+check('QLTN Danh sách đề SV: danh sách rỗng hiện trạng thái chưa có đề xuất bản (không dùng mock)', dsDeRongHtml.includes('Chưa có đề kiểm tra đã xuất bản'));
+
+const dsDe6TrangThaiHtml = renderToStaticMarkup(
+  <StudentExamListPanel
+    exams={[
+      {
+        id: 'ex-open-new',
+        title: 'Đề 1: Mở mới',
+        purpose: 'formative_weekly',
+        durationMinutes: 20,
+        dueAt: null,
+        closeAt: '2026-12-10T10:00:00Z',
+        publishedAt: '2026-11-29T08:00:00Z',
+        closedEarlyAt: null,
+        questionCount: 15,
+        attemptId: null,
+        attemptStatus: null,
+        availability: 'open',
+        resultAvailable: false,
+      },
+      {
+        id: 'ex-open-inprog',
+        title: 'Đề 2: Đang làm dở',
+        purpose: 'official_exam',
+        durationMinutes: 45,
+        dueAt: null,
+        closeAt: '2026-12-10T10:00:00Z',
+        publishedAt: '2026-11-29T08:00:00Z',
+        closedEarlyAt: null,
+        questionCount: 30,
+        attemptId: 'att-2',
+        attemptStatus: 'in_progress',
+        availability: 'open',
+        resultAvailable: false,
+      },
+      {
+        id: 'ex-result-ready',
+        title: 'Đề 3: Đã có kết quả',
+        purpose: 'formative_weekly',
+        durationMinutes: 20,
+        dueAt: null,
+        closeAt: '2026-12-10T10:00:00Z',
+        publishedAt: '2026-11-29T08:00:00Z',
+        closedEarlyAt: null,
+        questionCount: 10,
+        attemptId: 'att-3',
+        attemptStatus: 'graded',
+        availability: 'open',
+        resultAvailable: true,
+      },
+      {
+        id: 'ex-graded-locked',
+        title: 'Đề 4: Đã nộp chờ mở',
+        purpose: 'official_exam',
+        durationMinutes: 60,
+        dueAt: null,
+        closeAt: '2026-12-10T10:00:00Z',
+        publishedAt: '2026-11-29T08:00:00Z',
+        closedEarlyAt: null,
+        questionCount: 40,
+        attemptId: 'att-4',
+        attemptStatus: 'graded',
+        availability: 'open',
+        resultAvailable: false,
+      },
+      {
+        id: 'ex-closed-no-att',
+        title: 'Đề 5: Đã đóng chưa làm',
+        purpose: 'official_exam',
+        durationMinutes: 30,
+        dueAt: null,
+        closeAt: '2026-11-20T10:00:00Z',
+        publishedAt: '2026-11-15T08:00:00Z',
+        closedEarlyAt: null,
+        questionCount: 20,
+        attemptId: null,
+        attemptStatus: null,
+        availability: 'closed',
+        resultAvailable: false,
+      },
+      {
+        id: 'ex-upcoming',
+        title: 'Đề 6: Chưa tới giờ mở',
+        purpose: 'official_exam',
+        durationMinutes: 30,
+        dueAt: null,
+        closeAt: '2026-12-20T10:00:00Z',
+        publishedAt: '2026-12-15T08:00:00Z',
+        closedEarlyAt: null,
+        questionCount: 25,
+        attemptId: null,
+        attemptStatus: null,
+        availability: 'upcoming',
+        resultAvailable: false,
+      },
+    ]}
+    onStartOrContinueExam={() => {}}
+    onViewResult={() => {}}
+  />,
+);
+check('QLTN Danh sách đề SV: hiện đủ 6 hành động chuẩn (Bắt đầu làm bài, Tiếp tục làm bài, Xem kết quả, Đã nộp chờ mở kết quả, Đã đóng, Chưa mở)',
+  dsDe6TrangThaiHtml.includes('Bắt đầu làm bài') &&
+  dsDe6TrangThaiHtml.includes('Tiếp tục làm bài') &&
+  dsDe6TrangThaiHtml.includes('Xem kết quả') &&
+  dsDe6TrangThaiHtml.includes('Đã nộp, chờ mở kết quả') &&
+  dsDe6TrangThaiHtml.includes('Đã đóng') &&
+  dsDe6TrangThaiHtml.includes('Chưa mở'));
 
 const sai = RA.filter(([, d]) => !d);
 for (const [nhan, dat, chiTiet] of RA) {

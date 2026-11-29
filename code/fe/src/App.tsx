@@ -5,6 +5,7 @@ import AdminUsersRoute from '@/routes/AdminUsersRoute';
 import AdminCatalogRoute from '@/routes/AdminCatalogRoute';
 import DashboardRoute from '@/routes/DashboardRoute';
 import ClassWorkspaceRoute from '@/routes/ClassWorkspaceRoute';
+import { QuizConfigRoute, QuizEditorRoute, StudentQuizRoute } from '@/routes/QuizRoute';
 import AdminConfigRoute from '@/routes/AdminConfigRoute';
 
 import { activateFirstPassword, getCurrentUser, login, type UserRole } from '@/api/auth';
@@ -67,6 +68,9 @@ export default function App() {
         <Route path="/student/courses" element={<DashboardRoute />} />
         <Route path="/instructor/courses" element={<DashboardRoute />} />
         <Route path="/classes/:classId" element={<ClassWorkspaceRoute />} />
+        <Route path="/classes/:classId/quiz" element={<QuizConfigRoute />} />
+        <Route path="/classes/:classId/quiz/sets/:setId" element={<QuizEditorRoute />} />
+        <Route path="/classes/:classId/quiz/exams/:examId" element={<StudentQuizRoute />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

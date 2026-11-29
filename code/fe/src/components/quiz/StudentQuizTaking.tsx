@@ -1,40 +1,116 @@
-import React, { useState } from 'react';
-import type { QuizExamSnapshot } from '@/types/quiz';
+import React, { useEffect, useState } from 'react';
+import type { AttemptSavedAnswer, QuizExamSnapshot } from '@/types/quiz';
 import { TutorMarkdownContent } from '@/components/tutor/TutorMarkdownContent';
 
-interface StudentQuizTakingProps {
+export interface StudentQuizTakingProps {
   exam: QuizExamSnapshot;
-  onSubmit: (answers: Record<string, string[]>) => void;
+  /** Các lựa chọn đã lưu từ trước khi tiếp tục bài làm đang dở (`startOrResumeAttempt`). */
+  initialAnswers?: AttemptSavedAnswer[];
+  /** Gọi ngay mỗi lần sinh viên chọn/đổi đáp án (`PUT /quiz/attempts/:attemptId/answers/:questionId`). */
+  onSaveAnswer?: (questionId: string, selectedLabels: string) => void | Promise<void>;
+  /** Gọi khi sinh viên bấm xác nhận nộp bài (`POST /quiz/attempts/:attemptId/submit`). */
+  onSubmit: (answers: Record<string, string>) => void | Promise<void>;
   onBackToCourse?: () => void;
+  submitting?: boolean;
+  error?: string | null;
 }
 
 export const StudentQuizTaking: React.FC<StudentQuizTakingProps> = ({
   exam,
+  initialAnswers = [],
+  onSaveAnswer,
   onSubmit,
   onBackToCourse,
+  submitting = false,
+  error = null,
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string[]>>({});
+  // Bản đồ questionId -> chuỗi nhãn đã chọn (vd: "A" hoặc "AC")
+  const [answers, setAnswers] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    for (const a of initialAnswers) {
+      if (a.examQuestionId && a.selectedLabels) {
+        init[a.examQuestionId] = a.selectedLabels;
+      }
+    }
+    return init;
+  });
+  const [savingQuestionId, setSavingQuestionId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
+
+  useEffect(() => {
+    if (!initialAnswers.length) return;
+    const init: Record<string, string> = {};
+    for (const a of initialAnswers) {
+      if (a.examQuestionId && a.selectedLabels) {
+        init[a.examQuestionId] = a.selectedLabels;
+      }
+    }
+    setAnswers((prev) => ({ ...init, ...prev }));
+  }, [initialAnswers]);
 
   const currentQuestion = exam.questions[currentIndex] || exam.questions[0];
   const totalQuestions = exam.questions.length;
 
   const answeredCount = Object.keys(answers).filter(
-    (key) => answers[key] && answers[key].length > 0
+    (key) => Boolean(answers[key] && answers[key].length > 0),
   ).length;
 
-  const handleSelectOption = (questionId: string, optionId: string) => {
+  const handleSelectOption = async (
+    questionId: string,
+    optionLabel: string,
+    isMultiAnswer?: boolean,
+  ) => {
+    const currentLabels = answers[questionId] ?? '';
+    let nextLabels = optionLabel;
+
+    if (isMultiAnswer) {
+      const set = new Set(currentLabels.split('').filter(Boolean));
+      if (set.has(optionLabel)) {
+        set.delete(optionLabel);
+      } else {
+        set.add(optionLabel);
+      }
+      nextLabels = Array.from(set).sort().join('');
+    }
+
     setAnswers((prev) => ({
       ...prev,
-      [questionId]: [optionId], // Single choice
+      [questionId]: nextLabels,
     }));
+
+    if (onSaveAnswer) {
+      setSavingQuestionId(questionId);
+      setSaveError(null);
+      try {
+        await onSaveAnswer(questionId, nextLabels);
+      } catch (err) {
+        setSaveError(
+          err instanceof Error
+            ? err.message
+            : 'Không thể lưu lựa chọn lên máy chủ. Vui lòng kiểm tra kết nối.',
+        );
+      } finally {
+        setSavingQuestionId(null);
+      }
+    }
   };
 
-  const handleConfirmSubmit = () => {
+  const handleConfirmSubmit = async () => {
     setShowSubmitModal(false);
-    onSubmit(answers);
+    await onSubmit(answers);
   };
+
+  if (!currentQuestion) {
+    return (
+      <div className="min-h-screen bg-[#fafaf9] p-8 text-center text-sm text-stone-600">
+        Đề kiểm tra hiện chưa có câu hỏi nào.
+      </div>
+    );
+  }
+
+  const currentSelectedLabels = answers[currentQuestion.id] ?? '';
 
   return (
     <div className="min-h-screen bg-[#fafaf9] text-stone-900 pb-16">
@@ -53,28 +129,37 @@ export const StudentQuizTaking: React.FC<StudentQuizTakingProps> = ({
             )}
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded bg-stone-100 px-2 py-0.5 text-[11px] font-semibold text-stone-600">
-                  {exam.courseCode}
-                </span>
-                <h1 className="text-base font-bold text-stone-900 line-clamp-1">{exam.title}</h1>
+                {exam.courseCode && (
+                  <span className="rounded bg-stone-100 px-2 py-0.5 text-[11px] font-semibold text-stone-600">
+                    {exam.courseCode}
+                  </span>
+                )}
+                <h1 className="text-base font-bold text-stone-900 line-clamp-1">
+                  {exam.title}
+                </h1>
               </div>
-              <p className="text-xs text-stone-500">{exam.courseName}</p>
+              {exam.courseName && (
+                <p className="text-xs text-stone-500">{exam.courseName}</p>
+              )}
             </div>
           </div>
 
           <div className="flex items-center gap-4">
             <div className="hidden sm:block text-right">
-              <span className="text-xs text-stone-500">Tiến độ làm bài</span>
+              <span className="text-xs text-stone-500">
+                {savingQuestionId ? 'Đang lưu đáp án…' : 'Tiến độ làm bài'}
+              </span>
               <p className="text-sm font-semibold text-stone-800">
                 {answeredCount} / {totalQuestions} câu
               </p>
             </div>
             <button
               type="button"
+              disabled={submitting}
               onClick={() => setShowSubmitModal(true)}
-              className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 shadow-sm transition-colors"
+              className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 shadow-sm transition-colors disabled:opacity-40"
             >
-              Nộp bài
+              {submitting ? 'Đang nộp…' : 'Nộp bài'}
             </button>
           </div>
         </div>
@@ -84,6 +169,15 @@ export const StudentQuizTaking: React.FC<StudentQuizTakingProps> = ({
       <main className="max-w-6xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Left / Center: Question Card */}
         <div className="lg:col-span-3 space-y-4">
+          {(error || saveError) && (
+            <div
+              role="alert"
+              className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800"
+            >
+              {error || saveError}
+            </div>
+          )}
+
           <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between border-b border-stone-100 pb-4 mb-4">
               <div className="flex items-center gap-2">
@@ -93,9 +187,16 @@ export const StudentQuizTaking: React.FC<StudentQuizTakingProps> = ({
                 <span className="text-xs text-stone-500">
                   trong tổng số {totalQuestions} câu
                 </span>
+                {currentQuestion.outcomeCode && (
+                  <span className="rounded border border-stone-200 bg-stone-50 px-2 py-0.5 text-[11px] font-semibold text-stone-600">
+                    {currentQuestion.outcomeCode}
+                  </span>
+                )}
               </div>
               <span className="text-xs text-stone-500 font-medium">
-                Mục đích: Đánh giá hiểu biết lý thuyết & vận dụng
+                {currentQuestion.isMultiAnswer
+                  ? 'Chọn nhiều đáp án đúng'
+                  : 'Chọn 1 đáp án đúng nhất'}
               </span>
             </div>
 
@@ -107,12 +208,18 @@ export const StudentQuizTaking: React.FC<StudentQuizTakingProps> = ({
             {/* Options */}
             <div className="space-y-3">
               {currentQuestion.options.map((opt) => {
-                const isSelected = answers[currentQuestion.id]?.includes(opt.id);
+                const isSelected = currentSelectedLabels.includes(opt.label);
                 return (
                   <button
-                    key={opt.id}
+                    key={opt.id ?? opt.label}
                     type="button"
-                    onClick={() => handleSelectOption(currentQuestion.id, opt.id)}
+                    onClick={() =>
+                      void handleSelectOption(
+                        currentQuestion.id,
+                        opt.label,
+                        currentQuestion.isMultiAnswer,
+                      )
+                    }
                     className={`w-full text-left rounded-lg border p-4 transition-all flex items-start gap-3.5 ${
                       isSelected
                         ? 'border-emerald-700 bg-emerald-50/50 ring-1 ring-emerald-700'
@@ -120,7 +227,9 @@ export const StudentQuizTaking: React.FC<StudentQuizTakingProps> = ({
                     }`}
                   >
                     <div
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center ${
+                        currentQuestion.isMultiAnswer ? 'rounded-md' : 'rounded-full'
+                      } border text-xs font-semibold ${
                         isSelected
                           ? 'border-emerald-700 bg-emerald-700 text-white'
                           : 'border-stone-300 bg-stone-50 text-stone-700'
@@ -150,7 +259,9 @@ export const StudentQuizTaking: React.FC<StudentQuizTakingProps> = ({
               <button
                 type="button"
                 disabled={currentIndex === totalQuestions - 1}
-                onClick={() => setCurrentIndex((idx) => Math.min(totalQuestions - 1, idx + 1))}
+                onClick={() =>
+                  setCurrentIndex((idx) => Math.min(totalQuestions - 1, idx + 1))
+                }
                 className="rounded-lg bg-stone-900 px-4 py-2 text-xs font-medium text-white hover:bg-stone-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 Câu tiếp theo →
@@ -169,7 +280,7 @@ export const StudentQuizTaking: React.FC<StudentQuizTakingProps> = ({
             <div className="grid grid-cols-5 gap-2 mb-4">
               {exam.questions.map((q, idx) => {
                 const isCurrent = idx === currentIndex;
-                const isAnswered = answers[q.id] && answers[q.id].length > 0;
+                const isAnswered = Boolean(answers[q.id] && answers[q.id].length > 0);
 
                 return (
                   <button
@@ -205,10 +316,11 @@ export const StudentQuizTaking: React.FC<StudentQuizTakingProps> = ({
 
             <button
               type="button"
+              disabled={submitting}
               onClick={() => setShowSubmitModal(true)}
-              className="w-full mt-5 rounded-lg bg-emerald-700 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800 shadow-sm transition-colors"
+              className="w-full mt-5 rounded-lg bg-emerald-700 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800 shadow-sm transition-colors disabled:opacity-40"
             >
-              Nộp bài thi
+              {submitting ? 'Đang nộp bài…' : 'Nộp bài thi'}
             </button>
           </div>
         </aside>
@@ -220,7 +332,8 @@ export const StudentQuizTaking: React.FC<StudentQuizTakingProps> = ({
           <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-xl">
             <h3 className="text-base font-bold text-stone-900">Xác nhận nộp bài thi</h3>
             <p className="mt-2 text-xs text-stone-600 leading-relaxed">
-              Bạn đã trả lời <strong className="text-stone-900 font-semibold">{answeredCount}</strong> /{' '}
+              Bạn đã trả lời{' '}
+              <strong className="text-stone-900 font-semibold">{answeredCount}</strong> /{' '}
               <strong className="text-stone-900 font-semibold">{totalQuestions}</strong> câu hỏi.
               {totalQuestions - answeredCount > 0 && (
                 <span className="block mt-1 text-amber-700 font-medium">
@@ -239,8 +352,9 @@ export const StudentQuizTaking: React.FC<StudentQuizTakingProps> = ({
               </button>
               <button
                 type="button"
-                onClick={handleConfirmSubmit}
-                className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+                disabled={submitting}
+                onClick={() => void handleConfirmSubmit()}
+                className="rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-40"
               >
                 Xác nhận nộp
               </button>
@@ -251,3 +365,4 @@ export const StudentQuizTaking: React.FC<StudentQuizTakingProps> = ({
     </div>
   );
 };
+export default StudentQuizTaking;

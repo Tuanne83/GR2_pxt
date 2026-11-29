@@ -218,6 +218,21 @@ export const APP_ERRORS = {
     message: 'Câu hỏi số {so_thu_tu} chưa gắn chuẩn đầu ra',
     source: 'docs/ai-quiz-generation/srs/fc/FC.QLTN.LNH.md',
   },
+  'E-QG-09': {
+    module: 'QLTN',
+    message: 'Bộ câu hỏi không còn câu hợp lệ để xuất bản. Vui lòng thêm ít nhất một câu hỏi.',
+    source: 'docs/ai-quiz-generation/srs/MD.QLTN.md',
+  },
+  'E-QG-10': {
+    module: 'QLTN',
+    message: 'Tài liệu đã đạt giới hạn 20 lần sinh đề. Vui lòng sử dụng tài liệu khác.',
+    source: 'docs/ai-quiz-generation/srs/MD.QLTN.md',
+  },
+  'E-QG-11': {
+    module: 'QLTN',
+    message: 'Dịch vụ sinh đề hiện không khả dụng. Vui lòng thử lại sau.',
+    source: 'docs/ai-quiz-generation/srs/MD.QLTN.md',
+  },
   'E-TR-01': {
     module: 'TGAR',
     message: 'Câu hỏi của bạn quá dài (tối đa 1.000 ký tự). Vui lòng rút gọn ý chính để trợ giảng hỗ trợ tốt nhất.',
@@ -242,6 +257,11 @@ export const APP_ERRORS = {
     module: 'TGAR',
     message: 'Hệ thống phản hồi chậm do quá tải mạng. Vui lòng bấm \'Thử lại\' hoặc đổi câu hỏi khác.',
     source: 'docs/ai-learning-path/srs/fc/FC.LTHT.HTG.md',
+  },
+  'E-TR-06': {
+    module: 'TGAR',
+    message: 'Tài liệu bài giảng này đã được Giảng viên cập nhật hoặc gỡ bỏ sau thời điểm câu trả lời được tạo. Dưới đây là nguyên văn đoạn trích dẫn tại Trang {X} đã được hệ thống lưu lại:',
+    source: 'docs/ai-tutor-rag/srs/fc/FC.TGAR.TDP.md',
   },
 } as const satisfies Record<string, AppErrorEntry>;
 

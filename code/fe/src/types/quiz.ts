@@ -1,103 +1,184 @@
 /**
  * Các kiểu dữ liệu cốt lõi cho phân hệ Quản lý & Sinh đề trắc nghiệm AI (QLTN - Sprint 5).
- * Tuân thủ SRS: FC.QLTN.{TBG, TTD, DUY, XBN, LAM, KQ} và Figma 42:328 (43:416, 43:328).
+ * Đã đồng bộ 100% với hợp đồng API thật tại Core (`src/quiz/`) và `ai-quiz-service`.
  */
 
-export type BloomLevel = 'nhan_biet' | 'thong_hieu' | 'van_dung';
+export type BloomLevel = 'recognize' | 'understand' | 'apply';
+
+export type OutcomeSource = 'topic_map' | 'ai_inferred' | 'manual';
+
+export type ExamPurpose = 'formative_weekly' | 'official_exam';
+
+export type ExamAvailability = 'upcoming' | 'open' | 'closed';
+
+export type AttemptStatus = 'in_progress' | 'submitted' | 'graded';
+
+export interface PublishedQuizExamItem {
+  id: string;
+  title: string;
+  purpose: ExamPurpose;
+  durationMinutes: number;
+  dueAt: string | null;
+  closeAt: string;
+  publishedAt: string;
+  closedEarlyAt: string | null;
+  questionCount: number;
+  attemptId: string | null;
+  attemptStatus: AttemptStatus | null;
+  availability: ExamAvailability;
+  resultAvailable: boolean;
+}
 
 export interface BloomDistribution {
-  nhanBietPercent: number;
-  thongHieuPercent: number;
-  vanDungPercent: number;
-  nhanBietCount: number;
-  thongHieuCount: number;
-  vanDungCount: number;
+  recognizePercent: number;
+  understandPercent: number;
+  applyPercent: number;
+  recognizeCount: number;
+  understandCount: number;
+  applyCount: number;
 }
 
 export interface QuizOption {
-  id: string;
+  id?: string;
   label: 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
   content: string;
-  isCorrect: boolean;
+  /** Trong lúc sinh viên đang làm bài (reveal=false), backend ẩn trường này. */
+  isCorrect?: boolean;
 }
 
 export interface QuizQuestion {
   id: string;
-  number: number;
+  questionSetId?: string;
+  examId?: string;
+  orderNo?: number;
+  number?: number;
   bloomLevel: BloomLevel;
-  sourceDocName: string;
-  sourcePageNumber: number;
-  sourceSection?: string;
   stem: string;
   options: QuizOption[];
-  explanation: string;
-  isDuplicateWarning?: boolean;
-  duplicateSimilarity?: number;
-  learningOutcomeCode?: string;
+  /** Trong lúc sinh viên đang làm bài (reveal=false), backend ẩn trường này. */
+  explanation?: string;
+  sourceMaterialId?: string | null;
+  sourcePage?: number | null;
+  sourceSection?: string | null;
+  outcomeId?: string | null;
+  outcomeCode?: string | null;
+  outcomeSource?: OutcomeSource | null;
+  warnTopicMismatch?: boolean;
+  warnFormMismatch?: boolean;
+  warnBloomMismatch?: boolean;
+  isMultiAnswer?: boolean;
+  isManual?: boolean;
+  status?: string;
+}
+
+export interface OutcomeQuotaInput {
+  outcomeId: string;
+  requestedCount: number;
 }
 
 export interface QuizGenerationConfigState {
   sourceDocId: string;
   sourceDocName: string;
-  totalDocPages: number;
+  totalDocPages: number | null;
+  hasTextLayer?: boolean;
   fromPage: number;
   toPage: number;
-  scopeSummary: string;
+  scopeSummary?: string;
   totalQuestions: number;
   bloomDistribution: BloomDistribution;
+  language?: 'vi' | 'en';
   autoDetailedExplanation: boolean;
-  semanticDeduplicationCheck: boolean;
   aiFocusNote: string;
+  outcomeQuotas?: OutcomeQuotaInput[];
 }
 
-export type GenerationTaskStatus = 'queue' | 'processing' | 'completed' | 'error';
+export type GenerationTaskStatus =
+  | 'queued'
+  | 'processing'
+  | 'pending_review'
+  | 'approved'
+  | 'failed'
+  | 'cancelled';
 
 export interface GenerationTask {
-  taskId: string;
-  classId: string;
-  courseCode: string;
-  courseName: string;
-  sourceDocName: string;
+  id: string;
+  materialId: string;
+  materialName?: string;
+  classId?: string;
+  courseCode?: string;
+  courseName?: string;
+  createdBy?: string;
+  pageFrom: number;
+  pageTo: number;
+  requestedCount: number;
+  generatedCount: number;
+  ratioRecognize: number;
+  ratioUnderstand: number;
+  ratioApply: number;
+  language?: 'vi' | 'en';
+  aiFocusNote?: string | null;
   status: GenerationTaskStatus;
-  progressPercent: number;
-  currentStep: string;
-  questionCount: number;
-  createdAt: string;
-  errorMessage?: string;
+  failureReason?: string | null;
+  retryCount?: number;
+  createdAt?: string;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  questions?: QuizQuestion[];
 }
 
-export interface ExclusiveLockState {
-  isLocked: boolean;
-  lockedBy: string;
-  expiresInSeconds: number;
-  extensionCount: number;
-  maxExtensions: number;
+export interface AttemptSavedAnswer {
+  id?: string;
+  attemptId?: string;
+  examQuestionId: string;
+  selectedLabels: string | null;
+  isCorrect?: boolean | null;
+  savedAt?: string;
 }
 
 export interface StudentAnswerSubmission {
   questionId: string;
-  selectedOptionIds: string[];
+  selectedLabels: string;
 }
 
 export interface QuizExamSnapshot {
   id: string;
+  classId?: string;
   title: string;
-  courseCode: string;
-  courseName: string;
-  totalQuestions: number;
+  courseCode?: string;
+  courseName?: string;
+  purpose?: ExamPurpose;
+  durationMinutes?: number;
+  dueAt?: string | null;
+  closeAt?: string;
+  closedEarlyAt?: string | null;
+  status?: string;
+  publishedAt?: string;
+  totalQuestions?: number;
   questions: QuizQuestion[];
 }
 
+export interface BloomBreakdown {
+  recognize: { correct: number; total: number };
+  understand: { correct: number; total: number };
+  apply: { correct: number; total: number };
+}
+
 export interface QuizExamResult {
-  examId: string;
-  score: number;
-  totalScore: number;
-  correctCount: number;
-  totalCount: number;
-  bloomBreakdown: {
-    nhanBiet: { correct: number; total: number };
-    thongHieu: { correct: number; total: number };
-    vanDung: { correct: number; total: number };
-  };
-  studentAnswers: Record<string, string[]>;
+  id?: string;
+  examId?: string;
+  studentId?: string;
+  status?: string;
+  submitted?: boolean;
+  /** true khi đề thi chính thức chưa tới hạn đóng — chỉ hiện banner đã nộp, ẩn điểm/đáp án. */
+  locked?: boolean;
+  score: number | null;
+  previousScore?: number | null;
+  totalScore?: number;
+  correctCount?: number;
+  totalCount?: number;
+  submittedAt?: string;
+  regradedAt?: string | null;
+  bloomBreakdown?: BloomBreakdown;
+  questions?: QuizQuestion[];
+  answers?: AttemptSavedAnswer[];
 }
