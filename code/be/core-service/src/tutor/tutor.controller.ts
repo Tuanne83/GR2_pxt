@@ -1,6 +1,16 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Res,
+  StreamableFile,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
+import { MIME_OF } from '../academic/materials.controller';
 import { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AskQuestionDto, QuotaDto } from './dto/tutor.dto';
@@ -80,5 +90,51 @@ export class TutorController {
     } finally {
       res.end();
     }
+  }
+
+  @Get('sessions/:sessionId/messages')
+  @ApiOperation({
+    summary: 'Khôi phục hội thoại của một phiên sau khi tải lại trang',
+    description:
+      'KHÔNG phải quản lý nhiều phiên (`FC.TGAR.QLP`, đã cắt khỏi phạm vi) — chỉ khôi phục ĐÚNG ' +
+      'một phiên sinh viên đang hỏi dở sau khi F5. Phiên không tồn tại hoặc không thuộc sinh viên ' +
+      'gọi thì trả mảng rỗng, không báo lỗi riêng.',
+  })
+  @ApiResponse({ status: 200, description: 'Danh sách lượt hỏi-đáp đã hoàn thành của phiên' })
+  async sessionMessages(
+    @Param('classId', ParseUUIDPipe) classId: string,
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<{ messages: unknown[] }> {
+    return this.tutor.sessionMessages(classId, sessionId, user);
+  }
+
+  @Get('materials/:materialId/view')
+  @ApiOperation({
+    summary: 'Mở tệp PDF gốc từ một thẻ trích dẫn (FC.TGAR.TDP)',
+    description:
+      'Phục vụ trình xem PDF đối chiếu 2 cột `SCR-TR-02`. Trả `410 E-TR-06` khi tài liệu gốc đã bị ' +
+      'giảng viên gỡ hoặc thay bằng phiên bản mới sau thời điểm câu trả lời được tạo — giao diện tự ' +
+      'chuyển sang khung dự phòng bằng đoạn trích dẫn đã lưu từ sự kiện `citations`, không cần gọi lại.',
+  })
+  @ApiResponse({ status: 200, description: 'Nội dung tệp PDF gốc' })
+  @ApiResponse({ status: 410, description: 'E-TR-06 — tài liệu gốc đã thay đổi' })
+  async viewCitationDocument(
+    @Param('classId', ParseUUIDPipe) classId: string,
+    @Param('materialId', ParseUUIDPipe) materialId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<StreamableFile> {
+    const { stream, fileName, fileType } = await this.tutor.openCitationDocument(
+      classId,
+      materialId,
+      user,
+    );
+
+    return new StreamableFile(stream, {
+      type: MIME_OF[fileType],
+      // `inline`, KHÔNG `attachment`: trình xem `SCR-TR-02` hiển thị PDF ngay
+      // trong khung đối chiếu, không phải tải tệp xuống máy sinh viên.
+      disposition: `inline; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+    });
   }
 }

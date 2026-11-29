@@ -11,6 +11,8 @@ import { MaterialsController } from './materials.controller';
 import { MaterialsService } from './materials.service';
 import { OutcomesController } from './outcomes.controller';
 import { OutcomesService } from './outcomes.service';
+import { SyllabusExtractionController } from './syllabus-extraction.controller';
+import { SyllabusExtractionService } from './syllabus-extraction.service';
 import { TopicsController } from './topics.controller';
 import { WorkspaceController } from './workspace.controller';
 import { WorkspaceService } from './workspace.service';
@@ -26,10 +28,9 @@ import { TopicsService } from './topics.service';
  * - `FC.LMSC.DMC` — danh mục chương môn học
  * - `FC.LMSC.TLH` — kho tài liệu học phần
  * - `FC.LMSC.KGL` — Dashboard `SCR-02` và Không gian lớp học `SCR-03`
- * - `FC.LMSC.CDR` — chuẩn đầu ra môn học, **phần nhập tay**
- *
- * Còn thiếu, theo `docs/_shared/sprint-roadmap2.md` Mục 5: phần tải đề cương lên
- * và bóc tách chuẩn đầu ra bằng AI của `CDR` (cần `ai-core`, chạy ở nhịp sau).
+ * - `FC.LMSC.CDR` — chuẩn đầu ra môn học, cả phần nhập tay LẪN phần AI bóc
+ *   tách đề cương (`SyllabusExtractionController` — điểm cuối nội bộ nhận
+ *   kết quả từ `ai-quiz-service`, hàng đợi `lmsc.syllabus.extract`)
  */
 @Module({
   imports: [AuthModule, NotificationsModule],
@@ -40,6 +41,7 @@ import { TopicsService } from './topics.service';
     MaterialsController,
     WorkspaceController,
     OutcomesController,
+    SyllabusExtractionController,
   ],
   providers: [
     CatalogService,
@@ -48,12 +50,17 @@ import { TopicsService } from './topics.service';
     MaterialsService,
     WorkspaceService,
     OutcomesService,
+    SyllabusExtractionService,
     ClassAccessService,
     CourseAccessService,
   ],
   // `TutorModule` cần `ClassAccessService` để kiểm "người này là gì của lớp
   // này" (`BR-01` của `MD.TGAR`). Để nó tự viết lại phép kiểm là cách chắc
   // chắn nhất để có chỗ quên kiểm — xem chú thích của chính service đó.
-  exports: [ClassAccessService],
+  //
+  // `TutorModule` cũng cần `MaterialsService.openForCitation()` để mở PDF cho
+  // `FC.TGAR.TDP` — xem chú thích của chính phương thức đó về việc vì sao mã
+  // lỗi `E-TR-06` không đặt ở đây.
+  exports: [ClassAccessService, MaterialsService],
 })
 export class AcademicModule {}

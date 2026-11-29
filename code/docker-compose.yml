@@ -40,6 +40,11 @@ x-ai-env: &ai-env
   # Mức suy luận nội bộ thấp nhất mà API nhận. Xem chú thích trong
   # `ai-core/ai_core/llm.py` về mốc 2 giây của BR-08.
   LLM_THINKING_LEVEL: ${LLM_THINKING_LEVEL:-minimal}
+  # Gọi ngược vào Core cho các điểm cuối nội bộ (vd nhận kết quả bóc tách đề
+  # cương, lấy danh sách chuẩn đầu ra đã duyệt) — xem
+  # `core-service/src/common/guards/internal-service.guard.ts`.
+  CORE_URL: http://core-service:3000
+  INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
 
 services:
   postgres:
@@ -164,6 +169,7 @@ services:
       AI_PATH_URL: http://ai-path-service:8000
       QDRANT_URL: http://qdrant:6333
       RABBITMQ_MGMT_URL: http://rabbitmq:15672
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy

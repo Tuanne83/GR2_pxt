@@ -152,7 +152,10 @@ export default function ClassWorkspacePage({
         id={`course-panel-${tab?.key}`}
         role="tabpanel"
         aria-labelledby={`course-tab-${tab?.key}`}
-        className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-4 px-10 py-6"
+        className={cn(
+          'mx-auto flex w-full flex-1 flex-col gap-4 px-10 py-6',
+          tab?.key === 'tro-giang' ? 'max-w-[1440px]' : 'max-w-[1240px]',
+        )}
       >
         {readOnlyNote && <Notice tone="info">{readOnlyNote}</Notice>}
         {renderBody()}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ClassWorkspacePage from '@/pages/course/ClassWorkspacePage';
+import { DualPaneCitationWorkspace } from '@/pages/course/DualPaneCitationWorkspace';
 import { MaterialsPanel } from '@/components/course/MaterialsPanel';
 import { OutcomesPanel } from '@/components/course/OutcomesPanel';
 import { CourseTopicsPanel } from '@/components/course/CourseTopicsPanel';
@@ -38,8 +39,9 @@ import {
   updateTopic,
   type TopicList,
 } from '@/api/topics';
-import { TutorChatPanel } from '@/components/tutor/TutorChatPanel';
-import { useTutorChat } from '@/lib/useTutorChat';
+import { TutorChatPanel, type ChatCitation, type ChatMessage } from '@/components/tutor/TutorChatPanel';
+import { LessonMaterialsCard, type LessonDoc } from '@/components/tutor/LessonMaterialsCard';
+import { useTutorChat, type TutorChat } from '@/lib/useTutorChat';
 import { apiErrorMessage } from '@/lib/errors';
 import { useNotificationBox } from '@/lib/useNotificationBox';
 
@@ -137,28 +139,101 @@ function MaterialsTab({ classId }: { classId: string }) {
 }
 
 /**
- * FC.TGAR.HDS — tab *Trợ giảng AI* của `SCR-03`.
+ * FC.TGAR.HDS & FC.TGAR.TDP — tab *Trợ giảng AI* của `SCR-03` (`SCR-TR-01` & `SCR-TR-02`).
  *
- * Toàn bộ phần luồng SSE, hạn mức và phiên nằm ở `useTutorChat`; ở đây chỉ nối
- * dây. KHÔNG bọc `TabState`: tab này không "nạp dữ liệu rồi hiện" — nó mở sẵn
- * khung hội thoại rỗng, lỗi (nếu có) hiện ngay trong bong bóng trả lời kèm mã
- * nghiệp vụ, đúng như `NL.02`–`NL.04` mô tả.
- *
- * Nút *Mở rộng 2 cột trích dẫn PDF* cố ý KHÔNG truyền: `FC.TGAR.TDP` (mở đúng
- * trang tài liệu) chưa có backend, nên nút đó sẽ ẩn thay vì bấm vào không có
- * gì xảy ra.
+ * Toàn bộ phần luồng SSE, hạn mức và phiên nằm ở `useTutorChat`; ở đây nối
+ * khung hội thoại với khung Trình xem PDF đối chiếu 2 cột (`PdfCitationViewer`).
+ * Khi sinh viên bấm vào thẻ trích dẫn `[Tên tài liệu.pdf, trang X]`, khung
+ * đối chiếu PDF mở ra ở bên phải (`45%` trên desktop, ngăn kéo toàn màn hình
+ * trên mobile/tablet), tự động gọi `GET /tutor/classes/:classId/materials/:materialId/view`,
+ * nhảy tới trang `X` và tô sáng đoạn văn bản nguồn (`quotedText`).
  */
-function TutorTab({ classId, tenLop }: { classId: string; tenLop: string }) {
-  const chat = useTutorChat(classId);
+function TutorTab({
+  classId,
+  ws,
+  chat,
+  onOpenDualPane,
+}: {
+  classId: string;
+  ws: ClassWorkspace;
+  chat: TutorChat;
+  onOpenDualPane: (citation?: ChatCitation | null) => void;
+}) {
+  const materialsLoad = useCallback(() => listMaterials(classId), [classId]);
+  const { data: materialsData } = useRemote<MaterialList>(materialsLoad);
+
+  const allMaterials = materialsData?.groups?.flatMap((g) => g.materials) ?? [];
+  const docs: LessonDoc[] = allMaterials.map((m) => ({
+    id: m.id,
+    name: m.fileName || m.title,
+    pages: m.pageCount ? `Trang 1–${m.pageCount}` : undefined,
+    kind: m.fileType === 'pdf' ? 'pdf' : 'code',
+  }));
+
+  const [selectedDocId, setSelectedDocId] = useState<string>('');
+  useEffect(() => {
+    if (docs.length > 0 && !selectedDocId) {
+      setSelectedDocId(docs[0].id);
+    }
+  }, [docs, selectedDocId]);
+
+  const indexedCount = allMaterials.filter((m) => m.indexingStatus === 'cho_lap_chi_muc').length;
+
+  const firstTopic = materialsData?.groups?.find((g) => g.topicName);
+  const chapterTitle = firstTopic
+    ? `${firstTopic.topicCode ? firstTopic.topicCode + ': ' : ''}${firstTopic.topicName}`
+    : `${ws.courseCode} · ${ws.courseName}`;
+
+  // Tìm thẻ trích dẫn gần nhất trong lịch sử phiên hoặc tài liệu đang chọn ở cột trái.
+  const latestCitation = (() => {
+    for (let i = chat.messages.length - 1; i >= 0; i--) {
+      const cs = chat.messages[i].citations;
+      if (cs && cs.length > 0) return cs[0];
+    }
+    return null;
+  })();
+
+  const defaultCitation: ChatCitation | null = (() => {
+    if (latestCitation) return latestCitation;
+    const currentDoc = docs.find((d) => d.id === selectedDocId) ?? docs[0];
+    if (currentDoc) {
+      return {
+        materialId: currentDoc.id,
+        fileName: currentDoc.name,
+        pageNumber: 1,
+        label: `${currentDoc.name}, trang 1`,
+      };
+    }
+    return null;
+  })();
+
+  const handleCitationClick = (_msg: ChatMessage, citation?: ChatCitation) => {
+    const target = citation ?? _msg.citations?.[0] ?? latestCitation ?? defaultCitation;
+    onOpenDualPane(target);
+  };
+
+  const handleTogglePdfSplit = () => {
+    onOpenDualPane(latestCitation ?? defaultCitation);
+  };
+
   return (
-    <div className="flex min-h-[560px] flex-1 flex-col">
+    <div className="flex h-[728px] w-full items-start gap-6">
+      <LessonMaterialsCard
+        chapterTitle={chapterTitle}
+        docs={docs}
+        selectedId={selectedDocId}
+        onSelect={setSelectedDocId}
+        indexedCount={indexedCount}
+      />
       <TutorChatPanel
-        sessionTitle={`Trợ giảng ảo — ${tenLop}`}
+        sessionTitle={`Phiên hỏi đáp: ${ws.courseName} (${ws.classCode})`}
         messages={chat.messages}
         quota={chat.quota}
         streaming={chat.streaming}
         onSend={chat.send}
         onStop={chat.stop}
+        onTogglePdfSplit={handleTogglePdfSplit}
+        onCitationClick={handleCitationClick}
       />
     </div>
   );
@@ -256,6 +331,12 @@ export default function ClassWorkspaceRoute() {
   const [error, setError] = useState<string | null>(null);
   const bell = useNotificationBox(0);
 
+  const chat = useTutorChat(classId);
+  const [dualPaneCitation, setDualPaneCitation] = useState<ChatCitation | null>(null);
+  const [prefill, setPrefill] = useState<{ text: string; nonce: number } | null>(null);
+
+  const isDualPane = Boolean(params.get('view') === 'dual-pane');
+
   useEffect(() => {
     let cancelled = false;
     setWs(null);
@@ -298,6 +379,27 @@ export default function ClassWorkspaceRoute() {
 
   if (!ws) return <p className="p-8 text-sm text-hust-secondary">Đang tải không gian lớp học…</p>;
 
+  if (isDualPane && ws && user) {
+    return (
+      <DualPaneCitationWorkspace
+        classId={ws.id}
+        courseCode={ws.courseCode}
+        courseName={ws.courseName}
+        sessionTitle={`Phiên hỏi đáp: ${ws.courseName} (${ws.classCode})`}
+        userName={user.fullName}
+        chat={chat}
+        activeCitation={dualPaneCitation}
+        onSelectCitation={(c) => setDualPaneCitation(c)}
+        onBackToCourse={() => {
+          setDualPaneCitation(null);
+          setParams({ tab: 'tro-giang' }, { replace: true });
+        }}
+        prefillQuestion={prefill}
+        onAskAboutPage={(text) => setPrefill({ text, nonce: Date.now() })}
+      />
+    );
+  }
+
   const activeTab = params.get('tab') ?? ws.tabs[0]?.key ?? 'tong-quan';
 
   return (
@@ -312,7 +414,17 @@ export default function ClassWorkspaceRoute() {
         'tai-lieu': <MaterialsTab classId={ws.id} />,
         'danh-muc-chuong': <TopicsTab courseId={ws.courseId} courseName={ws.courseName} />,
         'chuan-dau-ra': <OutcomesTab courseId={ws.courseId} />,
-        'tro-giang': <TutorTab classId={ws.id} tenLop={`${ws.classCode} · ${ws.name}`} />,
+        'tro-giang': (
+          <TutorTab
+            classId={ws.id}
+            ws={ws}
+            chat={chat}
+            onOpenDualPane={(c) => {
+              setDualPaneCitation(c ?? null);
+              setParams({ tab: 'tro-giang', view: 'dual-pane' }, { replace: true });
+            }}
+          />
+        ),
       }}
     />
   );

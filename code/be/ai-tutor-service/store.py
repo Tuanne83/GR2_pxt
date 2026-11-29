@@ -302,6 +302,81 @@ async def recent_turns(pool: Any, *, session_id: str, limit: int = 5) -> list[tu
     return [(row["question_text"], row["answer_text"]) for row in reversed(rows)]
 
 
+async def session_messages(
+    pool: Any, *, session_id: str, student_id: str
+) -> list[dict[str, Any]] | None:
+    """
+    Toàn bộ lượt hỏi-đáp đã hoàn thành của một phiên — khôi phục hội thoại sau
+    khi sinh viên tải lại trang (`F5`).
+
+    KHÔNG phải `FC.TGAR.QLP` (quản lý nhiều phiên, đổi tên, ẩn danh hóa — đã
+    cắt khỏi phạm vi 14 tuần theo `sprint-roadmap2.md` Mục 4.3). Đây chỉ khôi
+    phục ĐÚNG MỘT phiên sinh viên đang hỏi dở, phát hiện thật 2026-11-28: F5 lại
+    trang làm mất sạch hội thoại trên giao diện dù dữ liệu vẫn còn nguyên.
+
+    Trả `None` khi phiên không tồn tại HOẶC không thuộc `student_id` này — gộp
+    chung hai trường hợp (giống tinh thần `E-TR-06` ở `FC.TGAR.TDP`): không cần
+    phân biệt "phiên không có" với "phiên của người khác" ở tầng API công khai.
+
+    `materialId` của mỗi thẻ trích dẫn luôn là `None` — bảng `message_citations`
+    cố ý không lưu khóa trỏ sang `course_materials` (`BR-06`: trích dẫn phải
+    đọc được kể cả khi tài liệu gốc đã đổi), nên khi khôi phục lại không biết
+    tài liệu hiện có còn là bản đã trích hay không. Giao diện coi mọi thẻ trích
+    dẫn phục hồi như đã ở trạng thái "tài liệu gốc có thể đã thay đổi" — chấp
+    nhận được vì đây chỉ là xem lại, không phải nhánh nghiệp vụ chính.
+    """
+    async with pool.acquire() as conn:
+        owner = await conn.fetchval(
+            "SELECT student_id FROM chat_sessions WHERE id = $1", UUID(session_id)
+        )
+        if owner is None or str(owner) != student_id:
+            return None
+
+        rows = await conn.fetch(
+            """
+            SELECT id, question_text, answer_text, asked_at
+              FROM chat_messages
+             WHERE session_id = $1
+               AND status = 'completed'
+               AND answer_text IS NOT NULL
+             ORDER BY asked_at ASC
+            """,
+            UUID(session_id),
+        )
+
+        citation_rows = await conn.fetch(
+            """
+            SELECT message_id, material_name, page_no, quoted_text
+              FROM message_citations
+             WHERE message_id = ANY($1::uuid[])
+            """,
+            [row["id"] for row in rows],
+        )
+
+    citations_by_message: dict[UUID, list[dict[str, Any]]] = {}
+    for c in citation_rows:
+        citations_by_message.setdefault(c["message_id"], []).append(
+            {
+                "materialId": None,
+                "fileName": c["material_name"],
+                "pageNumber": c["page_no"],
+                "label": f"{c['material_name']}, trang {c['page_no']}",
+                "quotedText": c["quoted_text"],
+            }
+        )
+
+    return [
+        {
+            "messageId": str(row["id"]),
+            "question": row["question_text"],
+            "answer": row["answer_text"],
+            "askedAt": row["asked_at"].isoformat(),
+            "citations": citations_by_message.get(row["id"], []),
+        }
+        for row in rows
+    ]
+
+
 async def remaining_quota(pool: Any, *, student_id: str, class_id: str) -> int:
     """Số lượt còn lại hôm nay, cho giao diện hiện `Còn X/50 lượt`."""
     async with pool.acquire() as conn:

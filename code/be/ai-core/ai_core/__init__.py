@@ -19,7 +19,14 @@ Dùng:
 from .chunk import Chunk, chunk_pages
 from .config import Settings, load_settings
 from .embed import embed_passages, embed_query, warm_up
-from .llm import LlmTimeout, LlmUnavailable, OutOfScope, stream_answer
+from .llm import (
+    LlmStructuredOutputError,
+    LlmTimeout,
+    LlmUnavailable,
+    OutOfScope,
+    generate_structured,
+    stream_answer,
+)
 from .pdf import PdfDocument, PdfPage, read_pdf
 from .queue import JobHandler, connect, publish
 from .service import create_service
@@ -30,6 +37,7 @@ __all__ = [
     "Chunk",
     "Hit",
     "JobHandler",
+    "LlmStructuredOutputError",
     "LlmTimeout",
     "LlmUnavailable",
     "OutOfScope",
@@ -44,6 +52,7 @@ __all__ = [
     "embed_passages",
     "embed_query",
     "ensure_collection",
+    "generate_structured",
     "get_object",
     "load_settings",
     "publish",

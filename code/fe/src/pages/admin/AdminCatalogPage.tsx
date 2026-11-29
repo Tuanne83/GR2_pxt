@@ -796,7 +796,7 @@ export default function AdminCatalogPage({
                           </button>
                           <button
                             type="button"
-                            onClick={() => navigate('/courses/cs101/tutor')}
+                            onClick={() => navigate(`/classes/${row.id}`)}
                             className="flex h-7 items-center justify-center rounded border border-hust-action bg-white px-2.5 text-[11px] font-semibold leading-4 text-hust-action outline-none hover:bg-hust-support focus-visible:shadow-[0_0_0_3px_rgba(24,24,27,0.15)]"
                           >
                             Vào không gian lớp

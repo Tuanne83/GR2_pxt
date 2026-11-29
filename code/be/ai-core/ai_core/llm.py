@@ -40,6 +40,7 @@ import logging
 import os
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -82,6 +83,17 @@ class LlmUnavailable(RuntimeError):
 
 class LlmTimeout(LlmUnavailable):
     """Quá 30 giây — `E-TR-05`, kèm nút *Thử lại câu hỏi này*."""
+
+
+class LlmStructuredOutputError(LlmUnavailable):
+    """
+    Mô hình không trả về JSON hợp lệ sau các lần thử lại — `generate_structured()`.
+
+    KHÔNG tự chia nhỏ yêu cầu ở đây khi đoán là do vượt `max_output_tokens`:
+    hàm này không biết đơn vị nghiệp vụ hợp lý để cắt (10 câu hỏi? 5 câu?). Bên
+    gọi (vd `ai-quiz-service` sinh 50 câu) tự quyết kích thước lô và gọi lại với
+    yêu cầu nhỏ hơn khi gặp lỗi này.
+    """
 
 
 class OutOfScope(Exception):
@@ -213,6 +225,122 @@ async def stream_answer(
         # mức token ngay mảnh đầu), KHÔNG phải kết luận ngoài-phạm-vi — nên
         # cho `E-TR-05` kèm nút Thử lại, đừng báo sinh viên là câu hỏi sai.
         raise LlmUnavailable("Mô hình sinh trả về luồng rỗng")
+
+
+async def generate_structured(
+    *,
+    system_instruction: str,
+    user_content: str,
+    max_output_tokens: int = 4096,
+    timeout: float = TIMEOUT_SECONDS,
+    max_retries: int = 1,
+) -> Any:
+    """
+    Gọi mô hình sinh một lần, kỳ vọng toàn bộ phản hồi là một khối JSON hợp lệ.
+
+    Dùng cho `QLTN`/`CBTL`/`LTHT` sinh dữ liệu có cấu trúc (câu hỏi trắc
+    nghiệm, tiêu chí chấm, chặng lộ trình) — khác `stream_answer()` ở ba điểm:
+    không phát từng mảnh (phải có đủ JSON mới dùng được), không có cổng chặn
+    ảo giác của `BR-04` (chặn đó dành cho hỏi-đáp mở; sinh dữ liệu từ tài liệu
+    đã chọn sẵn không cần "từ chối ngoài phạm vi"), và không giữ lịch sử hội
+    thoại.
+
+    Interactions API KHÔNG có tham số ép JSON schema riêng (khác `generateContent`
+    của Google AI Studio) — `system_instruction` phải tự ra lệnh "CHỈ trả về
+    JSON hợp lệ, không kèm giải thích hay bọc dấu ```". Hàm này gom toàn bộ
+    luồng SSE thành một chuỗi rồi `json.loads()`, KHÔNG gọi API ở chế độ
+    không-luồng — hình dạng phản hồi không-luồng của Interactions API chưa
+    được đo thật (xem chú thích đầu file: đừng đổi cách gọi khi chưa đo).
+
+    Bị cắt do vượt `max_output_tokens` hiện ra như JSON không đóng ngoặc, cùng
+    nhánh lỗi với mô hình trả văn xuôi thay vì JSON — cả hai ném
+    `LlmStructuredOutputError` sau `max_retries` lần thử lại (mỗi lần thử lại
+    có thêm nhắc nhở vào `system_instruction`). Phân biệt hai nguyên nhân này
+    không phải việc của hàm — bên gọi thấy lỗi này nên cân nhắc giảm kích
+    thước lô trước khi gọi lại.
+    """
+    import httpx
+
+    config = load_config()
+    if not config.ready:
+        raise LlmUnavailable(
+            "Chưa cấu hình mô hình sinh: cần LLM_API_KEY và LLM_MODEL trong .env"
+        )
+
+    headers = {
+        "x-goog-api-key": config.api_key,
+        "Content-Type": "application/json",
+        "Api-Revision": API_REVISION,
+    }
+
+    instruction = system_instruction
+    last_error: Exception | None = None
+
+    for attempt in range(max_retries + 1):
+        body = {
+            "model": config.model,
+            "input": user_content,
+            "system_instruction": instruction,
+            "generation_config": {
+                "max_output_tokens": max_output_tokens,
+                "thinking_level": THINKING_LEVEL,
+            },
+            "stream": True,
+        }
+
+        full_text = ""
+        try:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                async with client.stream(
+                    "POST", f"{API_URL}?alt=sse", json=body, headers=headers
+                ) as response:
+                    if response.status_code != 200:
+                        raw = await response.aread()
+                        raise LlmUnavailable(
+                            f"Nhà cung cấp mô hình trả {response.status_code}: "
+                            f"{raw.decode('utf-8', 'replace')[:200]}"
+                        )
+                    async for line in response.aiter_lines():
+                        piece = _text_of(line)
+                        if piece:
+                            full_text += piece
+        except httpx.TimeoutException as error:
+            raise LlmTimeout(f"Mô hình sinh không phản hồi trong {timeout:.0f} giây") from error
+        except httpx.HTTPError as error:
+            raise LlmUnavailable(f"Lỗi kết nối tới mô hình sinh: {error}") from error
+
+        try:
+            return json.loads(_strip_code_fence(full_text))
+        except json.JSONDecodeError as error:
+            last_error = error
+            logger.warning(
+                "Lần %d/%d: mô hình không trả JSON hợp lệ (%d ký tự nhận được) — %s",
+                attempt + 1,
+                max_retries + 1,
+                len(full_text),
+                error,
+            )
+            instruction = (
+                system_instruction
+                + "\n\nLƯU Ý: phản hồi trước không phải JSON hợp lệ. CHỈ trả về "
+                "đúng một khối JSON, không kèm giải thích, không bọc dấu ```."
+            )
+
+    raise LlmStructuredOutputError(
+        f"Mô hình không trả JSON hợp lệ sau {max_retries + 1} lần thử: {last_error}"
+    )
+
+
+def _strip_code_fence(text: str) -> str:
+    """Mô hình hay bọc JSON trong ```json ... ``` dù đã dặn không làm vậy."""
+    stripped = text.strip()
+    if stripped.startswith("```"):
+        lines = stripped.split("\n")
+        lines = lines[1:] if lines and lines[0].startswith("```") else lines
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        return "\n".join(lines)
+    return stripped
 
 
 def _text_of(line: str) -> str | None:

@@ -104,6 +104,26 @@ async def qa_quota(request: Request, classId: str, studentId: str) -> dict[str, 
     return {"remaining": remaining, "limit": store.DAILY_LIMIT}
 
 
+@app.get("/qa/sessions/{session_id}/messages")
+async def qa_session_messages(
+    request: Request, session_id: str, studentId: str
+) -> dict[str, Any]:
+    """
+    Khôi phục hội thoại của một phiên sau khi sinh viên tải lại trang (`F5`).
+
+    KHÔNG phải `FC.TGAR.QLP` — chỉ khôi phục đúng 1 phiên, không liệt danh
+    sách nhiều phiên. `studentId` là tham số bắt buộc để kiểm sở hữu; Core đã
+    xác thực người gọi ở tầng của nó, dịch vụ này tự kiểm lại lần nữa vì đây là
+    điểm cuối đọc dữ liệu riêng tư của một sinh viên.
+    """
+    messages = await store.session_messages(
+        request.app.state.db, session_id=session_id, student_id=studentId
+    )
+    if messages is None:
+        return {"messages": []}
+    return {"messages": messages}
+
+
 @app.post("/qa/stream")
 async def qa_stream(request: Request, body: QuestionRequest = Body(...)) -> StreamingResponse:
     """

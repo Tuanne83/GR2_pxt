@@ -1,4 +1,4 @@
-import { ApiError, NETWORK_ERROR_CODE, apiUrl, request } from './client';
+import { ApiError, NETWORK_ERROR_CODE, apiUrl, request, requestBlob } from './client';
 import { getToken } from './session';
 
 /**
@@ -66,6 +66,54 @@ export interface AskHandlers {
 
 export function fetchQuota(classId: string): Promise<TutorQuota> {
   return request<TutorQuota>(`/tutor/classes/${classId}/quota`);
+}
+
+export interface RestoredCitation {
+  materialId: string | null;
+  fileName: string;
+  pageNumber: number;
+  label: string;
+  quotedText?: string;
+}
+
+export interface RestoredMessageItem {
+  messageId: string;
+  question: string;
+  answer: string;
+  askedAt: string;
+  citations: RestoredCitation[];
+}
+
+export interface RestoredSessionMessages {
+  messages: RestoredMessageItem[];
+}
+
+/**
+ * Khôi phục danh sách câu hỏi & câu trả lời của phiên hiện tại sau khi F5.
+ * `GET /tutor/classes/:classId/sessions/:sessionId/messages`
+ */
+export function fetchSessionMessages(
+  classId: string,
+  sessionId: string,
+): Promise<RestoredSessionMessages> {
+  return request<RestoredSessionMessages>(
+    `/tutor/classes/${classId}/sessions/${sessionId}/messages`,
+  );
+}
+
+/**
+ * `FC.TGAR.TDP` — mở tệp PDF gốc từ một thẻ trích dẫn cho trình xem đối chiếu 2 cột (`SCR-TR-02`).
+ *
+ * - `200`: trả về `{ blob, fileName }` (`Content-Type: application/pdf`).
+ * - `410` kèm `{ code: 'E-TR-06' }`: tài liệu gốc đã bị giảng viên gỡ hoặc thay bằng phiên bản mới (`NL.01`).
+ * - `403`: truy cập trái phép tài liệu của lớp khác (`NL.03`).
+ * - `E-SYS-NETWORK`: lỗi mạng lúc tải PDF (`NL.02`).
+ */
+export function fetchCitationDocument(
+  classId: string,
+  materialId: string,
+): Promise<{ blob: Blob; fileName: string }> {
+  return requestBlob(`/tutor/classes/${classId}/materials/${materialId}/view`);
 }
 
 /**

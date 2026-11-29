@@ -44,7 +44,7 @@ import {
  */
 const HARD_UPLOAD_CAP_BYTES = 100 * 1024 * 1024;
 
-const MIME_OF: Record<material_file_type, string> = {
+export const MIME_OF: Record<material_file_type, string> = {
   pdf: 'application/pdf',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   txt: 'text/plain; charset=utf-8',

@@ -216,6 +216,17 @@ Table course_outcomes {
   Note: 'Nguồn gắn chuẩn chung cho QLTN, CBTL, LTHT; chuẩn đã tham chiếu chỉ chuyển hidden'
 }
 
+Table syllabus_unmatched_topics {
+  id uuid [pk]
+  syllabus_id uuid [ref: > course_syllabi.id, not null]
+  outcome_id uuid [ref: > course_outcomes.id, not null]
+  topic_code_raw varchar(50) [not null, note: 'mã/tên chương đọc từ đề cương, không khớp chương nào trong danh mục môn']
+  resolved_topic_id uuid [ref: > course_topics.id, note: 'giảng viên chọn chương có sẵn để gắn; rỗng tới khi xử lý']
+  created_at timestamp [not null, default: `now()`]
+
+  Note: 'FC.LMSC.CDR.NL.07 — dòng ánh xạ chương AI bóc được nhưng chưa khớp danh mục chương của môn. Giảng viên chọn chương có sẵn (ghi resolved_topic_id rồi chuyển thành topic_outcomes thật) hoặc tạo chương mới, hoặc bỏ qua dòng này; khóa nút Duyệt danh sách của syllabus tới khi mọi dòng được xử lý'
+}
+
 Table topic_outcomes {
   id uuid [pk]
   topic_id uuid [ref: > course_topics.id, not null]

@@ -458,6 +458,49 @@ export class MaterialsService {
   }
 
   /**
+   * `FC.TGAR.TDP.CB.02`/`CB.03` — mở tệp PDF gốc cho trình xem đối chiếu
+   * `SCR-TR-02` khi sinh viên bấm một thẻ trích dẫn dưới câu trả lời của Trợ
+   * giảng ảo.
+   *
+   * Trả `null` thay vì ném lỗi khi tài liệu không còn hợp lệ — cả hai nhánh
+   * `NL.01` (giảng viên đã gỡ/thay bằng phiên bản mới) và `NL.03` (thẻ trích
+   * dẫn của một lớp khác, phòng rò quyền) đều phải dẫn tới CÙNG một kết quả ở
+   * đây: "không mở được", KHÔNG phân biệt. `TutorService` (chủ của `E-TR-*`)
+   * là nơi quyết định mã lỗi nghiệp vụ nào gắn vào — `MaterialsService` thuộc
+   * `LMSC` và không nên biết tới mã lỗi của `TGAR`.
+   *
+   * So KHÁC với `download()`: ở đây KHÔNG có nhánh `canManage` xem bản đã gỡ/
+   * thay — một thẻ trích dẫn cũ luôn phải rơi vào khung dự phòng `BR.TDP.02`
+   * cho MỌI người xem, kể cả giảng viên, vì chính nó đang xác nhận tài liệu
+   * tại thời điểm trả lời không còn là bản đang dùng.
+   */
+  async openForCitation(
+    materialId: string,
+    classId: string,
+  ): Promise<{ stream: Readable; fileName: string; fileType: material_file_type } | null> {
+    const row = await this.prisma.course_materials.findUnique({
+      where: { id: materialId },
+      select: {
+        class_id: true,
+        storage_key: true,
+        file_name: true,
+        file_type: true,
+        status: true,
+      },
+    });
+
+    if (!row || row.class_id !== classId || row.status !== material_status.active) {
+      return null;
+    }
+
+    return {
+      stream: await this.storage.openStream(row.storage_key),
+      fileName: row.file_name,
+      fileType: row.file_type,
+    };
+  }
+
+  /**
    * Đẩy tệp lên kho rồi ghi CSDL, dọn tệp lại nếu phần ghi thất bại.
    *
    * Thứ tự *tệp trước, bản ghi sau* là có chủ đích: ghi trước rồi tải tệp thất

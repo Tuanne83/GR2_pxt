@@ -2,529 +2,1195 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Flow 02 — Quản trị Học vụ & Cấu hình AI (MD.LMSC Admin) • HUST AI Learning Platform</title>
+<meta name="viewport" content="width=1440, initial-scale=1.0">
+<title>Flow 02 — Quản trị Học vụ & Cấu hình Hệ thống (MD.LMSC Admin) • HUST GR2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
+    /* WARM OBSIDIAN & ALABASTER PALETTE (100% STRICT — ZERO BLUE / PURPLE / CRIMSON) */
     --hust-page: #FAFAF9;
     --hust-surface: #FFFFFF;
+    --hust-modal-head: #FCFCFB;
+    --hust-support: #F5F5F4;
+    --hust-subtle: #E7E5E4;
+    --hust-line: #D6D3D1;
+    --hust-muted: #A8A29E;
+    --hust-placeholder: #78716C;
+    --hust-secondary: #57534E;
+    --hust-ink: #1C1917;
     --hust-action: #18181B;
     --hust-action-hover: #27272A;
-    --hust-ink: #1C1917;
-    --hust-secondary: #57534E;
-    --hust-placeholder: #78716C;
-    --hust-subtle: #E7E5E4;
-    --hust-support: #F5F5F4;
-    --hust-line: #D6D3D1;
+    --hust-ondark: #F4F4F5;
+
     --hust-success: #15803D;
     --hust-success-bg: #F0FDF4;
     --hust-success-border: #BBF7D0;
+
     --hust-warning: #B45309;
-    --hust-warning-bg: #FEFCE8;
-    --hust-warning-border: #FEF08A;
-    --hust-warning-text: #854D0E;
-    --hust-info: #0369A1;
-    --hust-info-bg: #F0F9FF;
-    --hust-info-border: #BAE6FD;
+    --hust-warning-bg: #FFFBEB;
+    --hust-warning-border: #FDE68A;
+
     --hust-error: #B91C1C;
     --hust-error-bg: #FEF2F2;
     --hust-error-border: #FECACA;
+
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: var(--hust-page);
+    font-family: var(--font-sans);
+    background-color: var(--hust-page);
     color: var(--hust-ink);
-    font-family: 'Inter', -apple-system, sans-serif;
-    font-size: 13px;
-    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
+    padding-bottom: 64px;
   }
+
+  /* Bottom Screen Switcher */
   .flow-control-bar {
-    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-    background: rgba(24, 24, 27, 0.94); backdrop-filter: blur(8px);
-    color: #FFFFFF; border-radius: 999px; padding: 6px 14px;
-    display: flex; align-items: center; gap: 8px; z-index: 1000;
-    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.4);
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 9999;
+    background: var(--hust-action); color: var(--hust-ondark);
+    padding: 6px 12px; border-radius: 999px; display: flex; align-items: center; gap: 6px;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.12);
+    max-width: 96vw; overflow-x: auto; white-space: nowrap;
   }
   .flow-control-btn {
-    background: transparent; color: #D4D4D8; border: none; padding: 6px 12px;
-    border-radius: 999px; font-size: 12px; font-weight: 500; cursor: pointer;
-    transition: all 0.15s;
+    background: transparent; border: none; color: var(--hust-line);
+    font-family: var(--font-sans); font-size: 12px; font-weight: 500;
+    padding: 6px 12px; border-radius: 999px; cursor: pointer; transition: all 0.15s ease;
   }
-  .flow-control-btn.active, .flow-control-btn:hover { background: #FFFFFF; color: #18181B; font-weight: 600; }
-  .screen-pane { display: none; min-height: 100vh; }
+  .flow-control-btn:hover { color: #FFFFFF; background: rgba(255,255,255,0.08); }
+  .flow-control-btn.active { background: #FFFFFF; color: var(--hust-action); font-weight: 600; }
+
+  .screen-pane { display: none; }
   .screen-pane.active { display: block; }
-  .app-header {
-    height: 56px; background: var(--hust-surface); border-bottom: 1px solid var(--hust-subtle);
-    display: flex; align-items: center; justify-content: space-between; padding: 0 32px;
+
+  /* AdminTopNav (53:1197, 60:329 & AdminTopNav.tsx) */
+  .admin-top-nav {
+    height: 56px;
+    background: var(--hust-surface);
+    border-bottom: 1px solid var(--hust-subtle);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
-  .brand-group { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--hust-ink); }
-  .brand-badge {
-    width: 22px; height: 22px; background: var(--hust-action); color: #fff;
-    border-radius: 5px; display: flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+  .admin-nav-left { display: flex; align-items: center; gap: 16px; }
+  .admin-brand { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--hust-ink); }
+  .admin-brand-square { width: 16px; height: 16px; background: var(--hust-action); display: inline-block; }
+  .v-sep { width: 1px; height: 16px; background: var(--hust-subtle); }
+  .admin-console-badge {
+    background: var(--hust-action); color: #FFFFFF; font-size: 11px; font-weight: 700;
+    line-height: 16px; padding: 2px 8px; border-radius: 4px;
   }
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    height: 36px; padding: 0 14px; border-radius: 6px; font-size: 13px; font-weight: 500;
-    cursor: pointer; border: 1px solid var(--hust-subtle); background: var(--hust-surface);
-    color: var(--hust-ink); transition: all 0.12s; text-decoration: none;
+  .admin-nav-links { display: flex; align-items: center; gap: 20px; margin-left: 4px; }
+  .admin-nav-link {
+    position: relative; height: 56px; display: flex; align-items: center;
+    font-size: 13px; font-weight: 500; color: var(--hust-secondary);
+    text-decoration: none; background: none; border: none; cursor: pointer;
   }
-  .btn:hover { background: var(--hust-support); border-color: var(--hust-line); }
-  .btn-primary { background: var(--hust-action); color: #FFFFFF; border-color: var(--hust-action); font-weight: 600; }
-  .btn-primary:hover { background: var(--hust-action-hover); }
-  .btn-danger { background: var(--hust-error-bg); color: var(--hust-error); border-color: var(--hust-error-border); }
-  .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; }
-  .input, .select {
-    height: 38px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--hust-line);
-    background: var(--hust-surface); color: var(--hust-ink); font-size: 13px; width: 100%;
+  .admin-nav-link:hover { color: var(--hust-ink); }
+  .admin-nav-link.active { color: var(--hust-action); font-weight: 600; }
+  .admin-nav-link.active::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--hust-action);
   }
-  .input-mono { font-family: 'JetBrains Mono', monospace; }
-  .label { display: block; font-size: 12px; font-weight: 600; color: var(--hust-ink); margin-bottom: 5px; }
-  .card {
-    background: var(--hust-surface); border: 1px solid var(--hust-subtle);
-    border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  .admin-nav-right { display: flex; align-items: center; gap: 16px; }
+  .health-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--hust-success); }
+  .health-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hust-success); }
+  .avatar-circle {
+    width: 32px; height: 32px; border-radius: 50%; background: var(--hust-action); color: #FFFFFF;
+    font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center;
   }
-  .table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  .table th {
-    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
-    color: var(--hust-placeholder); font-weight: 600; padding: 12px 16px;
-    background: var(--hust-support); border-bottom: 1px solid var(--hust-subtle);
+
+  .admin-main {
+    max-width: 1440px; margin: 0 auto; padding: 24px 32px 48px;
+    display: flex; flex-direction: column; gap: 16px;
   }
-  .table td { padding: 13px 16px; border-bottom: 1px solid var(--hust-subtle); vertical-align: middle; }
-  .badge {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
+  .admin-page-head {
+    min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
   }
-  .badge-green { background: var(--hust-success-bg); color: var(--hust-success); border: 1px solid var(--hust-success-border); }
-  .badge-amber { background: var(--hust-warning-bg); color: var(--hust-warning-text); border: 1px solid var(--hust-warning-border); }
-  .badge-blue { background: var(--hust-info-bg); color: var(--hust-info); border: 1px solid var(--hust-info-border); }
-  .badge-neutral { background: var(--hust-support); color: var(--hust-secondary); border: 1px solid var(--hust-subtle); }
-  .sub-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--hust-subtle); padding-bottom: 12px; margin-bottom: 16px; }
-  .sub-tab-btn {
-    padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 500;
-    border: 1px solid var(--hust-subtle); background: var(--hust-surface); color: var(--hust-secondary);
-    cursor: pointer;
+  .admin-page-head h1 { font-size: 20px; font-weight: 700; line-height: 24px; letter-spacing: -0.4px; color: var(--hust-ink); }
+  .admin-page-head p { font-size: 12px; line-height: 16px; color: var(--hust-secondary); margin-top: 4px; }
+
+  .btn-h9-primary {
+    height: 36px; padding: 0 16px; border-radius: 6px; border: none;
+    background: var(--hust-action); color: #FFFFFF; font-size: 12px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
   }
-  .sub-tab-btn.active { background: var(--hust-action); color: #FFF; border-color: var(--hust-action); font-weight: 600; }
-  .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(24, 24, 27, 0.55);
-    backdrop-filter: blur(2px); z-index: 2000; display: none;
-    align-items: center; justify-content: center; padding: 24px;
+  .btn-h9-primary:hover { background: var(--hust-action-hover); }
+  .btn-h9-secondary {
+    height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--hust-line);
+    background: var(--hust-surface); color: var(--hust-ink); font-size: 12px; font-weight: 500;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
   }
-  .modal-backdrop.open { display: flex; }
-  .modal-card {
-    background: #FFFFFF; border: 1px solid var(--hust-subtle); border-radius: 12px;
-    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); width: 100%; max-width: 600px;
-    overflow: hidden;
+  .btn-h9-secondary:hover { background: var(--hust-support); }
+
+  /* 4 Metric Cards (108px) */
+  .metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .metric-card {
+    height: 108px; border-radius: 8px; border: 1px solid var(--hust-subtle);
+    background: var(--hust-surface); padding: 16px 20px;
+    display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums;
   }
-  .modal-head {
-    padding: 18px 24px; border-bottom: 1px solid var(--hust-subtle); background: #FCFCFB;
+  .metric-label { font-size: 11px; font-weight: 500; line-height: 16px; color: var(--hust-placeholder); }
+  .metric-value { font-size: 20px; font-weight: 700; line-height: 24px; color: var(--hust-ink); }
+  .metric-value.success { color: var(--hust-success); }
+  .metric-note { font-size: 11px; line-height: 16px; color: var(--hust-secondary); }
+  .metric-note.success { color: var(--hust-success); }
+
+  /* 4 Sub-tabs in AdminCatalogPage.tsx */
+  .catalog-subtabs-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--hust-subtle);
+  }
+  .catalog-subtabs { display: flex; align-items: center; gap: 24px; }
+  .catalog-subtab {
+    height: 40px; display: flex; align-items: center; gap: 6px;
+    border: none; border-bottom: 2px solid transparent; background: transparent;
+    font-size: 12px; font-weight: 500; color: var(--hust-secondary); cursor: pointer;
+  }
+  .catalog-subtab:hover { color: var(--hust-ink); }
+  .catalog-subtab.active {
+    border-bottom-color: var(--hust-action); color: var(--hust-ink); font-weight: 600;
+  }
+  .subtab-count {
+    background: var(--hust-support); color: var(--hust-secondary);
+    font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px;
+  }
+  .subtab-pane { display: none; }
+  .subtab-pane.active { display: block; }
+
+  /* Table Card (AdminCatalogPage.tsx) */
+  .table-card {
+    border-radius: 8px; border: 1px solid var(--hust-subtle);
+    background: var(--hust-surface); overflow: hidden;
+  }
+  .table-toolbar {
+    height: 52px; padding: 0 20px; border-bottom: 1px solid var(--hust-subtle);
     display: flex; align-items: center; justify-content: space-between;
   }
-  .modal-body { padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
-  .modal-foot {
-    padding: 14px 24px; border-top: 1px solid var(--hust-subtle); background: var(--hust-page);
-    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+  .search-box-h8 {
+    height: 32px; width: 360px; border-radius: 6px; border: 1px solid var(--hust-line);
+    background: var(--hust-surface); padding: 0 10px; display: flex; align-items: center; gap: 8px;
   }
+  .search-box-h8 input {
+    border: none; outline: none; flex: 1; font-size: 12px; color: var(--hust-ink); background: transparent;
+  }
+  .admin-table { width: 100%; border-collapse: collapse; }
+  .admin-table th {
+    height: 40px; background: var(--hust-page); border-bottom: 1px solid var(--hust-subtle);
+    padding: 0 20px; text-align: left; font-size: 11px; font-weight: 600; color: var(--hust-placeholder);
+  }
+  .admin-table td {
+    height: 62px; border-bottom: 1px solid var(--hust-subtle);
+    padding: 0 20px; font-size: 12px; vertical-align: middle;
+  }
+  .admin-table tr:last-child td { border-bottom: none; }
+  .admin-table tr:hover td { background: rgba(250, 250, 249, 0.5); }
+
+  .ai-icon-box {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 4px; background: var(--hust-support);
+    border: 1px solid var(--hust-subtle); font-size: 10px; font-weight: 700; color: var(--hust-ink);
+  }
+  .ai-icon-check {
+    position: absolute; right: -3px; bottom: -3px; width: 10px; height: 10px;
+    border-radius: 50%; background: var(--hust-success); color: #FFFFFF;
+    font-size: 7px; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* SCR-AD-03: AdminConfigPage.tsx (2-column grid: 1fr + 440px / Figma 820px + 528px) */
+  .config-grid {
+    display: grid;
+    grid-template-columns: 1fr 480px;
+    gap: 16px;
+    align-items: start;
+  }
+  .config-card {
+    border-radius: 8px;
+    border: 1px solid var(--hust-subtle);
+    background: var(--hust-surface);
+    overflow: hidden;
+  }
+  .config-card-head {
+    min-height: 48px;
+    padding: 10px 20px;
+    background: var(--hust-modal-head);
+    border-bottom: 1px solid var(--hust-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .config-card-head h2 { font-size: 14px; font-weight: 600; color: var(--hust-ink); }
+  .config-card-head p { font-size: 11px; color: var(--hust-secondary); margin-top: 2px; }
+
+  .flag-row {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--hust-support);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .flag-row:last-child { border-bottom: none; }
+  .switch-btn {
+    position: relative; width: 36px; height: 20px; border-radius: 999px;
+    border: none; background: var(--hust-line); cursor: pointer; transition: background 0.15s;
+  }
+  .switch-btn.on { background: var(--hust-action); }
+  .switch-thumb {
+    position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+    border-radius: 50%; background: #FFFFFF; transition: left 0.15s;
+  }
+  .switch-btn.on .switch-thumb { left: 18px; }
+
+  /* Class Scope Chip (Warm Stone per AdminConfigPage.tsx line 299 — ZERO BLUE) */
+  .scope-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 28px; padding: 0 6px 0 10px; border-radius: 6px;
+    border: 1px solid var(--hust-line); background: var(--hust-page);
+    font-family: var(--font-mono); font-size: 12px; color: var(--hust-ink);
+  }
+  .scope-chip button {
+    width: 18px; height: 18px; border: none; background: transparent;
+    color: var(--hust-secondary); cursor: pointer; border-radius: 4px;
+  }
+  .scope-chip button:hover { background: var(--hust-subtle); color: var(--hust-ink); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(24, 24, 27, 0.55); backdrop-filter: blur(2px);
+    display: none; align-items: center; justify-content: center; z-index: 1000; padding: 24px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-dialog {
+    background: var(--hust-surface); border: 1px solid var(--hust-subtle);
+    border-radius: 12px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    width: 100%; max-width: 720px; overflow: hidden;
+  }
+  .modal-head {
+    height: 56px; padding: 0 24px; background: var(--hust-modal-head);
+    border-bottom: 1px solid var(--hust-subtle); display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-head h3 { font-size: 16px; font-weight: 700; color: var(--hust-ink); }
+  .modal-head p { font-size: 12px; color: var(--hust-secondary); }
+  .modal-close {
+    width: 30px; height: 30px; border-radius: 6px; border: none; background: transparent;
+    color: var(--hust-placeholder); cursor: pointer; font-size: 16px;
+  }
+  .modal-body { padding: 16px 24px; display: flex; flex-direction: column; gap: 12px; max-height: 75vh; overflow-y: auto; }
+  .modal-foot {
+    height: 56px; padding: 0 24px; background: var(--hust-page);
+    border-top: 1px solid var(--hust-subtle); display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-input {
+    height: 36px; width: 100%; border-radius: 6px; border: 1px solid var(--hust-line);
+    background: var(--hust-surface); padding: 0 12px; font-size: 12px; color: var(--hust-ink); outline: none;
+  }
+  .modal-input:focus { border-color: var(--hust-action); }
 </style>
 </head>
 <body>
 
+<!-- Floating Screen Switcher -->
 <div class="flow-control-bar">
-  <span style="font-size:11px;color:#A1A1AA;font-weight:600;margin-right:4px;">FLOW 02:</span>
-  <button class="flow-control-btn active" onclick="switchScreen('scr-ad-02')">1. SCR-AD-02 Danh mục Học vụ &amp; Mở lớp</button>
-  <button class="flow-control-btn" onclick="switchScreen('scr-ad-03')">2. SCR-AD-03 Cấu hình AI &amp; Giám sát 9 Services</button>
+  <span style="font-size:11px;color:var(--hust-muted);font-weight:600;text-transform:uppercase;margin-right:4px;">Flow 02 (MD.LMSC Admin):</span>
+  <button class="flow-control-btn active" onclick="switchScreen('scr-ad-02', this)">1. SCR-AD-02 (Danh mục & Phân lớp • Figma 53:1196)</button>
+  <button class="flow-control-btn" onclick="switchScreen('scr-ad-02', document.querySelectorAll('.flow-control-btn')[0]); openModal('modal-open-class')">2. SCR-AD-02-M1 (Modal Mở lớp mới • Figma 53:1464)</button>
+  <button class="flow-control-btn" onclick="switchScreen('scr-ad-03', this)">3. SCR-AD-03 (Cấu hình AI & Giám sát • Figma 60:328)</button>
 </div>
 
-<!-- ===================================================================== -->
-<!-- SCREEN 1: SCR-AD-02 DANH MỤC HỌC VỤ & MỞ LỚP (Matching AdminCatalog)  -->
-<!-- ===================================================================== -->
+<!-- =====================================================================
+     SCREEN 1: SCR-AD-02 — DANH MỤC HỌC PHẦN & PHÂN LỚP THEO HỌC KỲ (BASE FIGMA 53:1196 & AdminCatalogPage.tsx)
+     ===================================================================== -->
 <div id="scr-ad-02" class="screen-pane active">
-  <header class="app-header">
-    <div style="display:flex;align-items:center;gap:20px;">
-      <div class="brand-group">
-        <div class="brand-badge">BK</div>
-        <span>HUST AI LMS — Quản trị Hệ thống</span>
+  <header class="admin-top-nav">
+    <div class="admin-nav-left">
+      <div class="admin-brand">
+        <span class="admin-brand-square"></span>
+        <span>AI Learning Platform</span>
       </div>
-      <div style="width:1px;height:18px;background:var(--hust-subtle);"></div>
-      <div style="display:flex;gap:4px;">
-        <button class="btn btn-sm" onclick="alert('Quay lại Flow 01: Quản lý Tài khoản')">1. Tài khoản (SCR-AD-01)</button>
-        <span class="btn btn-sm btn-primary">2. Danh mục Học vụ (SCR-AD-02)</span>
-        <button class="btn btn-sm" onclick="switchScreen('scr-ad-03')">3. Cấu hình AI (SCR-AD-03)</button>
-      </div>
+      <span class="v-sep"></span>
+      <span class="admin-console-badge">ADMIN CONSOLE</span>
+      <nav class="admin-nav-links" aria-label="Phân hệ quản trị">
+        <a href="flow-01-auth-and-account-lifecycle.html" class="admin-nav-link">Người dùng &amp; Tài khoản</a>
+        <button type="button" class="admin-nav-link active">Danh mục &amp; Lớp học</button>
+        <button type="button" class="admin-nav-link" onclick="switchScreen('scr-ad-03', document.querySelectorAll('.flow-control-btn')[2])">Cấu hình AI &amp; Hệ thống</button>
+      </nav>
     </div>
-    <div style="display:flex;align-items:center;gap:12px;">
-      <span class="badge badge-green">● Kỳ hiện hành: 2026.1</span>
-      <span class="btn btn-sm">Admin: Nguyễn Quản Trị</span>
+    <div class="admin-nav-right">
+      <div class="health-status">
+        <span class="health-dot"></span>
+        <span>Hệ thống: Bình thường</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="avatar-circle">AD</span>
+        <span style="font-size:13px;font-weight:500;">Quản trị viên Hệ thống</span>
+      </div>
     </div>
   </header>
 
-  <main style="max-width:1440px;margin:0 auto;padding:24px 32px 48px;">
-    <!-- Sub-tabs bar matching AdminCatalogPage -->
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+  <main class="admin-main">
+    <!-- Page Header (53:1222) -->
+    <div class="admin-page-head">
       <div>
-        <h1 style="font-size:20px;font-weight:700;color:var(--hust-ink);letter-spacing:-0.2px;">Quản lý Danh mục Học vụ &amp; Lớp Học phần</h1>
-        <p style="font-size:13px;color:var(--hust-secondary);margin-top:2px;">Quản lý Khoa/Viện, Học kỳ đào tạo, Danh mục Học phần gốc và phân công Giảng viên mở lớp.</p>
+        <h1>Danh mục Học phần &amp; Phân lớp theo Học kỳ</h1>
+        <p>Quản lý mã học phần, gán giảng viên phụ trách lớp và kích hoạt không gian học tập tích hợp AI.</p>
       </div>
-      <div style="display:flex;gap:8px;">
-        <button class="btn" onclick="openModal('modal-add-catalog')">+ Thêm Danh mục Học vụ</button>
-        <button class="btn btn-primary" onclick="openModal('modal-open-class')">+ Mở Lớp học phần mới</button>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <select class="btn-h9-secondary" style="font-weight:600;" aria-label="Chọn học kỳ đào tạo">
+          <option>Chọn học kỳ: Học kỳ 2025.2 (Hiện tại)</option>
+          <option>Chọn học kỳ: Học kỳ 2025.1</option>
+        </select>
+        <button type="button" class="btn-h9-primary" onclick="openModal('modal-open-class')">
+          + Mở lớp học phần mới
+        </button>
       </div>
     </div>
 
-    <!-- 4 Sub-tabs -->
-    <div class="sub-tabs">
-      <button class="sub-tab-btn active" id="tab-classes" onclick="switchCatalogTab('classes')">Lớp học phần theo kỳ (48 lớp)</button>
-      <button class="sub-tab-btn" id="tab-courses" onclick="switchCatalogTab('courses')">Học phần gốc (136 môn • 1–10 tín chỉ)</button>
-      <button class="sub-tab-btn" id="tab-semesters" onclick="switchCatalogTab('semesters')">Học kỳ (Kỳ hiện hành: 2026.1)</button>
-      <button class="sub-tab-btn" id="tab-departments" onclick="switchCatalogTab('departments')">Khoa / Viện (12 đơn vị)</button>
-    </div>
-
-    <!-- Class Offerings Table -->
-    <div class="card" style="overflow:hidden;">
-      <div style="padding:12px 16px;background:var(--hust-support);border-bottom:1px solid var(--hust-subtle);display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-weight:600;font-size:13px;">Danh sách Lớp học phần — Học kỳ 2026.1</span>
-        <input class="input" type="text" placeholder="Tìm theo mã lớp, mã môn..." style="width:260px;height:32px;font-size:12px;">
+    <!-- 4 KPI Cards (53:1223) -->
+    <section class="metrics-row" aria-label="Thống kê học kỳ và lớp học phần">
+      <div class="metric-card">
+        <p class="metric-label">Học kỳ đang diễn ra</p>
+        <p class="metric-value" style="font-size:18px;">Học kỳ 2025.2</p>
+        <p class="metric-note">Bắt đầu: 15/02/2026 • Kết thúc: 30/06/2026</p>
       </div>
-      <table class="table">
-        <thead>
-          <tr>
-            <th>Mã lớp</th>
-            <th>Học phần gốc</th>
-            <th>Học kỳ</th>
-            <th>Giảng viên phụ trách</th>
-            <th>Sĩ số / Trần</th>
-            <th>Cờ tính năng AI</th>
-            <th>Trạng thái lớp</th>
-            <th style="text-align:right;">Hành động học vụ</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td style="font-family:'JetBrains Mono';font-weight:700;">154321</td>
-            <td>
-              <div style="font-weight:600;">IT4409 — Công nghệ Web và Dịch vụ Trực tuyến</div>
-              <div style="font-size:11.5px;color:var(--hust-secondary);">3 Tín chỉ • D9-401 • Thứ 3 (1-3)</div>
-            </td>
-            <td><span class="badge badge-green">2026.1</span></td>
-            <td>
-              <div style="font-weight:500;">PGS.TS. Trần Đình Khang</div>
-              <div style="font-family:'JetBrains Mono';font-size:11px;color:var(--hust-placeholder);">GV0102</div>
-            </td>
-            <td><span style="font-family:'JetBrains Mono';font-weight:600;">58 / 60 SV</span></td>
-            <td><span class="badge badge-blue">4/4 AI Bật</span></td>
-            <td><span class="badge badge-green">● Đang mở</span></td>
-            <td style="text-align:right;">
-              <div style="display:inline-flex;gap:6px;">
-                <button class="btn btn-sm btn-primary" onclick="openModal('modal-enroll')">Ghi danh SV</button>
-                <button class="btn btn-sm" onclick="openModal('modal-handover')">Bàn giao GV</button>
-                <button class="btn btn-sm btn-danger" onclick="openModal('modal-archive-class')">Lưu trữ</button>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td style="font-family:'JetBrains Mono';font-weight:700;">154322</td>
-            <td>
-              <div style="font-weight:600;">IT3080 — Mạng máy tính</div>
-              <div style="font-size:11.5px;color:var(--hust-secondary);">3 Tín chỉ • D3-504 • Thứ 5 (7-9)</div>
-            </td>
-            <td><span class="badge badge-green">2026.1</span></td>
-            <td>
-              <div style="font-weight:500;">TS. Nguyễn Hồng Quang</div>
-              <div style="font-family:'JetBrains Mono';font-size:11px;color:var(--hust-placeholder);">GV0108</div>
-            </td>
-            <td><span style="font-family:'JetBrains Mono';font-weight:600;color:var(--hust-warning-text);">80 / 80 SV (Đầy)</span></td>
-            <td><span class="badge badge-blue">4/4 AI Bật</span></td>
-            <td><span class="badge badge-green">● Đang mở</span></td>
-            <td style="text-align:right;">
-              <div style="display:inline-flex;gap:6px;">
-                <button class="btn btn-sm btn-primary" onclick="openModal('modal-enroll')">Ghi danh SV</button>
-                <button class="btn btn-sm" onclick="openModal('modal-handover')">Bàn giao GV</button>
-                <button class="btn btn-sm btn-danger" onclick="openModal('modal-archive-class')">Lưu trữ</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </main>
-</div>
-
-<!-- ===================================================================== -->
-<!-- SCREEN 2: SCR-AD-03 CẤU HÌNH AI & GIÁM SÁT 9 SERVICES (AdminConfig)   -->
-<!-- ===================================================================== -->
-<div id="scr-ad-03" class="screen-pane">
-  <header class="app-header">
-    <div style="display:flex;align-items:center;gap:20px;">
-      <div class="brand-group">
-        <div class="brand-badge">BK</div>
-        <span>HUST AI LMS — Quản trị Hệ thống</span>
+      <div class="metric-card">
+        <p class="metric-label">Số lớp học phần đang mở</p>
+        <p class="metric-value">24 lớp</p>
+        <p class="metric-note">Bao gồm 8 môn chuyên ngành</p>
       </div>
-      <div style="width:1px;height:18px;background:var(--hust-subtle);"></div>
-      <div style="display:flex;gap:4px;">
-        <button class="btn btn-sm" onclick="alert('Quay lại Flow 01: Quản lý Tài khoản')">1. Tài khoản (SCR-AD-01)</button>
-        <button class="btn btn-sm" onclick="switchScreen('scr-ad-02')">2. Danh mục Học vụ (SCR-AD-02)</button>
-        <span class="btn btn-sm btn-primary">3. Cấu hình AI (SCR-AD-03)</span>
+      <div class="metric-card">
+        <p class="metric-label">Lớp đã kích hoạt đầy đủ 4 AI</p>
+        <p class="metric-value success" style="font-size:18px;">24 / 24 lớp (100%)</p>
+        <p class="metric-note success">RAG, Barem, Quiz, Roadmap</p>
       </div>
-    </div>
-    <div style="display:flex;align-items:center;gap:12px;">
-      <span class="badge badge-green">● 9/9 Services Healthy</span>
-      <button class="btn btn-primary btn-sm" onclick="openModal('modal-save-config')">💾 Lưu Cấu hình</button>
-    </div>
-  </header>
+      <div class="metric-card">
+        <p class="metric-label">Tổng lượt đăng ký sinh viên</p>
+        <p class="metric-value">1,340 lượt</p>
+        <p class="metric-note">Trung bình 56 SV / lớp</p>
+      </div>
+    </section>
 
-  <main style="max-width:1440px;margin:0 auto;padding:24px 32px 48px;">
-    <div style="margin-bottom:20px;">
-      <h1 style="font-size:20px;font-weight:700;color:var(--hust-ink);letter-spacing:-0.2px;">Cấu hình Tính năng AI &amp; Giám sát Hạ tầng Microservices</h1>
-      <p style="font-size:13px;color:var(--hust-secondary);margin-top:2px;">Quản lý cờ tính năng 2 cấp, hạn mức sử dụng và sức khỏe 9 microservices.</p>
+    <!-- 4 Sub-tabs Bar (AdminCatalogPage.tsx lines 542-606) -->
+    <div class="catalog-subtabs-bar">
+      <div class="catalog-subtabs" role="tablist">
+        <button type="button" class="catalog-subtab active" onclick="switchCatalogSubTab('sub-classes', this)">
+          Phân lớp học phần <span class="subtab-count">24</span>
+        </button>
+        <button type="button" class="catalog-subtab" onclick="switchCatalogSubTab('sub-courses', this)">
+          Danh mục Môn học gốc <span class="subtab-count">8</span>
+        </button>
+        <button type="button" class="catalog-subtab" onclick="switchCatalogSubTab('sub-semesters', this)">
+          Danh mục Học kỳ đào tạo <span class="subtab-count">3</span>
+        </button>
+        <button type="button" class="catalog-subtab" onclick="switchCatalogSubTab('sub-depts', this)">
+          Danh mục Khoa / Viện <span class="subtab-count">4</span>
+        </button>
+      </div>
+      <div id="subtab-action-slot"></div>
     </div>
 
-    <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:24px;">
-      <!-- Left: 4 Feature Flags & 4 Quotas -->
-      <div style="display:flex;flex-direction:column;gap:16px;">
-        <div class="card" style="padding:18px;">
-          <h2 style="font-size:14.5px;font-weight:700;margin-bottom:12px;">1. Công tắc Tính năng AI (2 Cấp: Global &amp; Class Whitelist)</h2>
-          <div style="display:flex;flex-direction:column;gap:12px;">
-            <div style="padding:12px;background:var(--hust-support);border-radius:6px;display:flex;justify-content:space-between;align-items:center;">
-              <div>
-                <div style="font-weight:600;">🤖 Trợ giảng AI Hỏi đáp RAG (MD.TGAR)</div>
-                <div style="font-size:11.5px;color:var(--hust-secondary);">Áp dụng: <span class="badge badge-blue">ALL (Toàn bộ lớp mở)</span></div>
-              </div>
-              <span class="badge badge-green">ĐANG BẬT</span>
-            </div>
-            <div style="padding:12px;background:var(--hust-support);border-radius:6px;display:flex;justify-content:space-between;align-items:center;">
-              <div>
-                <div style="font-weight:600;">📝 Sinh đề &amp; Ngân hàng Trắc nghiệm AI (MD.QLTN)</div>
-                <div style="font-size:11.5px;color:var(--hust-secondary);">Áp dụng: <span class="badge badge-blue">ALL (Toàn bộ lớp mở)</span></div>
-              </div>
-              <span class="badge badge-green">ĐANG BẬT</span>
-            </div>
-            <div style="padding:12px;background:var(--hust-support);border-radius:6px;display:flex;justify-content:space-between;align-items:center;">
-              <div>
-                <div style="font-weight:600;">✍️ Chấm bài Tự luận AI theo Barem (MD.CBTL)</div>
-                <div style="font-size:11.5px;color:var(--hust-secondary);">Áp dụng: <span class="badge badge-neutral">154321</span> <span class="badge badge-neutral">154322</span></div>
-              </div>
-              <span class="badge badge-green">ĐANG BẬT</span>
-            </div>
-            <div style="padding:12px;background:var(--hust-support);border-radius:6px;display:flex;justify-content:space-between;align-items:center;">
-              <div>
-                <div style="font-weight:600;">🧭 Lộ trình Học tập Cá nhân hóa AI (MD.LTHT)</div>
-                <div style="font-size:11.5px;color:var(--hust-secondary);">Khi tắt sẽ hiển thị nhãn <em>"Tạm ngưng / Bảo trì"</em></div>
-              </div>
-              <span class="badge badge-green">ĐANG BẬT</span>
-            </div>
+    <!-- SUB-TAB 1: PHÂN LỚP HỌC PHẦN (Figma 53:1228) -->
+    <div id="sub-classes" class="subtab-pane active">
+      <section class="table-card">
+        <div class="table-toolbar">
+          <label class="search-box-h8">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#78716C" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" placeholder="Tìm kiếm môn học, mã lớp hoặc giảng viên...">
+          </label>
+          <div style="display:flex;align-items:center;gap:20px;">
+            <select style="border:none;background:transparent;font-size:12px;color:var(--hust-secondary);outline:none;">
+              <option>Tất cả Khoa / Viện</option>
+              <option>Trường Công nghệ Thông tin &amp; Truyền thông</option>
+              <option>Trường Điện - Điện tử</option>
+            </select>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--hust-secondary);cursor:pointer;">
+              <input type="checkbox" checked style="accent-color:var(--hust-action);width:14px;height:14px;">
+              <span>Chỉ xem lớp đang mở</span>
+            </label>
           </div>
         </div>
 
-        <div class="card" style="padding:18px;">
-          <h2 style="font-size:14.5px;font-weight:700;margin-bottom:12px;">2. Tham số Hạn mức Vận hành (Quotas)</h2>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-            <div>
-              <label class="label">Hạn mức hỏi RAG (SV)</label>
-              <input class="input input-mono" type="number" value="50">
-            </div>
-            <div>
-              <label class="label">Sinh trắc nghiệm AI tối đa / lần</label>
-              <input class="input input-mono" type="number" value="30">
-            </div>
-            <div>
-              <label class="label">Tạo lộ trình mới / học kỳ</label>
-              <input class="input input-mono" type="number" value="3">
-            </div>
-            <div>
-              <label class="label">Dung lượng tệp PDF tối đa (MB)</label>
-              <input class="input input-mono" type="number" value="50">
-            </div>
-          </div>
-        </div>
-      </div>
+        <div style="overflow-x:auto;">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th style="width:330px;">MÃ HỌC PHẦN &amp; TÊN MÔN HỌC</th>
+                <th style="width:120px;">MÃ LỚP KỲ</th>
+                <th style="width:230px;">GIẢNG VIÊN PHỤ TRÁCH</th>
+                <th style="width:140px;">SĨ SỐ SINH VIÊN</th>
+                <th style="width:250px;">MÔ-ĐUN AI ĐANG KÍCH HOẠT</th>
+                <th style="width:266px;text-align:right;">QUẢN LÝ LỚP HỌC</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Row 1: CS101 • 148290 (53:1231) -->
+              <tr>
+                <td>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="1.8"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M8 7h6"/></svg>
+                    <div>
+                      <div style="font-size:13px;font-weight:700;color:var(--hust-ink);">CS101 — Cấu trúc Dữ liệu &amp; Giải thuật</div>
+                      <div style="font-size:11px;color:var(--hust-placeholder);">(3 tín chỉ)</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span style="background:var(--hust-support);padding:2px 6px;border-radius:4px;font-size:11px;font-weight:700;color:var(--hust-ink);">Mã: 148290</span>
+                </td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="width:28px;height:28px;border-radius:50%;background:var(--hust-support);border:1px solid var(--hust-subtle);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--hust-secondary);">VA</span>
+                    <div>
+                      <div style="font-size:13px;font-weight:600;">TS. Nguyễn Văn An</div>
+                      <div style="font-size:11px;color:var(--hust-placeholder);">Khoa KHMT • SoICT</div>
+                    </div>
+                  </div>
+                </td>
+                <td style="font-weight:500;">58 / 60 sinh viên</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="display:flex;gap:4px;">
+                      <span class="ai-icon-box" title="Trợ giảng RAG: Đã bật">R<span class="ai-icon-check">✓</span></span>
+                      <span class="ai-icon-box" title="Chấm tự luận Barem: Đã bật">B<span class="ai-icon-check">✓</span></span>
+                      <span class="ai-icon-box" title="Sinh đề trắc nghiệm: Đã bật">Q<span class="ai-icon-check">✓</span></span>
+                      <span class="ai-icon-box" title="Lộ trình cá nhân hóa: Đã bật">L<span class="ai-icon-check">✓</span></span>
+                    </div>
+                    <span style="font-size:11px;font-weight:500;color:var(--hust-success);">Full 4 AI</span>
+                  </div>
+                </td>
+                <td style="text-align:right;">
+                  <div style="display:inline-flex;align-items:center;gap:12px;">
+                    <a href="flow-01-auth-and-account-lifecycle.html" style="font-size:11px;font-weight:500;color:var(--hust-secondary);text-decoration:none;">Xem danh sách SV</a>
+                    <a href="flow-03-class-workspace-syllabus-and-materials.html" style="height:28px;padding:0 10px;border-radius:4px;border:1px solid var(--hust-action);background:#FFFFFF;font-size:11px;font-weight:600;color:var(--hust-action);display:inline-flex;align-items:center;text-decoration:none;">Vào Không gian Lớp</a>
+                  </div>
+                </td>
+              </tr>
 
-      <!-- Right: 9 Microservices Health Ping -->
-      <div class="card" style="overflow:hidden;">
-        <div style="padding:14px 18px;background:var(--hust-support);border-bottom:1px solid var(--hust-subtle);font-weight:700;">
-          Trạng thái 9 Microservices &amp; Độ trễ Kết nối
+              <!-- Row 2: IT3080 • 148291 (53:1232) -->
+              <tr>
+                <td>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="1.8"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M8 7h6"/></svg>
+                    <div>
+                      <div style="font-size:13px;font-weight:700;color:var(--hust-ink);">IT3080 — Mạng máy tính</div>
+                      <div style="font-size:11px;color:var(--hust-placeholder);">(3 tín chỉ)</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span style="background:var(--hust-support);padding:2px 6px;border-radius:4px;font-size:11px;font-weight:500;color:var(--hust-secondary);">Mã: 148291</span>
+                </td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="width:28px;height:28px;border-radius:50%;background:var(--hust-support);border:1px solid var(--hust-subtle);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--hust-secondary);">TM</span>
+                    <div>
+                      <div style="font-size:13px;font-weight:600;">PGS. Trần Thị Mai</div>
+                      <div style="font-size:11px;color:var(--hust-placeholder);">Khoa MMT &amp; TT • SoICT</div>
+                    </div>
+                  </div>
+                </td>
+                <td style="font-weight:500;">60 / 60 sinh viên</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="display:flex;gap:4px;">
+                      <span class="ai-icon-box">R<span class="ai-icon-check">✓</span></span>
+                      <span class="ai-icon-box">B<span class="ai-icon-check">✓</span></span>
+                      <span class="ai-icon-box">Q<span class="ai-icon-check">✓</span></span>
+                      <span class="ai-icon-box">L<span class="ai-icon-check">✓</span></span>
+                    </div>
+                    <span style="font-size:11px;font-weight:500;color:var(--hust-success);">Full 4 AI</span>
+                  </div>
+                </td>
+                <td style="text-align:right;">
+                  <div style="display:inline-flex;align-items:center;gap:12px;">
+                    <a href="flow-01-auth-and-account-lifecycle.html" style="font-size:11px;font-weight:500;color:var(--hust-secondary);text-decoration:none;">Xem danh sách SV</a>
+                    <a href="flow-03-class-workspace-syllabus-and-materials.html" style="height:28px;padding:0 10px;border-radius:4px;border:1px solid var(--hust-action);background:#FFFFFF;font-size:11px;font-weight:600;color:var(--hust-action);display:inline-flex;align-items:center;text-decoration:none;">Vào Không gian Lớp</a>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Row 3: IT4440 • 148292 (53:1233) -->
+              <tr>
+                <td>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#18181B" stroke-width="1.8"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M8 7h6"/></svg>
+                    <div>
+                      <div style="font-size:13px;font-weight:700;color:var(--hust-ink);">IT4440 — Kiến trúc phần mềm</div>
+                      <div style="font-size:11px;color:var(--hust-placeholder);">(4 tín chỉ)</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span style="background:var(--hust-support);padding:2px 6px;border-radius:4px;font-size:11px;font-weight:500;color:var(--hust-secondary);">Mã: 148292</span>
+                </td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span style="width:28px;height:28px;border-radius:50%;background:var(--hust-support);border:1px solid var(--hust-subtle);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:var(--hust-secondary);">ĐT</span>
+                    <div>
+                      <div style="font-size:13px;font-weight:600;">TS. Vũ Đình Tuấn</div>
+                      <div style="font-size:11px;color:var(--hust-placeholder);">Khoa KTPM • SoICT</div>
+                    </div>
+                  </div>
+                </td>
+                <td style="font-weight:500;">45 / 60 sinh viên</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="display:flex;gap:4px;">
+                      <span class="ai-icon-box">R<span class="ai-icon-check">✓</span></span>
+                      <span class="ai-icon-box">B<span class="ai-icon-check">✓</span></span>
+                      <span class="ai-icon-box">Q<span class="ai-icon-check">✓</span></span>
+                      <span class="ai-icon-box">L<span class="ai-icon-check">✓</span></span>
+                    </div>
+                    <span style="font-size:11px;font-weight:500;color:var(--hust-success);">Full 4 AI</span>
+                  </div>
+                </td>
+                <td style="text-align:right;">
+                  <div style="display:inline-flex;align-items:center;gap:12px;">
+                    <a href="flow-01-auth-and-account-lifecycle.html" style="font-size:11px;font-weight:500;color:var(--hust-secondary);text-decoration:none;">Xem danh sách SV</a>
+                    <a href="flow-03-class-workspace-syllabus-and-materials.html" style="height:28px;padding:0 10px;border-radius:4px;border:1px solid var(--hust-action);background:#FFFFFF;font-size:11px;font-weight:600;color:var(--hust-action);display:inline-flex;align-items:center;text-decoration:none;">Vào Không gian Lớp</a>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <table class="table" style="font-size:12px;">
+      </section>
+    </div>
+
+    <!-- SUB-TAB 2: DANH MỤC MÔN HỌC GỐC (AdminCatalogPage.tsx) -->
+    <div id="sub-courses" class="subtab-pane">
+      <section class="table-card">
+        <table class="admin-table">
           <thead>
-            <tr><th>Dịch vụ</th><th>Latency</th><th>Status</th></tr>
+            <tr>
+              <th>MÃ MÔN HỌC</th>
+              <th>TÊN MÔN HỌC GỐC</th>
+              <th>SỐ TÍN CHỈ (1–10)</th>
+              <th>KHOA / VIỆN QUẢN LÝ</th>
+              <th>SỐ LỚP ĐANG MỞ</th>
+            </tr>
           </thead>
           <tbody>
-            <tr><td>1. API Gateway &amp; Auth Service</td><td style="font-family:'JetBrains Mono';">12 ms</td><td><span class="badge badge-green">● Online</span></td></tr>
-            <tr><td>2. Core LMS Service</td><td style="font-family:'JetBrains Mono';">18 ms</td><td><span class="badge badge-green">● Online</span></td></tr>
-            <tr><td>3. Assessment Service (Quiz/Essay)</td><td style="font-family:'JetBrains Mono';">22 ms</td><td><span class="badge badge-green">● Online</span></td></tr>
-            <tr><td>4. AI Worker Service (RAG/LLM)</td><td style="font-family:'JetBrains Mono';">45 ms</td><td><span class="badge badge-green">● Online</span></td></tr>
-            <tr><td>5. PostgreSQL + pgvector</td><td style="font-family:'JetBrains Mono';">8 ms</td><td><span class="badge badge-green">● Online</span></td></tr>
-            <tr><td>6. Redis Cache &amp; Distributed Lock</td><td style="font-family:'JetBrains Mono';">3 ms</td><td><span class="badge badge-green">● Online</span></td></tr>
-            <tr><td>7. RabbitMQ Message Broker</td><td style="font-family:'JetBrains Mono';">9 ms</td><td><span class="badge badge-green">● Online</span></td></tr>
-            <tr><td>8. MinIO Object Storage</td><td style="font-family:'JetBrains Mono';">14 ms</td><td><span class="badge badge-green">● Online</span></td></tr>
-            <tr><td>9. External LLM Gateway</td><td style="font-family:'JetBrains Mono';">320 ms</td><td><span class="badge badge-green">● Online</span></td></tr>
+            <tr>
+              <td style="font-family:var(--font-mono);font-weight:700;">CS101</td>
+              <td style="font-weight:600;">Cấu trúc Dữ liệu &amp; Giải thuật</td>
+              <td>3 tín chỉ</td>
+              <td>Trường Công nghệ Thông tin &amp; Truyền thông</td>
+              <td>4 lớp</td>
+            </tr>
+            <tr>
+              <td style="font-family:var(--font-mono);font-weight:700;">IT3080</td>
+              <td style="font-weight:600;">Mạng máy tính</td>
+              <td>3 tín chỉ</td>
+              <td>Trường Công nghệ Thông tin &amp; Truyền thông</td>
+              <td>6 lớp</td>
+            </tr>
           </tbody>
         </table>
+      </section>
+    </div>
+
+    <!-- SUB-TAB 3: DANH MỤC HỌC KỲ ĐÀO TẠO (AdminCatalogPage.tsx) -->
+    <div id="sub-semesters" class="subtab-pane">
+      <section class="table-card">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>MÃ HỌC KỲ</th>
+              <th>TÊN ĐẦY ĐỦ</th>
+              <th>THỜI GIAN ĐÀO TẠO</th>
+              <th>TRẠNG THÁI HIỆN HÀNH (ISCURRENT)</th>
+              <th>SỐ LỚP</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="font-family:var(--font-mono);font-weight:700;">2025.2</td>
+              <td style="font-weight:600;">Học kỳ 2 năm học 2025–2026</td>
+              <td>15/02/2026 — 30/06/2026</td>
+              <td><span style="background:var(--hust-success-bg);border:1px solid var(--hust-success-border);color:var(--hust-success);padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;">✓ Học kỳ hiện tại (isCurrent)</span></td>
+              <td>24 lớp</td>
+            </tr>
+            <tr>
+              <td style="font-family:var(--font-mono);font-weight:700;">2025.1</td>
+              <td style="font-weight:600;">Học kỳ 1 năm học 2025–2026</td>
+              <td>05/09/2025 — 15/01/2026</td>
+              <td><span style="background:var(--hust-support);color:var(--hust-secondary);padding:2px 8px;border-radius:4px;font-size:11px;">Đã kết thúc</span></td>
+              <td>22 lớp</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <!-- SUB-TAB 4: DANH MỤC KHOA / VIỆN (AdminCatalogPage.tsx) -->
+    <div id="sub-depts" class="subtab-pane">
+      <section class="table-card">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>MÃ ĐƠN VỊ</th>
+              <th>TÊN KHOA / VIỆN ĐÀO TẠO</th>
+              <th>DỮ LIỆU ĐANG THAM CHIẾU</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="font-family:var(--font-mono);font-weight:700;">SOICT</td>
+              <td style="font-weight:600;">Trường Công nghệ Thông tin và Truyền thông</td>
+              <td>18 môn học • 840 tài khoản (Chặn xóa E-LM-03)</td>
+            </tr>
+            <tr>
+              <td style="font-family:var(--font-mono);font-weight:700;">SEEE</td>
+              <td style="font-weight:600;">Trường Điện - Điện tử</td>
+              <td>6 môn học • 320 tài khoản</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- =====================================================================
+     SCREEN 2: SCR-AD-03 — CẤU HÌNH AI & GIÁM SÁT HỆ THỐNG (BASE FIGMA 60:328 & AdminConfigPage.tsx)
+     ===================================================================== -->
+<div id="scr-ad-03" class="screen-pane">
+  <header class="admin-top-nav">
+    <div class="admin-nav-left">
+      <div class="admin-brand">
+        <span class="admin-brand-square"></span>
+        <span>AI Learning Platform</span>
+      </div>
+      <span class="v-sep"></span>
+      <span class="admin-console-badge">ADMIN CONSOLE</span>
+      <nav class="admin-nav-links" aria-label="Phân hệ quản trị">
+        <a href="flow-01-auth-and-account-lifecycle.html" class="admin-nav-link">Người dùng &amp; Tài khoản</a>
+        <button type="button" class="admin-nav-link" onclick="switchScreen('scr-ad-02', document.querySelectorAll('.flow-control-btn')[0])">Danh mục &amp; Lớp học</button>
+        <button type="button" class="admin-nav-link active">Cấu hình AI &amp; Hệ thống</button>
+      </nav>
+    </div>
+    <div class="admin-nav-right">
+      <div class="health-status">
+        <span class="health-dot"></span>
+        <span>Hệ thống: Bình thường</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="avatar-circle">AD</span>
+        <span style="font-size:13px;font-weight:500;">Quản trị viên Hệ thống</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <!-- Page Header (60:330 & AdminConfigPage.tsx) -->
+    <div class="admin-page-head">
+      <div>
+        <h1>Cấu hình AI &amp; Giám sát Hệ thống</h1>
+        <p>Bật/tắt phân hệ AI, đặt hạn mức vận hành và theo dõi sức khỏe các dịch vụ. Cập nhật lần cuối 28/11/2026 10:42.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" class="btn-h9-secondary">Kiểm tra kết nối</button>
+        <button type="button" class="btn-h9-primary">Lưu thay đổi cấu hình</button>
+      </div>
+    </div>
+
+    <!-- 4 Metric Cards (60:331 & AdminConfigPage.tsx lines 245-256) -->
+    <section class="metrics-row" aria-label="Chỉ số tổng quan">
+      <div class="metric-card">
+        <p class="metric-label">Nút dịch vụ trực tuyến</p>
+        <p class="metric-value success">9/9 Online</p>
+        <p class="metric-note success">Mọi dịch vụ đang hoạt động</p>
+      </div>
+      <div class="metric-card">
+        <p class="metric-label">Độ trễ trung bình</p>
+        <p class="metric-value">42 ms</p>
+        <p class="metric-note">Của lần thăm dò hiện tại</p>
+      </div>
+      <div class="metric-card">
+        <p class="metric-label">Hàng đợi RabbitMQ</p>
+        <p class="metric-value">14</p>
+        <p class="metric-note">Việc đang chờ xử lý</p>
+      </div>
+      <div class="metric-card">
+        <p class="metric-label">Điểm vector (Qdrant)</p>
+        <p class="metric-value">1,248,500</p>
+        <p class="metric-note">Đoạn tri thức đã lập chỉ mục</p>
+      </div>
+    </section>
+
+    <!-- 2-Column Layout (AdminConfigPage.tsx line 258) -->
+    <div class="config-grid">
+      <!-- Left Column: AI Flags & Quotas -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <!-- Card 1: Công tắc phân hệ AI (60:332) -->
+        <section class="config-card">
+          <div class="config-card-head">
+            <div>
+              <h2>Công tắc phân hệ AI</h2>
+              <p>Trạng thái thật của một lớp còn phụ thuộc phạm vi áp dụng và cờ cấp lớp.</p>
+            </div>
+            <span style="background:var(--hust-support);border:1px solid var(--hust-subtle);padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;color:var(--hust-secondary);">4 Modules</span>
+          </div>
+          <div>
+            <!-- Flag 1 -->
+            <div class="flag-row">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div>
+                  <div style="font-size:13px;font-weight:600;">Trợ giảng RAG Tri thức Lớp học</div>
+                  <div style="font-family:var(--font-mono);font-size:11px;color:var(--hust-placeholder);">FLAG_AI_TUTOR_RAG</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span style="font-size:12px;font-weight:500;color:var(--hust-success);">Đang bật</span>
+                  <button type="button" class="switch-btn on" onclick="this.classList.toggle('on')"><span class="switch-thumb"></span></button>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:12px;color:var(--hust-secondary);">Phạm vi áp dụng</span>
+                <select style="height:32px;border-radius:4px;border:1px solid var(--hust-subtle);background:#FFFFFF;padding:0 10px;font-size:12px;">
+                  <option selected>Toàn trường — Tất cả môn học</option>
+                  <option>Chỉ các lớp thử nghiệm</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Flag 2 -->
+            <div class="flag-row">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div>
+                  <div style="font-size:13px;font-weight:600;">Chấm điểm Tự luận OCR &amp; Rubric</div>
+                  <div style="font-family:var(--font-mono);font-size:11px;color:var(--hust-placeholder);">FLAG_AI_ESSAY_GRADING</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span style="font-size:12px;font-weight:500;color:var(--hust-success);">Đang bật</span>
+                  <button type="button" class="switch-btn on" onclick="this.classList.toggle('on')"><span class="switch-thumb"></span></button>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:12px;color:var(--hust-secondary);">Phạm vi áp dụng</span>
+                <select style="height:32px;border-radius:4px;border:1px solid var(--hust-subtle);background:#FFFFFF;padding:0 10px;font-size:12px;">
+                  <option>Toàn trường — Tất cả môn học</option>
+                  <option selected>Chỉ các lớp thử nghiệm</option>
+                </select>
+                <span class="scope-chip">148290 <button type="button">✕</button></span>
+                <span class="scope-chip">148291 <button type="button">✕</button></span>
+                <button type="button" style="height:28px;padding:0 8px;border-radius:6px;border:1px dashed var(--hust-line);background:#FFFFFF;font-size:12px;color:var(--hust-secondary);cursor:pointer;">+ Thêm lớp thử nghiệm</button>
+              </div>
+            </div>
+
+            <!-- Flag 3 -->
+            <div class="flag-row">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div>
+                  <div style="font-size:13px;font-weight:600;">Sinh đề thi Trắc nghiệm chuẩn Bloom</div>
+                  <div style="font-family:var(--font-mono);font-size:11px;color:var(--hust-placeholder);">FLAG_AI_QUIZ_GEN</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span style="font-size:12px;font-weight:500;color:var(--hust-success);">Đang bật</span>
+                  <button type="button" class="switch-btn on" onclick="this.classList.toggle('on')"><span class="switch-thumb"></span></button>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:12px;color:var(--hust-secondary);">Phạm vi áp dụng</span>
+                <select style="height:32px;border-radius:4px;border:1px solid var(--hust-subtle);background:#FFFFFF;padding:0 10px;font-size:12px;">
+                  <option selected>Toàn trường — Tất cả môn học</option>
+                  <option>Chỉ các lớp thử nghiệm</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Flag 4 -->
+            <div class="flag-row">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div>
+                  <div style="font-size:13px;font-weight:600;">Đánh giá Năng lực &amp; Lộ trình Thích ứng</div>
+                  <div style="font-family:var(--font-mono);font-size:11px;color:var(--hust-placeholder);">FLAG_AI_LEARNING_PATH</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span style="font-size:12px;font-weight:500;color:var(--hust-success);">Đang bật</span>
+                  <button type="button" class="switch-btn on" onclick="this.classList.toggle('on')"><span class="switch-thumb"></span></button>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:12px;color:var(--hust-secondary);">Phạm vi áp dụng</span>
+                <select style="height:32px;border-radius:4px;border:1px solid var(--hust-subtle);background:#FFFFFF;padding:0 10px;font-size:12px;">
+                  <option>Toàn trường — Tất cả môn học</option>
+                  <option selected>Chỉ các lớp thử nghiệm</option>
+                </select>
+                <span class="scope-chip">148290 <button type="button">✕</button></span>
+                <button type="button" style="height:28px;padding:0 8px;border-radius:6px;border:1px dashed var(--hust-line);background:#FFFFFF;font-size:12px;color:var(--hust-secondary);cursor:pointer;">+ Thêm lớp thử nghiệm</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 2: Hạn mức vận hành (60:333 & AdminConfigPage.tsx line 339) -->
+        <section class="config-card">
+          <div class="config-card-head">
+            <div>
+              <h2>Hạn mức vận hành</h2>
+              <p>Giá trị lưu thành công có hiệu lực ngay, không cần khởi động lại.</p>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:20px;">
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <label style="font-size:12px;font-weight:600;">Hạn ngạch RAG mỗi Sinh viên</label>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <input class="modal-input" type="number" value="50">
+                <span style="font-size:12px;color:var(--hust-secondary);white-space:nowrap;">câu/ngày</span>
+              </div>
+              <span style="font-size:11px;color:var(--hust-placeholder);">Từ 1 đến 200 câu/ngày • mặc định 50</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <label style="font-size:12px;font-weight:600;">Kích thước file Bài nộp Tự luận (SV)</label>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <input class="modal-input" type="number" value="20">
+                <span style="font-size:12px;color:var(--hust-secondary);white-space:nowrap;">MB/file</span>
+              </div>
+              <span style="font-size:11px;color:var(--hust-placeholder);">Từ 1 đến 50 MB/file • mặc định 20</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <label style="font-size:12px;font-weight:600;">Kích thước Giáo trình RAG (GV)</label>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <input class="modal-input" type="number" value="50">
+                <span style="font-size:12px;color:var(--hust-secondary);white-space:nowrap;">MB/file</span>
+              </div>
+              <span style="font-size:11px;color:var(--hust-placeholder);">Từ 5 đến 100 MB/file • mặc định 50</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <label style="font-size:12px;font-weight:600;">Số lần Thử lại tối đa (Worker Retry)</label>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <input class="modal-input" type="number" value="3">
+                <span style="font-size:12px;color:var(--hust-secondary);white-space:nowrap;">lần thử</span>
+              </div>
+              <span style="font-size:11px;color:var(--hust-placeholder);">Từ 1 đến 10 lần thử • mặc định 3</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: 9 Services Health & Audit Log (60:334, 60:335) -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <section class="config-card">
+          <div class="config-card-head">
+            <div>
+              <h2>Sức khỏe 9 nút dịch vụ</h2>
+              <p>Thăm dò lúc 28/11/2026 14:30:00</p>
+            </div>
+          </div>
+          <ul style="list-style:none;">
+            <li style="padding:10px 20px;border-bottom:1px solid var(--hust-support);display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="health-dot"></span>
+                <div>
+                  <div style="font-size:13px;font-weight:500;">auth-service <span style="font-family:var(--font-mono);font-size:11px;color:var(--hust-placeholder);">:8001</span></div>
+                  <div style="font-size:11px;color:var(--hust-secondary);">RAM: 210MB</div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:12px;font-weight:500;color:var(--hust-success);">Hoạt động</div>
+                <div style="font-size:11px;color:var(--hust-placeholder);">16 ms</div>
+              </div>
+            </li>
+            <li style="padding:10px 20px;border-bottom:1px solid var(--hust-support);display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="health-dot"></span>
+                <div>
+                  <div style="font-size:13px;font-weight:500;">course-service <span style="font-family:var(--font-mono);font-size:11px;color:var(--hust-placeholder);">:8002</span></div>
+                  <div style="font-size:11px;color:var(--hust-secondary);">DB: 18/50 conn</div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:12px;font-weight:500;color:var(--hust-success);">Hoạt động</div>
+                <div style="font-size:11px;color:var(--hust-placeholder);">24 ms</div>
+              </div>
+            </li>
+            <li style="padding:10px 20px;border-bottom:1px solid var(--hust-support);display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="health-dot"></span>
+                <div>
+                  <div style="font-size:13px;font-weight:500;">ai-tutor-rag <span style="font-family:var(--font-mono);font-size:11px;color:var(--hust-placeholder);">:8003</span></div>
+                  <div style="font-size:11px;color:var(--hust-secondary);">Active: 86 sess</div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:12px;font-weight:500;color:var(--hust-success);">Hoạt động</div>
+                <div style="font-size:11px;color:var(--hust-placeholder);">110 ms</div>
+              </div>
+            </li>
+            <li style="padding:10px 20px;border-bottom:1px solid var(--hust-support);display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="health-dot"></span>
+                <div>
+                  <div style="font-size:13px;font-weight:500;">ai-essay-worker <span style="font-family:var(--font-mono);font-size:11px;color:var(--hust-placeholder);">:8004</span></div>
+                  <div style="font-size:11px;color:var(--hust-secondary);">Queue: 4 jobs • OCR: 1.8s</div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:12px;font-weight:500;color:var(--hust-success);">Hoạt động</div>
+                <div style="font-size:11px;color:var(--hust-placeholder);">145 ms</div>
+              </div>
+            </li>
+            <li style="padding:10px 20px;border-bottom:1px solid var(--hust-support);display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="health-dot"></span>
+                <div>
+                  <div style="font-size:13px;font-weight:500;">ai-quiz-worker <span style="font-family:var(--font-mono);font-size:11px;color:var(--hust-placeholder);">:8005</span></div>
+                  <div style="font-size:11px;color:var(--hust-secondary);">Queue: 1 job • LLM: 2.1s</div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:12px;font-weight:500;color:var(--hust-success);">Hoạt động</div>
+                <div style="font-size:11px;color:var(--hust-placeholder);">120 ms</div>
+              </div>
+            </li>
+            <li style="padding:10px 20px;border-bottom:1px solid var(--hust-support);display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="health-dot"></span>
+                <div>
+                  <div style="font-size:13px;font-weight:500;">ai-learning-path <span style="font-family:var(--font-mono);font-size:11px;color:var(--hust-placeholder);">:8006</span></div>
+                  <div style="font-size:11px;color:var(--hust-secondary);">Cache: 89% hit</div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:12px;font-weight:500;color:var(--hust-success);">Hoạt động</div>
+                <div style="font-size:11px;color:var(--hust-placeholder);">38 ms</div>
+              </div>
+            </li>
+            <li style="padding:10px 20px;border-bottom:1px solid var(--hust-support);display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="health-dot"></span>
+                <div>
+                  <div style="font-size:13px;font-weight:500;">RabbitMQ Broker <span style="font-family:var(--font-mono);font-size:11px;color:var(--hust-placeholder);">:5672</span></div>
+                  <div style="font-size:11px;color:var(--hust-secondary);">Queues: 3 • Ack: 35 m/s</div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:12px;font-weight:500;color:var(--hust-success);">Hoạt động</div>
+                <div style="font-size:11px;color:var(--hust-placeholder);">8 ms</div>
+              </div>
+            </li>
+            <li style="padding:10px 20px;border-bottom:1px solid var(--hust-support);display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="health-dot"></span>
+                <div>
+                  <div style="font-size:13px;font-weight:500;">Qdrant Vector DB <span style="font-family:var(--font-mono);font-size:11px;color:var(--hust-placeholder);">:6333</span></div>
+                  <div style="font-size:11px;color:var(--hust-secondary);">Vecs: 1.2M • RAM: 4.8GB</div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:12px;font-weight:500;color:var(--hust-success);">Hoạt động</div>
+                <div style="font-size:11px;color:var(--hust-placeholder);">18 ms</div>
+              </div>
+            </li>
+            <li style="padding:10px 20px;display:flex;align-items:center;justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="health-dot"></span>
+                <div>
+                  <div style="font-size:13px;font-weight:500;">MinIO S3 Storage <span style="font-family:var(--font-mono);font-size:11px;color:var(--hust-placeholder);">:9000</span></div>
+                  <div style="font-size:11px;color:var(--hust-secondary);">Used: 86.4GB • I/O: 8.5M/s</div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:12px;font-weight:500;color:var(--hust-success);">Hoạt động</div>
+                <div style="font-size:11px;color:var(--hust-placeholder);">12 ms</div>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Audit Log Card (60:335 & AdminConfigPage.tsx line 401) -->
+        <section class="config-card">
+          <div class="config-card-head">
+            <h2>Nhật ký kiểm toán gần đây</h2>
+          </div>
+          <ul style="list-style:none;">
+            <li style="padding:10px 20px;border-bottom:1px solid var(--hust-support);">
+              <div style="font-family:var(--font-mono);font-size:12px;font-weight:500;">UPDATE_QUOTA_RAG_DAILY = 50</div>
+              <div style="font-size:11px;color:var(--hust-secondary);margin-top:2px;">Quản trị viên Hệ thống (ADMIN01) • 28/11/2026 10:42</div>
+            </li>
+            <li style="padding:10px 20px;">
+              <div style="font-family:var(--font-mono);font-size:12px;font-weight:500;">ENABLE_FLAG_AI_LEARNING_PATH (Scope: 148290)</div>
+              <div style="font-size:11px;color:var(--hust-secondary);margin-top:2px;">Quản trị viên Hệ thống (ADMIN01) • 28/11/2026 09:18</div>
+            </li>
+          </ul>
+        </section>
       </div>
     </div>
   </main>
 </div>
 
-<!-- ===================================================================== -->
-<!-- MODALS FOR FLOW 02                                                    -->
-<!-- ===================================================================== -->
-
-<!-- Modal 1: Mở lớp học phần mới (SCR-AD-02-M1) -->
-<div class="modal-backdrop" id="modal-open-class" onclick="closeOnBackdrop(event, 'modal-open-class')">
-  <div class="modal-card">
+<!-- =====================================================================
+     MODAL SCR-AD-02-M1: OPEN COURSE CLASS DIALOG (BASE FIGMA 53:1464 / 53:1727 & OpenCourseClassDialog.tsx)
+     ===================================================================== -->
+<div id="modal-open-class" class="modal-backdrop">
+  <div class="modal-dialog">
     <div class="modal-head">
-      <h3 style="font-size:16px;font-weight:700;">Mở Lớp Học phần Mới</h3>
-      <button class="btn btn-sm" onclick="closeModal('modal-open-class')">✕</button>
+      <div>
+        <h3>Mở lớp học phần mới &amp; Phân công giảng viên</h3>
+        <p>Tạo không gian lớp học theo học kỳ, phân công cán bộ giảng dạy và kích hoạt các tính năng AI.</p>
+      </div>
+      <button type="button" class="modal-close" onclick="closeModal('modal-open-class')">✕</button>
     </div>
     <div class="modal-body">
-      <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:12px;">
-        <div>
-          <label class="label">Mã lớp học phần</label>
-          <input class="input input-mono" type="text" value="154323">
-        </div>
-        <div>
-          <label class="label">Học phần gốc</label>
-          <select class="select"><option>IT4409 — Công nghệ Web (3 TC)</option><option>IT3080 — Mạng máy tính (3 TC)</option></select>
-        </div>
-      </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <div>
-          <label class="label">Học kỳ đào tạo</label>
-          <select class="select"><option>Học kỳ 2026.1 (Hiện hành)</option></select>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label style="font-size:12px;font-weight:600;">Học kỳ đào tạo *</label>
+          <select class="modal-input">
+            <option>Học kỳ 2025.2 (Kỳ 2 năm 2025-2026)</option>
+            <option>Học kỳ 2025.1</option>
+          </select>
         </div>
-        <div>
-          <label class="label">Sĩ số tối đa</label>
-          <input class="input input-mono" type="number" value="60">
-        </div>
-      </div>
-      <div>
-        <label class="label">Giảng viên phụ trách</label>
-        <select class="select"><option>PGS.TS. Trần Đình Khang (GV0102)</option><option>TS. Nguyễn Hồng Quang (GV0108)</option></select>
-      </div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn" onclick="closeModal('modal-open-class')">Hủy</button>
-      <button class="btn btn-primary" onclick="alert('Đã mở lớp học phần thành công!'); closeModal('modal-open-class');">Tạo lớp học phần</button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal 2: Ghi danh Sinh viên (SCR-AD-02-M2) -->
-<div class="modal-backdrop" id="modal-enroll" onclick="closeOnBackdrop(event, 'modal-enroll')">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 style="font-size:16px;font-weight:700;">Ghi danh Sinh viên vào Lớp 154321</h3>
-      <button class="btn btn-sm" onclick="closeModal('modal-enroll')">✕</button>
-    </div>
-    <div class="modal-body">
-      <div>
-        <label class="label">Thêm lẻ 1 Sinh viên (MSSV hoặc Email)</label>
-        <div style="display:flex;gap:8px;">
-          <input class="input" type="text" placeholder="Nhập MSSV (vd: 20204921)...">
-          <button class="btn btn-primary">+ Ghi danh</button>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label style="font-size:12px;font-weight:600;">Khoa / Viện quản lý</label>
+          <input class="modal-input" type="text" readonly style="background:var(--hust-support);color:var(--hust-placeholder);" value="Trường Công nghệ Thông tin & TT (SoICT)">
         </div>
       </div>
-      <div style="padding:12px;background:var(--hust-support);border:1px dashed var(--hust-line);border-radius:6px;display:flex;justify-content:space-between;align-items:center;">
-        <div>
-          <div style="font-weight:600;font-size:12.5px;">Hoặc tải tệp Excel danh sách sinh viên</div>
-          <div style="font-size:11.5px;color:var(--hust-secondary);">Tối đa 500 dòng • Tự kiểm tra trần sĩ số 60 SV</div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label style="font-size:12px;font-weight:600;">Môn học / Học phần trong Danh mục *</label>
+          <select class="modal-input">
+            <option>IT4010 — Mạng máy tính (3 tín chỉ)</option>
+            <option>CS101 — Cấu trúc Dữ liệu &amp; Giải thuật (3 tín chỉ)</option>
+            <option>IT4440 — Kiến trúc phần mềm (4 tín chỉ)</option>
+          </select>
         </div>
-        <button class="btn btn-sm">Chọn file .xlsx</button>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label style="font-size:12px;font-weight:600;">Giảng viên phụ trách chính *</label>
+          <select class="modal-input">
+            <option>TS. Nguyễn Văn Hùng • hung.nv@hust.edu.vn (Khoa MMT &amp; TT)</option>
+            <option>TS. Nguyễn Văn An • an.nv@hust.edu.vn (Khoa KHMT)</option>
+          </select>
+        </div>
       </div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn" onclick="closeModal('modal-enroll')">Đóng</button>
-    </div>
-  </div>
-</div>
 
-<!-- Modal 3: Bàn giao Giảng viên giữa kỳ (SCR-AD-02-M1) -->
-<div class="modal-backdrop" id="modal-handover" onclick="closeOnBackdrop(event, 'modal-handover')">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 style="font-size:16px;font-weight:700;">Bàn giao Giảng viên Phụ trách Lớp</h3>
-      <button class="btn btn-sm" onclick="closeModal('modal-handover')">✕</button>
-    </div>
-    <div class="modal-body">
-      <p style="font-size:13px;">Lớp: <strong>154321 — IT4409</strong> (Hiện tại: PGS.TS. Trần Đình Khang)</p>
-      <div>
-        <label class="label">Chọn Giảng viên mới thay thế</label>
-        <select class="select"><option>TS. Nguyễn Hồng Quang (GV0108)</option></select>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label style="font-size:12px;font-weight:600;">Mã lớp học phần *</label>
+          <input class="modal-input" type="text" value="IT4010-01">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label style="font-size:12px;font-weight:600;">Tên hiển thị lớp học *</label>
+          <input class="modal-input" type="text" value="Lớp Mạng máy tính — Thứ 2 Kíp 2">
+        </div>
       </div>
-      <div style="font-size:12px;color:var(--hust-warning-text);background:var(--hust-warning-bg);padding:10px;border-radius:6px;">
-        ⚠️ Hệ thống sẽ tự động giải phóng mọi phiên khóa chỉnh sửa đề thi 15 phút của giảng viên cũ.
-      </div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn" onclick="closeModal('modal-handover')">Hủy</button>
-      <button class="btn btn-primary" onclick="alert('Bàn giao giảng viên thành công!'); closeModal('modal-handover');">Xác nhận bàn giao</button>
-    </div>
-  </div>
-</div>
 
-<!-- Modal 4: Lưu trữ lớp (SCR-AD-02-M3) -->
-<div class="modal-backdrop" id="modal-archive-class" onclick="closeOnBackdrop(event, 'modal-archive-class')">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 style="font-size:16px;font-weight:700;color:var(--hust-warning-text);">Kết thúc &amp; Lưu trữ Lớp học phần</h3>
-      <button class="btn btn-sm" onclick="closeModal('modal-archive-class')">✕</button>
-    </div>
-    <div class="modal-body">
-      <p style="font-size:13px;">Xác nhận chuyển lớp <strong>154321 (IT4409)</strong> sang trạng thái Lưu trữ (Chỉ xem)?</p>
-      <div style="font-size:12px;color:var(--hust-secondary);">
-        Toàn bộ dữ liệu điểm số, bài nộp và học liệu được đóng băng bảo toàn vĩnh viễn. Chặn nộp bài và tạo hội thoại AI mới.
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label style="font-size:12px;font-weight:600;">Lịch học</label>
+          <input class="modal-input" type="text" value="Thứ 2 (Tiết 3-5)">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label style="font-size:12px;font-weight:600;">Phòng học</label>
+          <input class="modal-input" type="text" value="D9-401">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label style="font-size:12px;font-weight:600;">Sĩ số tối đa (1–300)</label>
+          <input class="modal-input" type="number" value="60">
+        </div>
       </div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn" onclick="closeModal('modal-archive-class')">Hủy</button>
-      <button class="btn btn-danger" onclick="alert('Đã lưu trữ lớp học phần!'); closeModal('modal-archive-class');">Xác nhận lưu trữ</button>
-    </div>
-  </div>
-</div>
 
-<!-- Modal 5: Xác nhận lưu Cấu hình AI (SCR-AD-03-M1) -->
-<div class="modal-backdrop" id="modal-save-config" onclick="closeOnBackdrop(event, 'modal-save-config')">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 style="font-size:16px;font-weight:700;">Lưu Cấu hình Hệ thống &amp; Cờ AI</h3>
-      <button class="btn btn-sm" onclick="closeModal('modal-save-config')">✕</button>
-    </div>
-    <div class="modal-body">
-      <p style="font-size:13px;">Áp dụng thay đổi cờ tính năng và hạn mức vào hệ thống thời gian thực.</p>
-      <div style="font-size:12px;color:var(--hust-secondary);">
-        Các tác vụ AI đang chạy trong hàng đợi RabbitMQ sẽ tiếp tục chạy đến khi hoàn tất.
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;">
+          <span style="font-weight:600;">Phương thức thêm danh sách sinh viên</span>
+          <span style="font-size:11px;color:var(--hust-placeholder);">Có thể cập nhật sau khi lớp được tạo</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div style="border:1px solid var(--hust-action);background:var(--hust-page);border-radius:8px;padding:10px;">
+            <div style="font-size:12px;font-weight:600;">● Thêm sinh viên sau (Khởi tạo lớp trống)</div>
+            <div style="font-size:11px;color:var(--hust-secondary);margin-top:2px;">Giảng viên hoặc Admin sẽ import danh sách SV sau.</div>
+          </div>
+          <div style="border:1px solid var(--hust-subtle);background:var(--hust-support);border-radius:8px;padding:10px;opacity:0.6;">
+            <div style="font-size:12px;font-weight:500;">○ Tải lên file Excel (.xlsx) <span style="background:var(--hust-subtle);padding:1px 6px;border-radius:4px;font-size:10px;font-weight:600;">Sẽ có ở GR3</span></div>
+            <div style="font-size:11px;color:var(--hust-secondary);margin-top:2px;">Tự động ánh xạ MSSV vào lớp học phần.</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;">
+          <span style="font-weight:600;">Kích hoạt các Module AI cho lớp học này</span>
+          <span style="font-size:11px;font-weight:500;color:var(--hust-success);">✓ Đồng bộ với Feature Flags</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <label style="background:#F4F4F5;border-radius:8px;padding:10px;display:flex;gap:8px;align-items:flex-start;cursor:pointer;">
+            <input type="checkbox" checked style="accent-color:var(--hust-action);margin-top:2px;">
+            <div>
+              <div style="font-size:12px;font-weight:600;">Trợ giảng RAG Tri thức</div>
+              <div style="font-size:11px;color:var(--hust-secondary);">Hỏi đáp tài liệu giáo trình và slide bài giảng của lớp.</div>
+            </div>
+          </label>
+          <label style="background:#F4F4F5;border-radius:8px;padding:10px;display:flex;gap:8px;align-items:flex-start;cursor:pointer;">
+            <input type="checkbox" checked style="accent-color:var(--hust-action);margin-top:2px;">
+            <div>
+              <div style="font-size:12px;font-weight:600;">Chấm Tự luận theo Rubric</div>
+              <div style="font-size:11px;color:var(--hust-secondary);">AI hỗ trợ chấm trước, giảng viên phê duyệt Teacher-in-the-loop.</div>
+            </div>
+          </label>
+          <label style="background:#F4F4F5;border-radius:8px;padding:10px;display:flex;gap:8px;align-items:flex-start;cursor:pointer;">
+            <input type="checkbox" checked style="accent-color:var(--hust-action);margin-top:2px;">
+            <div>
+              <div style="font-size:12px;font-weight:600;">Sinh đề thi Trắc nghiệm</div>
+              <div style="font-size:11px;color:var(--hust-secondary);">Tự động sinh đề theo ma trận Bloom từ tài liệu nạp.</div>
+            </div>
+          </label>
+          <label style="background:#F4F4F5;border-radius:8px;padding:10px;display:flex;gap:8px;align-items:flex-start;cursor:pointer;">
+            <input type="checkbox" checked style="accent-color:var(--hust-action);margin-top:2px;">
+            <div>
+              <div style="font-size:12px;font-weight:600;">Đánh giá Năng lực &amp; Lộ trình</div>
+              <div style="font-size:11px;color:var(--hust-secondary);">Chẩn đoán điểm yếu kiến thức và mở bài kiểm tra vượt cấp.</div>
+            </div>
+          </label>
+        </div>
       </div>
     </div>
     <div class="modal-foot">
-      <button class="btn" onclick="closeModal('modal-save-config')">Hủy</button>
-      <button class="btn btn-primary" onclick="alert('Đã cập nhật cấu hình hệ thống thành công!'); closeModal('modal-save-config');">Áp dụng cấu hình</button>
+      <button type="button" class="btn-h9-secondary" onclick="closeModal('modal-open-class')">Hủy bỏ</button>
+      <button type="button" class="btn-h9-primary" onclick="closeModal('modal-open-class')">+ Mở lớp học phần &amp; Cấp phát không gian</button>
     </div>
   </div>
 </div>
 
 <script>
-  function switchScreen(screenId) {
+  function switchScreen(id, btn) {
     document.querySelectorAll('.screen-pane').forEach(el => el.classList.remove('active'));
-    document.getElementById(screenId).classList.add('active');
-    document.querySelectorAll('.flow-control-btn').forEach(btn => btn.classList.remove('active'));
-    if (screenId === 'scr-ad-02') document.querySelectorAll('.flow-control-btn')[0].classList.add('active');
-    if (screenId === 'scr-ad-03') document.querySelectorAll('.flow-control-btn')[1].classList.add('active');
+    document.querySelectorAll('.flow-control-btn').forEach(el => el.classList.remove('active'));
+    const target = document.getElementById(id);
+    if (target) target.classList.add('active');
+    if (btn) btn.classList.add('active');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-
-  function openModal(id) { document.getElementById(id).classList.add('open'); }
-  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-  function closeOnBackdrop(e, id) { if (e.target.id === id) closeModal(id); }
-
-  function switchCatalogTab(tab) {
-    document.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('tab-' + tab).classList.add('active');
+  function switchCatalogSubTab(id, btn) {
+    document.querySelectorAll('.subtab-pane').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.catalog-subtab').forEach(el => el.classList.remove('active'));
+    const target = document.getElementById(id);
+    if (target) target.classList.add('active');
+    if (btn) btn.classList.add('active');
   }
+  function openModal(id) {
+    const m = document.getElementById(id);
+    if (m) m.classList.add('open');
+  }
+  function closeModal(id) {
+    const m = document.getElementById(id);
+    if (m) m.classList.remove('open');
+  }
+  document.querySelectorAll('.modal-backdrop').forEach(b => {
+    b.addEventListener('click', e => {
+      if (e.target === b) b.classList.remove('open');
+    });
+  });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-backdrop.open').forEach(b => b.classList.remove('open'));
+    }
+  });
 </script>
 </body>
 </html>

@@ -43,10 +43,18 @@ export function fileTypeOf(fileName: string): material_file_type | null {
  * Giải mã lại rồi KIỂM: nếu chuỗi vào đã là UTF-8 đúng (thư viện đổi mặc định ở
  * bản sau, hoặc bên gọi khác), việc giải mã lại sinh ký tự thay thế `U+FFFD` —
  * khi đó giữ nguyên chuỗi gốc. Tên thuần ASCII đi qua không đổi.
+ *
+ * Luôn `normalize('NFC')` ở bước cuối — phát hiện thật 2026-11-28: macOS lưu
+ * tên tệp theo dạng tổ hợp NFD (`ư` = `u` + dấu móc rời U+031B), và trình
+ * duyệt gửi nguyên dạng đó lên. Giải mã lại bảng mã KHÔNG tự đổi dạng tổ hợp,
+ * nên "Chương 1.pdf" tải từ máy Mac bị lưu và hiển thị sai thành "Chuương
+ * 1.pdf" ở mọi nơi dùng lại tên tệp (nhãn trích dẫn, tiêu đề "Dựa trên...").
+ * NFC là dạng duy nhất hiển thị đúng trên mọi hệ điều hành và font.
  */
 export function decodeUploadFileName(raw: string): string {
   const reDecoded = Buffer.from(raw, 'latin1').toString('utf8');
-  return reDecoded.includes('�') ? raw : reDecoded;
+  const fixed = reDecoded.includes('�') ? raw : reDecoded;
+  return fixed.normalize('NFC');
 }
 
 /**

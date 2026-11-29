@@ -7,7 +7,6 @@ import DashboardRoute from '@/routes/DashboardRoute';
 import ClassWorkspaceRoute from '@/routes/ClassWorkspaceRoute';
 import AdminConfigRoute from '@/routes/AdminConfigRoute';
 
-import AiTutorWorkspace from '@/pages/course/AiTutorWorkspace';
 import { activateFirstPassword, getCurrentUser, login, type UserRole } from '@/api/auth';
 
 /**
@@ -68,7 +67,6 @@ export default function App() {
         <Route path="/student/courses" element={<DashboardRoute />} />
         <Route path="/instructor/courses" element={<DashboardRoute />} />
         <Route path="/classes/:classId" element={<ClassWorkspaceRoute />} />
-        <Route path="/courses/cs101/tutor" element={<AiTutorWorkspace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

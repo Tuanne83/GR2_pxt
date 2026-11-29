@@ -2,667 +2,1538 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Flow 01 — Xác thực & Vòng đời Tài khoản (MD.AUTH) • HUST AI Learning Platform</title>
+<meta name="viewport" content="width=1440, initial-scale=1.0">
+<title>Flow 01 — Xác thực & Vòng đời Tài khoản (MD.AUTH) • HUST GR2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
+    /* WARM OBSIDIAN & ALABASTER PALETTE (100% STRICT — ZERO BLUE / PURPLE / CRIMSON) */
     --hust-page: #FAFAF9;
     --hust-surface: #FFFFFF;
+    --hust-modal-head: #FCFCFB;
+    --hust-support: #F5F5F4;
+    --hust-subtle: #E7E5E4;
+    --hust-line: #D6D3D1;
+    --hust-muted: #A8A29E;
+    --hust-placeholder: #78716C;
+    --hust-secondary: #57534E;
+    --hust-checkbox: #44403C;
+    --hust-ink: #1C1917;
     --hust-action: #18181B;
     --hust-action-hover: #27272A;
-    --hust-ink: #1C1917;
-    --hust-secondary: #57534E;
-    --hust-placeholder: #78716C;
-    --hust-muted: #A8A29E;
-    --hust-line: #D6D3D1;
-    --hust-subtle: #E7E5E4;
-    --hust-support: #F5F5F4;
-    --hust-error: #B91C1C;
-    --hust-error-bg: #FEF2F2;
-    --hust-error-border: #FECACA;
+    --hust-ondark: #F4F4F5;
+
+    /* 3 Functional Feedback Sets */
     --hust-success: #15803D;
     --hust-success-bg: #F0FDF4;
     --hust-success-border: #BBF7D0;
+
     --hust-warning: #B45309;
-    --hust-warning-bg: #FEFCE8;
-    --hust-warning-border: #FEF08A;
-    --hust-warning-text: #854D0E;
-    --hust-info: #0369A1;
-    --hust-info-bg: #F0F9FF;
-    --hust-info-border: #BAE6FD;
+    --hust-warning-bg: #FFFBEB;
+    --hust-warning-border: #FDE68A;
+
+    --hust-error: #B91C1C;
+    --hust-error-bg: #FEF2F2;
+    --hust-error-border: #FECACA;
+
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: var(--hust-page);
+    font-family: var(--font-sans);
+    background-color: var(--hust-page);
     color: var(--hust-ink);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: 13px;
-    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
+    padding-bottom: 64px;
   }
-  /* Floating Screen Switcher for BA & Reviewers */
+
+  /* Screen Switcher Bar */
   .flow-control-bar {
-    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-    background: rgba(24, 24, 27, 0.94); backdrop-filter: blur(8px);
-    color: #FFFFFF; border-radius: 999px; padding: 6px 14px;
-    display: flex; align-items: center; gap: 8px; z-index: 1000;
-    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.4);
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 9999;
+    background: var(--hust-action); color: var(--hust-ondark);
+    padding: 6px 12px; border-radius: 999px; display: flex; align-items: center; gap: 6px;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.12);
+    max-width: 96vw; overflow-x: auto; white-space: nowrap;
   }
   .flow-control-btn {
-    background: transparent; color: #D4D4D8; border: none; padding: 6px 12px;
-    border-radius: 999px; font-size: 12px; font-weight: 500; cursor: pointer;
+    background: transparent; border: none; color: var(--hust-line);
+    font-family: var(--font-sans); font-size: 12px; font-weight: 500;
+    padding: 6px 12px; border-radius: 999px; cursor: pointer; transition: all 0.15s ease;
+  }
+  .flow-control-btn:hover { color: #FFFFFF; background: rgba(255,255,255,0.08); }
+  .flow-control-btn.active { background: #FFFFFF; color: var(--hust-action); font-weight: 600; }
+
+  .screen-pane { display: none; min-height: 900px; }
+  .screen-pane.active { display: block; }
+
+  /* =====================================================================
+     SCR-01: LOGIN SPLIT LAYOUT (1440 x 900 px — Base Figma 8:15 & LoginPage.tsx)
+     ===================================================================== */
+  .login-split {
+    display: grid;
+    grid-template-columns: 605px 1fr;
+    min-height: 900px;
+    max-width: 1440px;
+    margin: 0 auto;
+    background: var(--hust-page);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .login-editorial {
+    background: var(--hust-action);
+    padding: 64px 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 48px;
+  }
+  .login-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .login-subhead {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 22px;
+    letter-spacing: 0.05em;
+    color: var(--hust-subtle);
+  }
+  .login-intro {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .login-headline {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 38px;
+    letter-spacing: -0.02em;
+    color: var(--hust-ondark);
+  }
+  .login-desc {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 22px;
+    color: var(--hust-muted);
+  }
+  .login-term-badge {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--hust-line);
+  }
+
+  .login-workbench {
+    background: var(--hust-page);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+    gap: 16px;
+  }
+  .state-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: var(--hust-surface);
+    border: 1px solid var(--hust-subtle);
+    padding: 4px;
+    border-radius: 8px;
+  }
+  .state-pill {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 5px;
+    border: none;
+    background: transparent;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--hust-secondary);
+    cursor: pointer;
+  }
+  .state-pill.active {
+    background: var(--hust-action);
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+
+  .login-card {
+    width: 100%;
+    max-width: 400px;
+    background: var(--hust-surface);
+    border: 1px solid var(--hust-subtle);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    padding: 36px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .login-card-header h1 {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 32px;
+    color: var(--hust-ink);
+  }
+  .login-card-header p {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    color: var(--hust-secondary);
+    margin-top: 6px;
+  }
+
+  .icon-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .icon-field-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .icon-field-label {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    color: var(--hust-ink);
+  }
+  .forgot-link {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    color: var(--hust-ink);
+    text-decoration: underline;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+  .icon-input-wrap {
+    height: 44px;
+    border-radius: 6px;
+    border: 1px solid var(--hust-line);
+    background: var(--hust-surface);
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
     transition: all 0.15s;
   }
-  .flow-control-btn.active, .flow-control-btn:hover { background: #FFFFFF; color: #18181B; font-weight: 600; }
-  .screen-pane { display: none; min-height: 100vh; }
-  .screen-pane.active { display: block; }
-  /* Topbar Standard matching code/fe */
-  .app-header {
-    height: 56px; background: var(--hust-surface); border-bottom: 1px solid var(--hust-subtle);
-    display: flex; align-items: center; justify-content: space-between; padding: 0 32px;
+  .icon-input-wrap:focus-within,
+  .icon-input-wrap.focused {
+    border-color: var(--hust-action);
+    box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.15);
   }
-  .brand-group { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--hust-ink); }
-  .brand-badge {
-    width: 22px; height: 22px; background: var(--hust-action); color: #fff;
-    border-radius: 5px; display: flex; align-items: center; justify-content: center;
-    font-size: 11px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+  .icon-input-wrap.invalid {
+    border-color: var(--hust-error);
   }
-  .v-divider { width: 1px; height: 18px; background: var(--hust-subtle); margin: 0 4px; }
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    height: 36px; padding: 0 14px; border-radius: 6px; font-size: 13px; font-weight: 500;
-    cursor: pointer; border: 1px solid var(--hust-subtle); background: var(--hust-surface);
-    color: var(--hust-ink); transition: all 0.12s; text-decoration: none;
+  .icon-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 22px;
+    color: var(--hust-ink);
+    caret-color: var(--hust-action);
   }
-  .btn:hover { background: var(--hust-support); border-color: var(--hust-line); }
-  .btn-primary { background: var(--hust-action); color: #FFFFFF; border-color: var(--hust-action); font-weight: 600; }
-  .btn-primary:hover { background: var(--hust-action-hover); }
-  .btn-danger { background: var(--hust-error-bg); color: var(--hust-error); border-color: var(--hust-error-border); }
-  .btn-sm { height: 30px; padding: 0 10px; font-size: 12px; }
-  .input, .select {
-    height: 38px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--hust-line);
-    background: var(--hust-surface); color: var(--hust-ink); font-size: 13px; width: 100%;
+  .icon-input::placeholder {
+    color: var(--hust-placeholder);
+    font-weight: 400;
   }
-  .input:focus, .select:focus { outline: none; border-color: var(--hust-action); box-shadow: 0 0 0 1px var(--hust-action); }
-  .input-mono { font-family: 'JetBrains Mono', monospace; }
-  .label { display: block; font-size: 12px; font-weight: 600; color: var(--hust-ink); margin-bottom: 5px; }
-  .card {
-    background: var(--hust-surface); border: 1px solid var(--hust-subtle);
-    border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  .eye-btn {
+    background: none;
+    border: none;
+    color: var(--hust-placeholder);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
-  .table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  .table th {
-    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
-    color: var(--hust-placeholder); font-weight: 600; padding: 12px 16px;
-    background: var(--hust-support); border-bottom: 1px solid var(--hust-subtle);
+  .eye-btn:hover { color: var(--hust-ink); }
+
+  .remember-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--hust-checkbox);
+    user-select: none;
   }
-  .table td { padding: 13px 16px; border-bottom: 1px solid var(--hust-subtle); vertical-align: middle; }
-  .badge {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
+  .custom-check {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1px solid var(--hust-muted);
+    background: var(--hust-surface);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
   }
-  .badge-green { background: var(--hust-success-bg); color: var(--hust-success); border: 1px solid var(--hust-success-border); }
-  .badge-amber { background: var(--hust-warning-bg); color: var(--hust-warning-text); border: 1px solid var(--hust-warning-border); }
-  .badge-blue { background: var(--hust-info-bg); color: var(--hust-info); border: 1px solid var(--hust-info-border); }
-  .badge-red { background: var(--hust-error-bg); color: var(--hust-error); border: 1px solid var(--hust-error-border); }
-  .badge-neutral { background: var(--hust-support); color: var(--hust-secondary); border: 1px solid var(--hust-subtle); }
-  /* Modal Interactive Overlay */
+  .remember-row input:checked + .custom-check {
+    background: var(--hust-action);
+    border-color: var(--hust-action);
+  }
+
+  .btn-login-primary {
+    height: 44px;
+    width: 100%;
+    border-radius: 6px;
+    border: none;
+    background: var(--hust-action);
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s ease-out;
+  }
+  .btn-login-primary:hover { background: var(--hust-action-hover); }
+  .btn-login-primary:focus-visible { box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.15); }
+  .btn-login-primary.loading { opacity: 0.7; cursor: wait; }
+
+  .login-footer-box {
+    background: var(--hust-support);
+    border: 1px solid var(--hust-subtle);
+    border-radius: 6px;
+    padding: 12px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--hust-secondary);
+    text-align: center;
+  }
+
+  /* =====================================================================
+     SCR-AD-01: ADMIN USERS PAGE (Base Figma 53:609 & AdminUsersPage.tsx)
+     ===================================================================== */
+  .admin-top-nav {
+    height: 56px;
+    background: var(--hust-surface);
+    border-bottom: 1px solid var(--hust-subtle);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .admin-nav-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .admin-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--hust-ink);
+  }
+  .admin-brand-square {
+    width: 16px;
+    height: 16px;
+    background: var(--hust-action);
+    display: inline-block;
+  }
+  .v-sep {
+    width: 1px;
+    height: 16px;
+    background: var(--hust-subtle);
+  }
+  .admin-console-badge {
+    background: var(--hust-action);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .admin-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-left: 4px;
+  }
+  .admin-nav-link {
+    position: relative;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--hust-secondary);
+    text-decoration: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+  .admin-nav-link:hover { color: var(--hust-ink); }
+  .admin-nav-link.active {
+    color: var(--hust-action);
+    font-weight: 600;
+  }
+  .admin-nav-link.active::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--hust-action);
+  }
+  .admin-nav-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .health-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--hust-success);
+  }
+  .health-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--hust-success);
+  }
+  .compact-user-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  .compact-user-btn:hover { background: var(--hust-support); }
+  .avatar-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--hust-action);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .admin-main {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px 32px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .admin-page-head {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .admin-page-head h1 {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 24px;
+    letter-spacing: -0.4px;
+    color: var(--hust-ink);
+  }
+  .admin-page-head p {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--hust-secondary);
+    margin-top: 4px;
+  }
+
+  .btn-h9-primary {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 6px;
+    border: none;
+    background: var(--hust-action);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-h9-primary:hover { background: var(--hust-action-hover); }
+  .btn-h9-secondary {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 6px;
+    border: 1px solid var(--hust-line);
+    background: var(--hust-surface);
+    color: var(--hust-ink);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-h9-secondary:hover { background: var(--hust-support); }
+
+  /* 4 Metric Cards (108px — admin-primitives.tsx) */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .metric-card {
+    height: 108px;
+    border-radius: 8px;
+    border: 1px solid var(--hust-subtle);
+    background: var(--hust-surface);
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .metric-card.warning {
+    background: var(--hust-warning-bg);
+    border-color: var(--hust-warning-border);
+    color: var(--hust-warning);
+  }
+  .metric-label {
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+    color: var(--hust-placeholder);
+  }
+  .metric-card.warning .metric-label {
+    font-weight: 700;
+    color: var(--hust-warning);
+  }
+  .metric-value {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 28px;
+    color: var(--hust-ink);
+  }
+  .metric-value.success { color: var(--hust-success); }
+  .metric-card.warning .metric-value { color: var(--hust-warning); }
+  .metric-note {
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--hust-secondary);
+  }
+  .metric-note.success { color: var(--hust-success); }
+  .metric-card.warning .metric-note { color: var(--hust-warning); }
+
+  /* Table Card (AdminUsersPage.tsx) */
+  .table-card {
+    border-radius: 8px;
+    border: 1px solid var(--hust-subtle);
+    background: var(--hust-surface);
+    overflow: hidden;
+  }
+  .table-toolbar {
+    height: 52px;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--hust-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .toolbar-filters {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .search-box-h8 {
+    height: 32px;
+    width: 320px;
+    border-radius: 6px;
+    border: 1px solid var(--hust-line);
+    background: var(--hust-surface);
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .search-box-h8:focus-within { border-color: var(--hust-action); }
+  .search-box-h8 input {
+    border: none;
+    outline: none;
+    flex: 1;
+    font-size: 12px;
+    color: var(--hust-ink);
+    background: transparent;
+  }
+  .filter-select-h8 {
+    height: 32px;
+    border-radius: 4px;
+    border: 1px solid var(--hust-subtle);
+    background: var(--hust-surface);
+    padding: 0 28px 0 10px;
+    font-size: 12px;
+    color: var(--hust-secondary);
+    outline: none;
+  }
+
+  .admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 1310px;
+  }
+  .admin-table th {
+    height: 40px;
+    background: var(--hust-page);
+    border-bottom: 1px solid var(--hust-subtle);
+    padding: 0 16px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--hust-placeholder);
+    text-transform: uppercase;
+  }
+  .admin-table td {
+    height: 58px;
+    border-bottom: 1px solid var(--hust-subtle);
+    padding: 0 16px;
+    font-size: 12px;
+    vertical-align: middle;
+  }
+  .admin-table tr:hover td { background: rgba(250, 250, 249, 0.6); }
+
+  .user-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .user-initials {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--hust-subtle);
+    background: var(--hust-support);
+    color: var(--hust-secondary);
+    font-size: 10px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .role-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--hust-subtle);
+    background: var(--hust-support);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--hust-secondary);
+  }
+  .role-badge.instructor {
+    border-color: var(--hust-action);
+    background: var(--hust-surface);
+    color: var(--hust-ink);
+    font-weight: 600;
+  }
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .status-badge.active {
+    background: var(--hust-success-bg);
+    border: 1px solid var(--hust-success-border);
+    color: var(--hust-success);
+  }
+  .status-badge.pending {
+    background: var(--hust-warning-bg);
+    border: 1px solid var(--hust-warning-border);
+    color: var(--hust-warning);
+  }
+  .status-badge.locked {
+    background: var(--hust-error-bg);
+    border: 1px solid var(--hust-error-border);
+    color: var(--hust-error);
+  }
+
+  .icon-btn-28 {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    border: 1px solid var(--hust-subtle);
+    background: var(--hust-surface);
+    color: var(--hust-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .icon-btn-28:hover:not(:disabled) {
+    background: var(--hust-support);
+    color: var(--hust-ink);
+  }
+  .icon-btn-28:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  /* Modals (ModalShell & AddUserDialog & FirstLoginDialog) */
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(24, 24, 27, 0.55);
-    backdrop-filter: blur(2px); z-index: 2000; display: none;
-    align-items: center; justify-content: center; padding: 24px;
+    position: fixed;
+    inset: 0;
+    background: rgba(24, 24, 27, 0.55);
+    backdrop-filter: blur(2px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 24px;
   }
   .modal-backdrop.open { display: flex; }
-  .modal-card {
-    background: #FFFFFF; border: 1px solid var(--hust-subtle); border-radius: 12px;
-    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); width: 100%; max-width: 580px;
-    overflow: hidden; animation: modalPop 0.18s ease-out;
+  .modal-dialog {
+    background: var(--hust-surface);
+    border: 1px solid var(--hust-subtle);
+    border-radius: 12px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    width: 100%;
+    max-width: 480px;
+    overflow: hidden;
   }
-  @keyframes modalPop { from { opacity: 0; transform: scale(0.97) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
   .modal-head {
-    padding: 18px 24px; border-bottom: 1px solid var(--hust-subtle); background: #FCFCFB;
-    display: flex; align-items: center; justify-content: space-between;
+    min-height: 56px;
+    padding: 14px 24px;
+    background: var(--hust-modal-head);
+    border-bottom: 1px solid var(--hust-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
-  .modal-body { padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .modal-head h3 { font-size: 16px; font-weight: 700; color: var(--hust-ink); }
+  .modal-head p { font-size: 12px; color: var(--hust-secondary); margin-top: 2px; }
+  .modal-close {
+    width: 28px; height: 28px; border-radius: 6px; border: none; background: transparent;
+    color: var(--hust-placeholder); cursor: pointer; font-size: 16px;
+  }
+  .modal-close:hover { background: var(--hust-support); color: var(--hust-ink); }
+  .modal-body { padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
   .modal-foot {
-    padding: 14px 24px; border-top: 1px solid var(--hust-subtle); background: var(--hust-page);
-    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    height: 60px;
+    padding: 0 24px;
+    background: var(--hust-page);
+    border-top: 1px solid var(--hust-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .role-radiogroup {
+    display: flex;
+    height: 36px;
+    border-radius: 6px;
+    border: 1px solid var(--hust-subtle);
+    background: var(--hust-page);
+    padding: 2px;
+  }
+  .role-radio-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--hust-secondary);
+    cursor: pointer;
+  }
+  .role-radio-btn.active {
+    background: var(--hust-surface);
+    border: 1px solid var(--hust-action);
+    color: var(--hust-action);
+    font-weight: 600;
+  }
+  .modal-input {
+    height: 38px;
+    width: 100%;
+    border-radius: 6px;
+    border: 1px solid var(--hust-line);
+    background: var(--hust-surface);
+    padding: 0 12px;
+    font-size: 13px;
+    color: var(--hust-ink);
+    outline: none;
+  }
+  .modal-input:focus {
+    border-color: var(--hust-action);
+    box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.15);
   }
 </style>
 </head>
 <body>
 
-<!-- Floating Switcher -->
+<!-- Floating Screen Switcher -->
 <div class="flow-control-bar">
-  <span style="font-size:11px;color:#A1A1AA;font-weight:600;margin-right:4px;">FLOW 01:</span>
-  <button class="flow-control-btn active" onclick="switchScreen('scr-01')">1. SCR-01 Đăng nhập</button>
-  <button class="flow-control-btn" onclick="switchScreen('scr-ad-01')">2. SCR-AD-01 Quản lý Tài khoản</button>
+  <span style="font-size:11px;color:var(--hust-muted);font-weight:600;text-transform:uppercase;margin-right:4px;">Flow 01 (MD.AUTH):</span>
+  <button class="flow-control-btn active" onclick="switchScreen('scr-01', this)">1. SCR-01 (Cổng Đăng nhập • Figma 8:15)</button>
+  <button class="flow-control-btn" onclick="openModal('modal-first-login')">2. SCR-01-M1 (Đổi MK lần đầu • Figma 8:275)</button>
+  <button class="flow-control-btn" onclick="switchScreen('scr-ad-01', this)">3. SCR-AD-01 (Quản trị Tài khoản • Figma 53:609)</button>
+  <button class="flow-control-btn" onclick="switchScreen('scr-ad-01', document.querySelectorAll('.flow-control-btn')[2]); openModal('modal-add-user')">4. SCR-AD-01-M2 (Modal Thêm User • Figma 53:881)</button>
 </div>
 
-<!-- ===================================================================== -->
-<!-- SCREEN 1: SCR-01 ĐĂNG NHẬP (Chính xác 1:1 theo code/fe/LoginPage.tsx) -->
-<!-- ===================================================================== -->
+<!-- =====================================================================
+     SCREEN 1: SCR-01 — CỔNG ĐĂNG NHẬP NỘI BỘ (BASE FIGMA 8:15 & LoginPage.tsx)
+     ===================================================================== -->
 <div id="scr-01" class="screen-pane active">
-  <div style="display:flex;min-height:100vh;">
-    <!-- Left Hero Column (605px matching LoginPage.tsx) -->
-    <div style="width:605px;background:var(--hust-action);color:#FAFAFA;padding:64px 48px;display:flex;flex-direction:column;justify-content:space-between;flex-shrink:0;">
-      <div>
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:32px;">
-          <div style="width:36px;height:36px;border-radius:8px;background:#FFF;color:#18181B;display:flex;align-items:center;justify-content:center;font-weight:800;font-family:'JetBrains Mono';">BK</div>
-          <div>
-            <div style="font-weight:700;font-size:15px;letter-spacing:0.5px;">ĐẠI HỌC BÁCH KHOA HÀ NỘI</div>
-            <div style="font-size:11px;color:#A1A1AA;letter-spacing:0.7px;">CỔNG HỌC TẬP &amp; KHẢO THÍ SỐ TÍCH HỢP AI</div>
-          </div>
+  <div class="login-split">
+    <!-- Left Column (42% — 605px): Institutional editorial (8:16) -->
+    <aside class="login-editorial">
+      <div class="login-identity">
+        <!-- HUST • Official monochrome wordmark (154 x 30.4 px) -->
+        <div style="display:flex;align-items:center;gap:12px;">
+          <svg width="154" height="31" viewBox="0 0 154 31" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="HUST">
+            <rect x="0" y="1" width="28" height="28" rx="5" fill="#F4F4F5"/>
+            <path d="M7 8H11V14H15V8H19V22H15V17H11V22H7V8Z" fill="#18181B"/>
+            <text x="38" y="22" fill="#F4F4F5" font-family="Inter, sans-serif" font-weight="700" font-size="22" letter-spacing="0.06em">HUST</text>
+          </svg>
         </div>
-        <h1 style="font-size:28px;font-weight:700;line-height:1.3;letter-spacing:-0.5px;margin-bottom:16px;">
-          Nền tảng Học tập Trực tuyến &amp; Đánh giá Năng lực Thích ứng
-        </h1>
-        <p style="font-size:13.5px;color:#A1A1AA;line-height:1.6;margin-bottom:32px;">
-          Không gian số hỗ trợ Sinh viên, Giảng viên với 4 công nghệ AI đồng hành: Trợ giảng RAG trích dẫn trang, Sinh đề trắc nghiệm Bloom, Chấm bài tự luận theo Barem và Lộ trình học tập thích ứng.
+        <p class="login-subhead">CỔNG HỌC TẬP &amp; KHẢO THÍ SỐ</p>
+      </div>
+
+      <div class="login-intro">
+        <h2 class="login-headline">Nền tảng Tích hợp AI theo Kiến trúc Microservice</h2>
+        <p class="login-desc">
+          Hệ thống quản lý học phần, hỗ trợ giảng viên biên soạn - chấm điểm tự động và đồng hành cá nhân hóa lộ trình học tập cho sinh viên.
         </p>
-        <div style="display:flex;flex-direction:column;gap:12px;">
-          <div style="background:#27272A;border:1px solid #3F3F46;border-radius:8px;padding:12px 14px;font-size:12.5px;">
-            <div style="color:#D4D4D8;font-weight:600;">Chính sách Tài khoản Cấp phát Tập trung</div>
-            <div style="color:#A1A1AA;font-size:12px;margin-top:2px;">Sử dụng Email trường (@hust.edu.vn / @sis.hust.edu.vn) hoặc Mã số SV / Cán bộ được cấp.</div>
-          </div>
-          <div style="background:#27272A;border:1px solid #3F3F46;border-radius:8px;padding:12px 14px;font-size:12.5px;">
-            <div style="color:#D4D4D8;font-weight:600;">Bảo vệ Đăng nhập 15 Phút</div>
-            <div style="color:#A1A1AA;font-size:12px;margin-top:2px;">Tài khoản tự động tạm khóa 15 phút sau 5 lần nhập sai liên tiếp để chống tấn công dò quét.</div>
-          </div>
+        <div class="login-term-badge">
+          Học kỳ 2026.1 • Hệ thống thử nghiệm GR2
         </div>
       </div>
-      <div style="font-size:12px;color:#71717A;border-top:1px solid #27272A;padding-top:16px;display:flex;justify-content:space-between;">
-        <span>Phiên bản v2.6 • HUST AI Learning</span>
-        <span>Hỗ trợ: phongdaotao@hust.edu.vn</span>
+    </aside>
+
+    <!-- Right Column (58% — 835px): Authentication workbench (8:17) -->
+    <main class="login-workbench">
+      <!-- Interactive 5-State Preview Switcher (Figma Component Set 8:205) -->
+      <div class="state-pills" aria-label="Chuyển đổi 5 trạng thái Figma 8:205">
+        <button type="button" class="state-pill active" onclick="setLoginState('default', this)">State=Default</button>
+        <button type="button" class="state-pill" onclick="setLoginState('focus', this)">State=Focus-Visible</button>
+        <button type="button" class="state-pill" onclick="setLoginState('error', this)">State=Inline-Error</button>
+        <button type="button" class="state-pill" onclick="setLoginState('loading', this)">State=Loading</button>
+        <button type="button" class="state-pill" onclick="openModal('modal-first-login')">State=First-Time-Password-Change</button>
       </div>
-    </div>
 
-    <!-- Right Login Form -->
-    <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:48px;">
-      <div style="width:100%;max-width:440px;">
-        <div style="margin-bottom:28px;">
-          <h2 style="font-size:22px;font-weight:700;color:var(--hust-ink);letter-spacing:-0.3px;">Đăng nhập hệ thống</h2>
-          <p style="font-size:13px;color:var(--hust-secondary);margin-top:4px;">Nhập tài khoản định danh học vụ của bạn</p>
+      <!-- Login Form Card (400px — 8:206) -->
+      <div class="login-card">
+        <div class="login-card-header">
+          <h1>Đăng nhập hệ thống</h1>
+          <p>Sử dụng tài khoản nội bộ do Quản trị viên (Admin) cấp để truy cập.</p>
         </div>
 
-        <!-- Simulated Error Banner when wrong login -->
-        <div id="login-error-alert" style="display:none;padding:12px 14px;border-radius:8px;background:var(--hust-error-bg);border:1px solid var(--hust-error-border);color:var(--hust-error);font-size:12.5px;margin-bottom:16px;">
-          Tài khoản hoặc mật khẩu không chính xác. Bạn còn <strong>02/05</strong> lần thử trước khi tài khoản bị tạm khóa 15 phút.
-        </div>
-
-        <form onsubmit="handleLoginSubmit(event)" style="display:flex;flex-direction:column;gap:16px;">
-          <div>
-            <label class="label">Tài khoản định danh (Email hoặc Mã số SV/CB)</label>
-            <input class="input input-mono" id="login-id" type="text" value="tuan.pm204921@sis.hust.edu.vn" placeholder="vd: 20204921 hoặc nguyen.vana@hust.edu.vn" required>
-          </div>
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-              <label class="label" style="margin-bottom:0;">Mật khẩu</label>
-              <button type="button" onclick="openModal('modal-forgot')" style="background:none;border:none;color:var(--hust-info);font-size:12px;font-weight:500;cursor:pointer;">Quên mật khẩu?</button>
-            </div>
-            <div style="position:relative;">
-              <input class="input input-mono" id="login-pw" type="password" value="••••••••••••" required style="padding-right:70px;">
-              <button type="button" onclick="togglePasswordVisibility()" style="position:absolute;right:8px;top:8px;background:none;border:none;font-size:11px;color:var(--hust-secondary);cursor:pointer;padding:2px 6px;">Hiện MK</button>
-            </div>
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-              <input type="checkbox" checked style="accent-color:var(--hust-action);"> Ghi nhớ đăng nhập
+        <form onsubmit="event.preventDefault(); openModal('modal-first-login');" style="display:flex;flex-direction:column;gap:18px;" novalidate>
+          <!-- Input 1: Tên đăng nhập hoặc Mã số -->
+          <div class="icon-field">
+            <label class="icon-field-label" for="login-user">
+              Tên đăng nhập hoặc Mã số <span style="color:var(--hust-error);">*</span>
             </label>
-            <button type="button" onclick="triggerFirstLoginDemo()" style="background:none;border:none;color:var(--hust-warning-text);font-size:11.5px;cursor:pointer;">[Demo kích hoạt lần đầu]</button>
+            <div id="wrap-user" class="icon-input-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#78716C" stroke-width="1.8"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <input id="login-user" class="icon-input" type="text" autocomplete="username" placeholder="vd: 20236010, CB1024 hoặc admin" value="20236010">
+            </div>
           </div>
-          <button class="btn btn-primary" type="submit" style="height:40px;font-size:14px;margin-top:6px;">
-            Đăng nhập vào hệ thống →
+
+          <!-- Input 2: Mật khẩu -->
+          <div class="icon-field">
+            <div class="icon-field-label-row">
+              <label class="icon-field-label" for="login-pass">
+                Mật khẩu <span style="color:var(--hust-error);">*</span>
+              </label>
+              <button type="button" class="forgot-link" onclick="openModal('modal-forgot-pw')">Quên mật khẩu?</button>
+            </div>
+            <div id="wrap-pass" class="icon-input-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#78716C" stroke-width="1.8"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <input id="login-pass" class="icon-input" type="password" autocomplete="current-password" value="••••••••••••">
+              <button type="button" class="eye-btn" onclick="togglePass('login-pass')" aria-label="Ẩn/Hiện mật khẩu">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Inline Error Text (Hidden in Default, shown in State=Inline-Error) -->
+          <p id="login-inline-error" role="alert" style="display:none;font-size:12px;line-height:16px;color:var(--hust-error);">
+            Tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại thông tin được cấp.
+          </p>
+
+          <!-- Options Row -->
+          <label class="remember-row">
+            <input type="checkbox" checked style="display:none;">
+            <span class="custom-check">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+            <span>Duy trì đăng nhập trong 30 ngày</span>
+          </label>
+
+          <!-- Primary Submit Button -->
+          <button id="btn-login-submit" type="submit" class="btn-login-primary">
+            <span>Đăng nhập</span>
           </button>
         </form>
+
+        <!-- Footer Form Box -->
+        <div class="login-footer-box">
+          Chưa nhận được tài khoản hoặc cần cấp lại mật khẩu? Vui lòng liên hệ Quản trị viên (Admin) của bộ môn.
+        </div>
       </div>
-    </div>
+    </main>
   </div>
 </div>
 
-<!-- ===================================================================== -->
-<!-- SCREEN 2: SCR-AD-01 QUẢN LÝ TÀI KHOẢN (Chính xác theo AdminUsersPage) -->
-<!-- ===================================================================== -->
+<!-- =====================================================================
+     SCREEN 2: SCR-AD-01 — QUẢN TRỊ TÀI KHOẢN & PHÂN QUYỀN (BASE FIGMA 53:609 & AdminUsersPage.tsx)
+     ===================================================================== -->
 <div id="scr-ad-01" class="screen-pane">
-  <!-- Top Navigation matching AdminTopNav.tsx -->
-  <header class="app-header">
-    <div style="display:flex;align-items:center;gap:20px;">
-      <div class="brand-group">
-        <div class="brand-badge">BK</div>
-        <span>HUST AI LMS — Quản trị Hệ thống</span>
+  <!-- AdminTopNav (53:610 & AdminTopNav.tsx) -->
+  <header class="admin-top-nav">
+    <div class="admin-nav-left">
+      <div class="admin-brand">
+        <span class="admin-brand-square"></span>
+        <span>AI Learning Platform</span>
       </div>
-      <div class="v-divider"></div>
-      <div style="display:flex;gap:4px;">
-        <span class="btn btn-sm btn-primary">1. Tài khoản (SCR-AD-01)</span>
-        <button class="btn btn-sm" onclick="alert('Điều hướng sang Flow 02: Danh mục Học vụ & Mở lớp')">2. Danh mục Học vụ (SCR-AD-02)</button>
-        <button class="btn btn-sm" onclick="alert('Điều hướng sang Flow 02: Cấu hình AI & Giám sát')">3. Cấu hình AI (SCR-AD-03)</button>
-      </div>
+      <span class="v-sep"></span>
+      <span class="admin-console-badge">ADMIN CONSOLE</span>
+      <nav class="admin-nav-links" aria-label="Phân hệ quản trị">
+        <button type="button" class="admin-nav-link active">Người dùng &amp; Tài khoản</button>
+        <a href="flow-02-admin-academic-and-system-config.html" class="admin-nav-link">Danh mục &amp; Lớp học</a>
+        <a href="flow-02-admin-academic-and-system-config.html#scr-ad-03" class="admin-nav-link">Cấu hình AI &amp; Hệ thống</a>
+      </nav>
     </div>
-    <div style="display:flex;align-items:center;gap:12px;">
-      <span class="badge badge-green">● 9/9 Microservices Online</span>
-      <button class="btn btn-sm" onclick="openModal('modal-change-password')">Admin: Nguyễn Quản Trị (AD001) ▾</button>
+    <div class="admin-nav-right">
+      <div class="health-status">
+        <span class="health-dot"></span>
+        <span>Hệ thống: Bình thường</span>
+      </div>
+      <button type="button" class="compact-user-btn" onclick="openModal('modal-change-pw')">
+        <span class="avatar-circle">AD</span>
+        <span style="font-size:13px;font-weight:500;color:var(--hust-ink);">Quản trị viên Hệ thống</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#57534E" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
     </div>
   </header>
 
-  <main style="max-width:1440px;margin:0 auto;padding:24px 32px 48px;">
-    <!-- Page Header & CTAs -->
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+  <main class="admin-main">
+    <!-- Page Header (53:611) -->
+    <div class="admin-page-head">
       <div>
-        <h1 style="font-size:20px;font-weight:700;color:var(--hust-ink);letter-spacing:-0.2px;">Quản lý Tài khoản Người dùng</h1>
-        <p style="font-size:13px;color:var(--hust-secondary);margin-top:2px;">Cấp phát, phân quyền và kiểm soát vòng đời tài khoản học vụ toàn trường.</p>
+        <h1>Quản trị Tài khoản &amp; Phân quyền Người dùng</h1>
+        <p>Cấp phát tài khoản tập trung, quản lý vai trò và trạng thái kích hoạt đổi mật khẩu lần đầu.</p>
       </div>
-      <div style="display:flex;gap:10px;">
-        <button class="btn" onclick="openModal('modal-batch-import')">📥 Nhập hàng loạt từ Excel/CSV</button>
-        <button class="btn btn-primary" onclick="openModal('modal-add-user')">+ Tạo tài khoản mới</button>
-      </div>
-    </div>
-
-    <!-- 4 Stats Cards matching DEFAULT_STATS -->
-    <div style="display:grid;grid-template-columns:repeat(4, 1fr);gap:16px;margin-bottom:20px;">
-      <div class="card" style="padding:16px 18px;">
-        <div style="font-size:11.5px;color:var(--hust-secondary);font-weight:600;text-transform:uppercase;">Tổng số Tài khoản</div>
-        <div style="font-size:24px;font-weight:700;color:var(--hust-ink);margin-top:4px;font-family:'JetBrains Mono';">2,480</div>
-        <div style="font-size:11.5px;color:var(--hust-placeholder);margin-top:2px;">12 Quản trị • 148 Giảng viên • 2,320 SV</div>
-      </div>
-      <div class="card" style="padding:16px 18px;">
-        <div style="font-size:11.5px;color:var(--hust-secondary);font-weight:600;text-transform:uppercase;">Đang hoạt động (active)</div>
-        <div style="font-size:24px;font-weight:700;color:var(--hust-success);margin-top:4px;font-family:'JetBrains Mono';">2,395</div>
-        <div style="font-size:11.5px;color:var(--hust-success);margin-top:2px;">Đã kích hoạt đổi mật khẩu</div>
-      </div>
-      <div class="card" style="padding:16px 18px;">
-        <div style="font-size:11.5px;color:var(--hust-secondary);font-weight:600;text-transform:uppercase;">Chờ kích hoạt (pending)</div>
-        <div style="font-size:24px;font-weight:700;color:var(--hust-warning-text);margin-top:4px;font-family:'JetBrains Mono';">71</div>
-        <div style="font-size:11.5px;color:var(--hust-warning-text);margin-top:2px;">Mật khẩu tạm hiệu lực 30 ngày</div>
-      </div>
-      <div class="card" style="padding:16px 18px;">
-        <div style="font-size:11.5px;color:var(--hust-secondary);font-weight:600;text-transform:uppercase;">Đã khóa (locked)</div>
-        <div style="font-size:24px;font-weight:700;color:var(--hust-error);margin-top:4px;font-family:'JetBrains Mono';">14</div>
-        <div style="font-size:11.5px;color:var(--hust-error);margin-top:2px;">Đã thu hồi phiên đăng nhập</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" class="btn-h9-secondary" onclick="openModal('modal-import-excel')">
+          Nhập danh sách từ Excel/CSV
+        </button>
+        <button type="button" class="btn-h9-primary" onclick="openModal('modal-add-user')">
+          + Thêm người dùng mới
+        </button>
       </div>
     </div>
 
-    <!-- Filter Bar matching FC.AUTH.QLT.03 -->
-    <div class="card" style="padding:12px 16px;margin-bottom:16px;display:grid;grid-template-columns:2fr 1fr 1.3fr 1fr auto;gap:12px;align-items:center;">
-      <input class="input" type="text" placeholder="🔍 Tìm theo Họ tên, Email hoặc Mã định danh...">
-      <select class="select">
-        <option>Vai trò: Tất cả</option>
-        <option>Sinh viên</option>
-        <option>Giảng viên</option>
-        <option>Quản trị viên</option>
-      </select>
-      <select class="select">
-        <option>Khoa / Viện: Tất cả đơn vị</option>
-        <option>Trường CNTT &amp; Truyền thông (SoICT)</option>
-        <option>Trường Điện - Điện tử (SEEE)</option>
-        <option>Khoa Toán - Tin (SAMI)</option>
-      </select>
-      <select class="select">
-        <option>Trạng thái: Tất cả</option>
-        <option>Đang hoạt động (active)</option>
-        <option>Chờ kích hoạt (pending)</option>
-        <option>Đã khóa (locked)</option>
-      </select>
-      <button class="btn btn-sm">Xóa bộ lọc</button>
-    </div>
+    <!-- 4 Metric Cards (53:612 — height 108px) -->
+    <section class="metrics-row" aria-label="Số liệu tài khoản">
+      <div class="metric-card">
+        <p class="metric-label">Tổng số tài khoản</p>
+        <p class="metric-value">1,420</p>
+        <p class="metric-note">Toàn bộ hệ thống GR2</p>
+      </div>
+      <div class="metric-card">
+        <p class="metric-label">Sinh viên đang hoạt động</p>
+        <p class="metric-value success">1,340</p>
+        <p class="metric-note success">Đã kích hoạt mật khẩu</p>
+      </div>
+      <div class="metric-card">
+        <p class="metric-label">Giảng viên phụ trách</p>
+        <p class="metric-value">68</p>
+        <p class="metric-note">14 bộ môn chuyên ngành</p>
+      </div>
+      <div class="metric-card warning">
+        <p class="metric-label">Chờ đổi mật khẩu lần đầu</p>
+        <p class="metric-value">12 tài khoản</p>
+        <p class="metric-note">Cần nhắc nhở kích hoạt</p>
+      </div>
+    </section>
 
-    <!-- Accounts Table (No hard delete button, replaced with standard actions) -->
-    <div class="card" style="overflow:hidden;">
-      <table class="table">
-        <thead>
-          <tr>
-            <th>Mã số</th>
-            <th>Họ và tên</th>
-            <th>Email học vụ</th>
-            <th>Vai trò</th>
-            <th>Khoa / Viện</th>
-            <th>Trạng thái</th>
-            <th style="text-align:right;">Hành động quản trị</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td style="font-family:'JetBrains Mono';font-weight:600;">GV0102</td>
-            <td style="font-weight:600;">PGS.TS. Trần Đình Khang</td>
-            <td style="font-family:'JetBrains Mono';color:var(--hust-secondary);">khang.trandinh@hust.edu.vn</td>
-            <td><span class="badge badge-blue">Giảng viên</span></td>
-            <td>Trường CNTT &amp; TT (SoICT)</td>
-            <td><span class="badge badge-green">● Hoạt động</span></td>
-            <td style="text-align:right;">
-              <div style="display:inline-flex;gap:6px;">
-                <button class="btn btn-sm" onclick="openModal('modal-edit-user')">Sửa</button>
-                <button class="btn btn-sm" onclick="openModal('modal-reset-pw')">Đặt lại MK tạm</button>
-                <button class="btn btn-sm btn-danger" onclick="openModal('modal-lock-user')">Khóa TK</button>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td style="font-family:'JetBrains Mono';font-weight:600;">20204921</td>
-            <td style="font-weight:600;">Phạm Minh Tuấn</td>
-            <td style="font-family:'JetBrains Mono';color:var(--hust-secondary);">tuan.pm204921@sis.hust.edu.vn</td>
-            <td><span class="badge badge-neutral">Sinh viên</span></td>
-            <td>Trường CNTT &amp; TT (SoICT)</td>
-            <td><span class="badge badge-amber">⏳ Chờ kích hoạt</span></td>
-            <td style="text-align:right;">
-              <div style="display:inline-flex;gap:6px;">
-                <button class="btn btn-sm" onclick="openModal('modal-edit-user')">Sửa</button>
-                <button class="btn btn-sm" onclick="openModal('modal-reset-pw')">Cấp lại MK tạm</button>
-                <button class="btn btn-sm btn-danger" onclick="openModal('modal-lock-user')">Khóa TK</button>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td style="font-family:'JetBrains Mono';font-weight:600;">AD001</td>
-            <td style="font-weight:600;">Nguyễn Quản Trị (Bạn)</td>
-            <td style="font-family:'JetBrains Mono';color:var(--hust-secondary);">admin.lms@hust.edu.vn</td>
-            <td><span class="badge" style="background:#FAF5FF;color:#6B21A8;border:1px solid #E9D5FF;">Quản trị viên</span></td>
-            <td>Phòng Đào tạo</td>
-            <td><span class="badge badge-green">● Hoạt động</span></td>
-            <td style="text-align:right;">
-              <button class="btn btn-sm" onclick="openModal('modal-edit-user')">Sửa thông tin</button>
-              <span class="badge badge-neutral" style="margin-left:6px;" title="Chặn tự khóa tài khoản chính mình (E-AU-07)">Không thể khóa</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <!-- User Management Table Card (53:617 & AdminUsersPage.tsx) -->
+    <section class="table-card">
+      <div class="table-toolbar">
+        <div class="toolbar-filters">
+          <label class="search-box-h8">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#78716C" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" placeholder="Tìm theo tên, email hoặc MSSV...">
+          </label>
+          <select class="filter-select-h8" aria-label="Lọc theo vai trò">
+            <option>Tất cả vai trò (SV, GV, Admin)</option>
+            <option>Sinh viên</option>
+            <option>Giảng viên</option>
+            <option>Quản trị viên</option>
+          </select>
+          <select class="filter-select-h8" aria-label="Lọc theo trạng thái">
+            <option>Tất cả trạng thái</option>
+            <option>Đang hoạt động</option>
+            <option>Chờ đổi MK lần đầu</option>
+            <option>Đã khóa tài khoản</option>
+          </select>
+        </div>
+        <p style="font-size:12px;color:var(--hust-placeholder);">Đã chọn: 0 người dùng</p>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="admin-table" aria-label="Danh sách tài khoản">
+          <thead>
+            <tr>
+              <th style="width:40px;"><input type="checkbox" style="accent-color:var(--hust-action);"></th>
+              <th style="width:270px;">HỌ VÀ TÊN &amp; MÃ ĐỊNH DANH</th>
+              <th style="width:140px;">TÊN ĐĂNG NHẬP</th>
+              <th style="width:170px;">MẬT KHẨU</th>
+              <th style="width:250px;">EMAIL HỆ THỐNG</th>
+              <th style="width:150px;">VAI TRÒ (ROLE)</th>
+              <th style="width:180px;">KHOA / LỚP HỌC PHẦN</th>
+              <th style="width:200px;">TRẠNG THÁI TÀI KHOẢN</th>
+              <th style="width:180px;text-align:right;">THAO TÁC</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Row 1: Active Student (53:620) -->
+            <tr>
+              <td><input type="checkbox" style="accent-color:var(--hust-action);"></td>
+              <td>
+                <div class="user-cell">
+                  <span class="user-initials">XT</span>
+                  <div>
+                    <div style="font-size:13px;font-weight:600;color:var(--hust-ink);">Phạm Xuân Tuấn</div>
+                    <div style="font-size:12px;color:var(--hust-placeholder);">• MSSV: 20210001</div>
+                  </div>
+                </div>
+              </td>
+              <td style="font-family:var(--font-mono);color:var(--hust-ink);">20210001</td>
+              <td style="font-family:var(--font-mono);color:var(--hust-placeholder);" title="Mật khẩu cá nhân đã được mã hóa một chiều (BR.CPT.02)">••••••••••</td>
+              <td>tuan.px210001@sis.hust.edu.vn</td>
+              <td><span class="role-badge">Sinh viên</span></td>
+              <td style="color:var(--hust-secondary);">Trường CNTT &amp; TT</td>
+              <td><span class="status-badge active">✓ Đang hoạt động</span></td>
+              <td style="text-align:right;">
+                <div style="display:inline-flex;gap:8px;">
+                  <button type="button" class="icon-btn-28" title="Chỉnh sửa Họ tên & Khoa/Viện (FC.AUTH.QLT.TD.03)" onclick="openModal('modal-edit-user')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                  </button>
+                  <button type="button" class="icon-btn-28" title="Đặt lại mật khẩu khởi tạo tạm thời (FC.AUTH.QLT.CB.05)" onclick="openModal('modal-reset-pw')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/><circle cx="16.5" cy="7.5" r=".5"/></svg>
+                  </button>
+                  <button type="button" class="icon-btn-28" title="Tài khoản đang hoạt động — bấm để khóa (FC.AUTH.QLT.TD.01)" onclick="openModal('modal-lock-user')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 2: Active Instructor (53:621) -->
+            <tr>
+              <td><input type="checkbox" style="accent-color:var(--hust-action);"></td>
+              <td>
+                <div class="user-cell">
+                  <span class="user-initials">VA</span>
+                  <div>
+                    <div style="font-size:13px;font-weight:600;color:var(--hust-ink);">TS. Nguyễn Văn An</div>
+                    <div style="font-size:12px;color:var(--hust-placeholder);">• MSGV: GV0012</div>
+                  </div>
+                </div>
+              </td>
+              <td style="font-family:var(--font-mono);color:var(--hust-ink);">GV0012</td>
+              <td style="font-family:var(--font-mono);color:var(--hust-placeholder);">••••••••••</td>
+              <td>an.nguyenvan@hust.edu.vn</td>
+              <td><span class="role-badge instructor">Giảng viên</span></td>
+              <td style="color:var(--hust-secondary);">Trường CNTT &amp; TT</td>
+              <td><span class="status-badge active">✓ Đang hoạt động</span></td>
+              <td style="text-align:right;">
+                <div style="display:inline-flex;gap:8px;">
+                  <button type="button" class="icon-btn-28" title="Chỉnh sửa Họ tên & Khoa/Viện" onclick="openModal('modal-edit-user')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                  </button>
+                  <button type="button" class="icon-btn-28" title="Đặt lại mật khẩu khởi tạo tạm thời" onclick="openModal('modal-reset-pw')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/><circle cx="16.5" cy="7.5" r=".5"/></svg>
+                  </button>
+                  <button type="button" class="icon-btn-28" title="Khóa tài khoản" onclick="openModal('modal-lock-user')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 3: Pending First Password Change (53:622) -->
+            <tr>
+              <td><input type="checkbox" style="accent-color:var(--hust-action);"></td>
+              <td>
+                <div class="user-cell">
+                  <span class="user-initials">TK</span>
+                  <div>
+                    <div style="font-size:13px;font-weight:600;color:var(--hust-ink);">Lê Tuấn Kiệt</div>
+                    <div style="font-size:12px;color:var(--hust-placeholder);">• MSSV: 20236045</div>
+                  </div>
+                </div>
+              </td>
+              <td style="font-family:var(--font-mono);color:var(--hust-ink);">20236045</td>
+              <td>
+                <button type="button" onclick="this.textContent = this.textContent === '••••••••••' ? 'Hust@2026!7xK' : '••••••••••'" style="font-family:var(--font-mono);font-size:12px;background:var(--hust-support);border:1px solid var(--hust-subtle);padding:2px 6px;border-radius:4px;cursor:pointer;" title="Bấm để xem mật khẩu khởi tạo tạm thời">••••••••••</button>
+              </td>
+              <td>kiet.lt236045@sis.hust.edu.vn</td>
+              <td><span class="role-badge">Sinh viên</span></td>
+              <td style="color:var(--hust-secondary);">Trường Điện - Điện tử</td>
+              <td><span class="status-badge pending">⏳ Chờ đổi MK lần đầu</span></td>
+              <td style="text-align:right;">
+                <div style="display:inline-flex;gap:8px;">
+                  <button type="button" class="icon-btn-28" title="Chỉnh sửa Họ tên & Khoa/Viện" onclick="openModal('modal-edit-user')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                  </button>
+                  <button type="button" class="icon-btn-28" title="Đặt lại mật khẩu khởi tạo tạm thời" onclick="openModal('modal-reset-pw')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/><circle cx="16.5" cy="7.5" r=".5"/></svg>
+                  </button>
+                  <button type="button" class="icon-btn-28" title="Khóa tài khoản" onclick="openModal('modal-lock-user')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 4: Locked Account (53:623) -->
+            <tr>
+              <td><input type="checkbox" style="accent-color:var(--hust-action);"></td>
+              <td>
+                <div class="user-cell">
+                  <span class="user-initials">VV</span>
+                  <div>
+                    <div style="font-size:13px;font-weight:600;color:var(--hust-ink);">Ngô Văn Vĩnh</div>
+                    <div style="font-size:12px;color:var(--hust-placeholder);">• MSSV: 20204112</div>
+                  </div>
+                </div>
+              </td>
+              <td style="font-family:var(--font-mono);color:var(--hust-ink);">20204112</td>
+              <td style="font-family:var(--font-mono);color:var(--hust-placeholder);">••••••••••</td>
+              <td>vinh.nv204112@sis.hust.edu.vn</td>
+              <td><span class="role-badge">Sinh viên</span></td>
+              <td style="color:var(--hust-placeholder);">Trường CNTT &amp; TT</td>
+              <td><span class="status-badge locked">✕ Đã khóa tài khoản</span></td>
+              <td style="text-align:right;">
+                <div style="display:inline-flex;gap:8px;">
+                  <button type="button" class="icon-btn-28" title="Chỉnh sửa Họ tên & Khoa/Viện" onclick="openModal('modal-edit-user')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                  </button>
+                  <button type="button" class="icon-btn-28" title="Đặt lại mật khẩu khởi tạo tạm thời" onclick="openModal('modal-reset-pw')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/><circle cx="16.5" cy="7.5" r=".5"/></svg>
+                  </button>
+                  <button type="button" class="icon-btn-28" title="Tài khoản đang khóa — bấm để mở khóa (FC.AUTH.QLT.TD.02)" onclick="openModal('modal-unlock-user')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B91C1C" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Footer (53:624) -->
+      <div style="height:48px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;">
+        <p style="font-size:12px;color:var(--hust-placeholder);">Hiển thị 1–25 trong tổng số 1,420 tài khoản</p>
+        <nav aria-label="Phân trang" style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="icon-btn-28" disabled>‹</button>
+          <button type="button" class="icon-btn-28" style="background:var(--hust-action);border-color:var(--hust-action);color:#FFFFFF;font-weight:600;font-size:12px;">1</button>
+          <button type="button" class="icon-btn-28" style="font-size:12px;">2</button>
+          <button type="button" class="icon-btn-28" style="font-size:12px;">3</button>
+          <span style="font-size:12px;color:var(--hust-secondary);padding:0 4px;">…</span>
+          <button type="button" class="icon-btn-28" style="font-size:12px;">57</button>
+          <button type="button" class="icon-btn-28">›</button>
+        </nav>
+      </div>
+    </section>
   </main>
 </div>
 
-<!-- ===================================================================== -->
-<!-- INTERACTIVE MODALS (Matching code/fe/src/components/auth & admin/)    -->
-<!-- ===================================================================== -->
+<!-- =====================================================================
+     MODALS (1:1 WITH FirstLoginDialog.tsx, AddUserDialog.tsx, UserActionDialogs.tsx)
+     ===================================================================== -->
 
-<!-- Modal 1: SCR-01-M0 Quên mật khẩu -->
-<div class="modal-backdrop" id="modal-forgot" onclick="closeOnBackdrop(event, 'modal-forgot')">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 style="font-size:16px;font-weight:700;">Hướng dẫn Đặt lại Mật khẩu Học vụ</h3>
-      <button class="btn btn-sm" onclick="closeModal('modal-forgot')">✕</button>
+<!-- 1. SCR-01-M1: FirstLoginDialog.tsx (Figma 8:174 & 8:275 — 400px) -->
+<div id="modal-first-login" class="modal-backdrop">
+  <div class="modal-dialog" style="max-width:400px;padding:36px 32px;display:flex;flex-direction:column;gap:24px;">
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <h3 style="font-size:24px;font-weight:600;line-height:32px;color:var(--hust-ink);">Đổi mật khẩu lần đầu</h3>
+      <p style="font-size:14px;line-height:20px;color:var(--hust-secondary);">
+        Tài khoản của bạn đang sử dụng mật khẩu mặc định từ Quản trị viên. Vui lòng đặt mật khẩu mới để kích hoạt tài khoản.
+      </p>
     </div>
-    <div class="modal-body">
-      <div style="padding:12px 14px;border-radius:8px;background:var(--hust-info-bg);border:1px solid var(--hust-info-border);color:var(--hust-info);font-size:12.5px;">
-        Hệ thống áp dụng chính sách <strong>Định danh học vụ tập trung</strong> để bảo vệ dữ liệu điểm số và bài thi. Không gửi liên kết đặt lại mật khẩu qua email cá nhân tự do.
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="icon-field">
+        <label class="icon-field-label">Mật khẩu mới (9–64 ký tự, không khoảng trắng) *</label>
+        <div class="icon-input-wrap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#78716C" stroke-width="1.8"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input class="icon-input" type="password" value="HustNew@2026">
+        </div>
       </div>
-      <div style="font-size:13px;color:var(--hust-ink);">
-        <strong>Quy trình hỗ trợ:</strong>
-        <ol style="margin-top:8px;padding-left:18px;display:flex;flex-direction:column;gap:6px;color:var(--hust-secondary);">
-          <li>Sinh viên/Cán bộ mang Thẻ sinh viên hoặc Thẻ cán bộ tới Văn phòng Khoa/Viện quản lý.</li>
-          <li>Quản trị viên thực hiện thao tác cấp lại mật khẩu tạm thời (hiệu lực 30 ngày).</li>
-          <li>Đăng nhập bằng mật khẩu tạm và thiết lập mật khẩu cá nhân mới.</li>
-        </ol>
+      <div class="icon-field">
+        <label class="icon-field-label">Xác nhận mật khẩu *</label>
+        <div class="icon-input-wrap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#78716C" stroke-width="1.8"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input class="icon-input" type="password" value="HustNew@2026">
+        </div>
       </div>
     </div>
-    <div class="modal-foot">
-      <button class="btn btn-primary" onclick="closeModal('modal-forgot')">Đã hiểu</button>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button type="button" class="btn-login-primary" onclick="closeModal('modal-first-login')">Kích hoạt &amp; Tiếp tục</button>
+      <button type="button" onclick="closeModal('modal-first-login')" style="background:none;border:none;font-size:12px;color:var(--hust-placeholder);cursor:pointer;">Đóng bản xem trước</button>
     </div>
   </div>
 </div>
 
-<!-- Modal 2: SCR-01-M1 FirstLoginDialog (Blocking Password Change) -->
-<div class="modal-backdrop" id="modal-first-login">
-  <div class="modal-card" style="border:2px solid var(--hust-action);">
-    <div class="modal-head" style="background:var(--hust-warning-bg);border-bottom-color:var(--hust-warning-border);">
+<!-- 2. SCR-AD-01-M2: AddUserDialog.tsx (Figma 53:881 / Dialog 53:1131 — 600px) -->
+<div id="modal-add-user" class="modal-backdrop">
+  <div class="modal-dialog" style="max-width:600px;">
+    <div class="modal-head" style="height:68px;padding:0 28px;">
       <div>
-        <h3 style="font-size:16px;font-weight:700;color:var(--hust-warning-text);">Kích hoạt Tài khoản &amp; Đổi Mật khẩu Lần đầu</h3>
-        <p style="font-size:12px;color:var(--hust-warning-text);margin-top:2px;">Bắt buộc hoàn thành trước khi truy cập hệ thống học tập.</p>
+        <h3 style="font-size:18px;">Thêm người dùng mới</h3>
+        <p>Cấp phát tài khoản định danh cá nhân vào hệ thống LMS.</p>
       </div>
-      <span class="badge badge-amber">Bắt buộc</span>
+      <button type="button" class="modal-close" onclick="closeModal('modal-add-user')">✕</button>
     </div>
-    <div class="modal-body">
-      <div style="padding:10px 12px;border-radius:6px;background:var(--hust-support);font-size:12px;color:var(--hust-secondary);">
-        Tài khoản: <strong>tuan.pm204921@sis.hust.edu.vn</strong> (Trạng thái: Chờ kích hoạt)
+    <div class="modal-body" style="padding:24px 28px;gap:18px;">
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <span style="font-size:11px;font-weight:600;letter-spacing:0.55px;color:var(--hust-placeholder);">VAI TRÒ TÀI KHOẢN (ROLE)</span>
+        <div class="role-radiogroup">
+          <button type="button" class="role-radio-btn active">Sinh viên (Student)</button>
+          <button type="button" class="role-radio-btn">Giảng viên (Instructor)</button>
+          <button type="button" class="role-radio-btn">Quản trị viên (Admin)</button>
+        </div>
       </div>
-      <div>
-        <label class="label">Mật khẩu mới</label>
-        <input class="input input-mono" type="password" value="Hust@2026Secure">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-size:12px;font-weight:600;">Họ và tên *</label>
+          <input class="modal-input" type="text" value="Nguyễn Văn An">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-size:12px;font-weight:600;">Mã số sinh viên (MSSV) *</label>
+          <input class="modal-input" type="text" value="20210001">
+        </div>
       </div>
-      <div>
-        <label class="label">Xác nhận mật khẩu mới</label>
-        <input class="input input-mono" type="password" value="Hust@2026Secure">
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="font-size:12px;font-weight:600;">Email tổ chức / trường học *</label>
+        <input class="modal-input" type="email" value="an.nv210001@sis.hust.edu.vn">
+        <span style="font-size:11px;color:var(--hust-placeholder);">Tài khoản đăng nhập sẽ sử dụng địa chỉ email này.</span>
       </div>
-      <div style="background:var(--hust-support);padding:10px 12px;border-radius:6px;font-size:11.5px;color:var(--hust-success);">
-        ✓ Tối thiểu 8 ký tự • Gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt • Khác mật khẩu tạm.
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="font-size:12px;font-weight:600;">Mật khẩu khởi tạo (9–64 ký tự, hệ thống tự sinh)</label>
+        <input class="modal-input" type="text" style="font-family:var(--font-mono);" value="Hust@2026!7xK">
       </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="font-size:12px;font-weight:600;">Khoa / Viện đào tạo *</label>
+        <select class="modal-input">
+          <option>Trường Công nghệ Thông tin &amp; Truyền thông</option>
+          <option>Trường Điện - Điện tử</option>
+          <option>Trường Cơ khí</option>
+        </select>
+      </div>
+      <label style="display:flex;align-items:center;gap:10px;font-size:12px;cursor:pointer;">
+        <input type="checkbox" checked style="accent-color:var(--hust-action);width:16px;height:16px;">
+        <span>Gửi thông tin tài khoản và mật khẩu tạm thời đến email của người dùng ngay sau khi tạo.</span>
+      </label>
     </div>
-    <div class="modal-foot">
-      <button class="btn" onclick="closeModal('modal-first-login')">Đăng xuất</button>
-      <button class="btn btn-primary" onclick="alert('Kích hoạt thành công! Điều hướng vào Không gian Lớp học.'); closeModal('modal-first-login'); switchScreen('scr-ad-01');">
-        Kích hoạt tài khoản &amp; Bắt đầu →
-      </button>
+    <div class="modal-foot" style="height:68px;padding:0 28px;justify-content:space-between;">
+      <button type="button" class="btn-h9-secondary" onclick="closeModal('modal-add-user')">Hủy bỏ</button>
+      <button type="button" class="btn-h9-primary" onclick="closeModal('modal-add-user')">Tạo tài khoản &amp; Cấp phát →</button>
     </div>
   </div>
 </div>
 
-<!-- Modal 3: SCR-AD-01-M2 AddUserDialog (Cấp lẻ tài khoản) -->
-<div class="modal-backdrop" id="modal-add-user" onclick="closeOnBackdrop(event, 'modal-add-user')">
-  <div class="modal-card">
+<!-- 3. ResetPasswordDialog.tsx (480px) -->
+<div id="modal-reset-pw" class="modal-backdrop">
+  <div class="modal-dialog" style="max-width:480px;">
     <div class="modal-head">
       <div>
-        <h3 style="font-size:16px;font-weight:700;">Tạo tài khoản người dùng mới</h3>
-        <p style="font-size:12px;color:var(--hust-secondary);">Cấp phát tài khoản học vụ cá nhân theo chuẩn HUST.</p>
+        <h3>Đặt lại mật khẩu khởi tạo tạm thời</h3>
+        <p>Phạm Xuân Tuấn (MSSV: 20210001)</p>
       </div>
-      <button class="btn btn-sm" onclick="closeModal('modal-add-user')">✕</button>
+      <button type="button" class="modal-close" onclick="closeModal('modal-reset-pw')">✕</button>
     </div>
     <div class="modal-body">
-      <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:12px;">
-        <div>
-          <label class="label">Họ và tên</label>
-          <input class="input" type="text" value="Nguyễn Văn An" placeholder="Nguyễn Văn A">
-        </div>
-        <div>
-          <label class="label">Mã số SV / Mã cán bộ</label>
-          <input class="input input-mono" type="text" value="20235102">
-        </div>
+      <div style="background:var(--hust-warning-bg);border:1px solid var(--hust-warning-border);border-radius:8px;padding:10px 14px;font-size:12px;line-height:18px;color:var(--hust-warning);">
+        <strong>Lưu ý hiệu lực tức thì (BR.QLT.01):</strong> Tài khoản sẽ chuyển về trạng thái <strong>Chờ kích hoạt</strong> (hiệu lực 30 ngày) và <strong>mọi phiên đăng nhập đang mở của người dùng này sẽ bị thu hồi ngay lập tức</strong>.
       </div>
-      <div>
-        <label class="label">Email trường</label>
-        <input class="input input-mono" type="text" value="an.nv235102@sis.hust.edu.vn">
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <div>
-          <label class="label">Vai trò</label>
-          <select class="select"><option>Sinh viên</option><option>Giảng viên</option><option>Quản trị viên</option></select>
-        </div>
-        <div>
-          <label class="label">Khoa / Viện</label>
-          <select class="select"><option>Trường CNTT &amp; TT (SoICT)</option><option>Trường Điện - Điện tử (SEEE)</option></select>
-        </div>
-      </div>
-      <div>
-        <label class="label">Mật khẩu tạm thời khởi tạo</label>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="font-size:12px;font-weight:600;">Mật khẩu tạm thời mới (9–64 ký tự, không khoảng trắng) *</label>
         <div style="display:flex;gap:8px;">
-          <input class="input input-mono" type="text" readonly value="Hust@2026#9kP4m" style="background:var(--hust-support);font-weight:600;">
-          <button class="btn btn-sm">↻ Sinh lại</button>
-          <button class="btn btn-sm">📋 Sao chép</button>
+          <input class="modal-input" type="text" style="font-family:var(--font-mono);flex:1;" value="HustReset@92k">
+          <button type="button" class="btn-h9-secondary">Sinh lại</button>
+          <button type="button" class="btn-h9-secondary">Sao chép</button>
         </div>
       </div>
     </div>
     <div class="modal-foot">
-      <button class="btn" onclick="closeModal('modal-add-user')">Hủy</button>
-      <button class="btn btn-primary" onclick="alert('Đã tạo tài khoản thành công!'); closeModal('modal-add-user');">Tạo tài khoản</button>
+      <button type="button" class="btn-h9-secondary" onclick="closeModal('modal-reset-pw')">Hủy bỏ</button>
+      <button type="button" class="btn-h9-primary" onclick="closeModal('modal-reset-pw')">Xác nhận đặt lại mật khẩu</button>
     </div>
   </div>
 </div>
 
-<!-- Modal 4: SCR-AD-01-M3 Nhập Excel Hàng Loạt -->
-<div class="modal-backdrop" id="modal-batch-import" onclick="closeOnBackdrop(event, 'modal-batch-import')">
-  <div class="modal-card" style="max-width:680px;">
+<!-- 4. LockUnlockDialog.tsx (Lock — 460px) -->
+<div id="modal-lock-user" class="modal-backdrop">
+  <div class="modal-dialog" style="max-width:460px;">
     <div class="modal-head">
       <div>
-        <h3 style="font-size:16px;font-weight:700;">Nhập Danh sách Tài khoản từ Excel / CSV</h3>
-        <p style="font-size:12px;color:var(--hust-secondary);">Hỗ trợ tối đa 500 dòng/tệp. Khử trùng tự động.</p>
+        <h3>Xác nhận khóa tài khoản</h3>
+        <p>Phạm Xuân Tuấn (MSSV: 20210001)</p>
       </div>
-      <button class="btn btn-sm" onclick="closeModal('modal-batch-import')">✕</button>
+      <button type="button" class="modal-close" onclick="closeModal('modal-lock-user')">✕</button>
     </div>
     <div class="modal-body">
-      <div style="padding:14px;border:1px dashed var(--hust-line);border-radius:8px;background:var(--hust-support);display:flex;justify-content:space-between;align-items:center;">
+      <p style="font-size:12px;line-height:20px;color:var(--hust-secondary);">
+        Khi khóa tài khoản, hệ thống sẽ chuyển trạng thái sang <strong style="color:var(--hust-ink);">Đã khóa</strong> và <strong style="color:var(--hust-ink);">ngắt hiệu lực tức thì mọi phiên đăng nhập đang mở</strong> của tài khoản này trên toàn hệ thống.
+      </p>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;">
+          <label style="font-weight:600;">Lý do khóa tài khoản (tùy chọn)</label>
+          <span style="color:var(--hust-placeholder);font-size:11px;">0/350</span>
+        </div>
+        <textarea rows="3" placeholder="Nhập lý do khóa để lưu vào nhật ký kiểm toán..." style="width:100%;border-radius:6px;border:1px solid var(--hust-line);padding:8px 12px;font-family:var(--font-sans);font-size:12px;outline:none;"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-h9-secondary" onclick="closeModal('modal-lock-user')">Hủy bỏ</button>
+      <button type="button" class="btn-h9-primary" style="background:var(--hust-error);" onclick="closeModal('modal-lock-user')">Xác nhận khóa tài khoản</button>
+    </div>
+  </div>
+</div>
+
+<!-- 5. LockUnlockDialog.tsx (Unlock — 460px) -->
+<div id="modal-unlock-user" class="modal-backdrop">
+  <div class="modal-dialog" style="max-width:460px;">
+    <div class="modal-head">
+      <div>
+        <h3>Xác nhận mở khóa tài khoản</h3>
+        <p>Ngô Văn Vĩnh (MSSV: 20204112)</p>
+      </div>
+      <button type="button" class="modal-close" onclick="closeModal('modal-unlock-user')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px;line-height:20px;color:var(--hust-secondary);">
+        Tài khoản sẽ được khôi phục về trạng thái <strong style="color:var(--hust-ink);">Đang hoạt động</strong> (nếu đã từng kích hoạt mật khẩu cá nhân) hoặc <strong style="color:var(--hust-ink);">Chờ kích hoạt</strong> kèm hạn 30 ngày mới (FC.AUTH.QLT.TD.02).
+      </p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-h9-secondary" onclick="closeModal('modal-unlock-user')">Hủy bỏ</button>
+      <button type="button" class="btn-h9-primary" onclick="closeModal('modal-unlock-user')">Xác nhận mở khóa</button>
+    </div>
+  </div>
+</div>
+
+<!-- 6. EditUserDialog.tsx (460px) -->
+<div id="modal-edit-user" class="modal-backdrop">
+  <div class="modal-dialog" style="max-width:460px;">
+    <div class="modal-head">
+      <div>
+        <h3>Chỉnh sửa thông tin hành chính</h3>
+        <p>Chỉ cập nhật Họ tên và Khoa/Viện để bảo toàn định danh học vụ (BR.QLT.02).</p>
+      </div>
+      <button type="button" class="modal-close" onclick="closeModal('modal-edit-user')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--hust-page);border:1px solid var(--hust-subtle);border-radius:8px;padding:12px;">
         <div>
-          <div style="font-weight:600;font-size:13px;">📄 danh_sach_k68_soict.xlsx (1.2 MB)</div>
-          <div style="font-size:11.5px;color:var(--hust-success);margin-top:2px;">✓ 140 dòng hợp lệ • 02 dòng trùng lặp (đã lọc)</div>
+          <span style="font-size:11px;color:var(--hust-placeholder);">Mã định danh (MSSV)</span>
+          <div style="font-family:var(--font-mono);font-size:12px;font-weight:600;margin-top:2px;">20210001</div>
         </div>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-sm">Tải file mẫu</button>
-          <button class="btn btn-sm">Chọn file khác</button>
+        <div>
+          <span style="font-size:11px;color:var(--hust-placeholder);">Vai trò hệ thống</span>
+          <div style="margin-top:2px;"><span class="role-badge">Sinh viên</span></div>
         </div>
       </div>
-      <div style="font-size:12px;color:var(--hust-secondary);">
-        Hệ thống sẽ tạo 140 tài khoản ở trạng thái <em>Chờ kích hoạt</em> và tự động xuất tệp CSV chứa mật khẩu tạm để bàn giao 1 lần duy nhất.
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="font-size:12px;font-weight:600;">Họ và tên *</label>
+        <input class="modal-input" type="text" value="Phạm Xuân Tuấn">
       </div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn" onclick="closeModal('modal-batch-import')">Hủy</button>
-      <button class="btn btn-primary" onclick="alert('Tạo 140 tài khoản thành công & tải file mật khẩu tạm!'); closeModal('modal-batch-import');">
-        Xác nhận tạo 140 tài khoản &amp; Tải file mật khẩu
-      </button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal 5: SCR-AD-01-M1 Reset Mật khẩu Tạm -->
-<div class="modal-backdrop" id="modal-reset-pw" onclick="closeOnBackdrop(event, 'modal-reset-pw')">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 style="font-size:16px;font-weight:700;">Đặt lại Mật khẩu Tạm thời</h3>
-      <button class="btn btn-sm" onclick="closeModal('modal-reset-pw')">✕</button>
-    </div>
-    <div class="modal-body">
-      <p style="font-size:13px;">Cấp lại mật khẩu tạm cho: <strong>Phạm Minh Tuấn (20204921)</strong></p>
-      <div style="display:flex;gap:8px;">
-        <input class="input input-mono" type="text" readonly value="BkAi#2026$7xQ2" style="background:var(--hust-warning-bg);border-color:var(--hust-warning-border);font-weight:700;color:var(--hust-warning-text);">
-        <button class="btn btn-sm">📋 Sao chép</button>
-      </div>
-      <div style="font-size:12px;color:var(--hust-secondary);">
-        Tài khoản sẽ được chuyển về trạng thái <em>Chờ kích hoạt</em> và thu hồi phiên đăng nhập trên các thiết bị khác.
-      </div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn" onclick="closeModal('modal-reset-pw')">Hủy</button>
-      <button class="btn btn-primary" onclick="alert('Đã đặt lại mật khẩu tạm!'); closeModal('modal-reset-pw');">Xác nhận đặt lại</button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal 6: SCR-AD-01-M4 Khóa Tài khoản -->
-<div class="modal-backdrop" id="modal-lock-user" onclick="closeOnBackdrop(event, 'modal-lock-user')">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 style="font-size:16px;font-weight:700;color:var(--hust-error);">Xác nhận Khóa Tài khoản</h3>
-      <button class="btn btn-sm" onclick="closeModal('modal-lock-user')">✕</button>
-    </div>
-    <div class="modal-body">
-      <p style="font-size:13px;">Bạn có chắc chắn muốn khóa tài khoản của <strong>PGS.TS. Trần Đình Khang (GV0102)</strong>?</p>
-      <div style="padding:10px 12px;background:var(--hust-error-bg);border:1px solid var(--hust-error-border);border-radius:6px;font-size:12px;color:var(--hust-error);">
-        ⚠️ Giảng viên đang phụ trách 02 lớp học phần đang mở. Bạn cần bàn giao lớp cho giảng viên khác trước khi khóa tài khoản này.
-      </div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn" onclick="closeModal('modal-lock-user')">Đóng</button>
-      <button class="btn btn-danger" onclick="alert('Cảnh báo: Không thể khóa giảng viên đang đứng lớp mở!'); closeModal('modal-lock-user');">Khóa tài khoản</button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal 7: SCR-AD-01-M5 Sửa Thông tin Người dùng -->
-<div class="modal-backdrop" id="modal-edit-user" onclick="closeOnBackdrop(event, 'modal-edit-user')">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 style="font-size:16px;font-weight:700;">Chỉnh sửa Thông tin Tài khoản</h3>
-      <button class="btn btn-sm" onclick="closeModal('modal-edit-user')">✕</button>
-    </div>
-    <div class="modal-body">
-      <div>
-        <label class="label">Họ và tên</label>
-        <input class="input" type="text" value="Phạm Minh Tuấn">
-      </div>
-      <div>
-        <label class="label">Khoa / Viện trực thuộc</label>
-        <select class="select">
-          <option selected>Trường Công nghệ Thông tin &amp; Truyền thông (SoICT)</option>
-          <option>Trường Điện - Điện tử (SEEE)</option>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="font-size:12px;font-weight:600;">Khoa / Viện trực thuộc *</label>
+        <select class="modal-input">
+          <option>Trường Công nghệ Thông tin và Truyền thông</option>
+          <option>Trường Điện - Điện tử</option>
         </select>
       </div>
     </div>
     <div class="modal-foot">
-      <button class="btn" onclick="closeModal('modal-edit-user')">Hủy</button>
-      <button class="btn btn-primary" onclick="alert('Đã lưu thay đổi!'); closeModal('modal-edit-user');">Lưu thay đổi</button>
+      <button type="button" class="btn-h9-secondary" onclick="closeModal('modal-edit-user')">Hủy bỏ</button>
+      <button type="button" class="btn-h9-primary" onclick="closeModal('modal-edit-user')">Lưu thay đổi</button>
     </div>
   </div>
 </div>
 
-<!-- Modal 8: SCR-00-M1 Đổi Mật khẩu Chủ động -->
-<div class="modal-backdrop" id="modal-change-password" onclick="closeOnBackdrop(event, 'modal-change-password')">
-  <div class="modal-card">
+<!-- 7. Import Excel Modal (SCR-AD-01-M3) -->
+<div id="modal-import-excel" class="modal-backdrop">
+  <div class="modal-dialog" style="max-width:560px;">
     <div class="modal-head">
-      <h3 style="font-size:16px;font-weight:700;">Đổi Mật khẩu Cá nhân</h3>
-      <button class="btn btn-sm" onclick="closeModal('modal-change-password')">✕</button>
+      <div>
+        <h3>Nhập danh sách tài khoản từ Excel / CSV</h3>
+        <p>Kiểm tra trùng lặp mã định danh và email trước khi cấp phát hàng loạt.</p>
+      </div>
+      <button type="button" class="modal-close" onclick="closeModal('modal-import-excel')">✕</button>
     </div>
     <div class="modal-body">
-      <div>
-        <label class="label">Mật khẩu hiện tại</label>
-        <input class="input input-mono" type="password" value="••••••••••••">
+      <div style="border:1px dashed var(--hust-line);background:var(--hust-page);border-radius:8px;padding:20px;text-align:center;font-size:12px;color:var(--hust-secondary);">
+        Đã chọn tệp: <strong style="color:var(--hust-ink);">Danh_sach_SV_K68_CNTT.xlsx</strong> (45 dòng • 44 hợp lệ, 1 trùng mã số)
       </div>
-      <div>
-        <label class="label">Mật khẩu mới</label>
-        <input class="input input-mono" type="password" placeholder="Nhập mật khẩu mới">
-      </div>
-      <div>
-        <label class="label">Xác nhận mật khẩu mới</label>
-        <input class="input input-mono" type="password" placeholder="Nhập lại mật khẩu mới">
+      <div style="background:var(--hust-error-bg);border:1px solid var(--hust-error-border);border-radius:6px;padding:10px 12px;font-size:12px;color:var(--hust-error);">
+        Dòng 18: Mã định danh <strong>20210001</strong> đã tồn tại trong hệ thống [E-AU-05]. Hệ thống sẽ bỏ qua dòng lỗi này.
       </div>
     </div>
     <div class="modal-foot">
-      <button class="btn" onclick="closeModal('modal-change-password')">Hủy</button>
-      <button class="btn btn-primary" onclick="alert('Đã cập nhật mật khẩu mới và thu hồi các phiên đăng nhập khác!'); closeModal('modal-change-password');">Cập nhật mật khẩu</button>
+      <button type="button" class="btn-h9-secondary" onclick="closeModal('modal-import-excel')">Hủy bỏ</button>
+      <button type="button" class="btn-h9-primary" onclick="closeModal('modal-import-excel')">Cấp phát 44 tài khoản hợp lệ →</button>
+    </div>
+  </div>
+</div>
+
+<!-- 8. Forgot Password Modal (SCR-01-M0) -->
+<div id="modal-forgot-pw" class="modal-backdrop">
+  <div class="modal-dialog" style="max-width:440px;">
+    <div class="modal-head">
+      <div>
+        <h3>Hướng dẫn cấp lại mật khẩu</h3>
+        <p>Môi trường tài khoản nội bộ do Quản trị viên cấp phát</p>
+      </div>
+      <button type="button" class="modal-close" onclick="closeModal('modal-forgot-pw')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;line-height:20px;color:var(--hust-secondary);">
+        Để đảm bảo an toàn định danh học vụ, vui lòng liên hệ Quản trị viên (Admin) của Khoa/Viện hoặc gửi yêu cầu kèm Mã số (MSSV/MSGV) để được cấp lại mật khẩu khởi tạo tạm thời.
+      </p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-h9-primary" onclick="closeModal('modal-forgot-pw')">Đã hiểu</button>
+    </div>
+  </div>
+</div>
+
+<!-- 9. Periodic Change Password Modal (SCR-00-M1) -->
+<div id="modal-change-pw" class="modal-backdrop">
+  <div class="modal-dialog" style="max-width:420px;">
+    <div class="modal-head">
+      <div>
+        <h3>Đổi mật khẩu cá nhân</h3>
+        <p>Quản trị viên Hệ thống (ADMIN01)</p>
+      </div>
+      <button type="button" class="modal-close" onclick="closeModal('modal-change-pw')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="font-size:12px;font-weight:600;">Mật khẩu hiện tại *</label>
+        <input class="modal-input" type="password" value="••••••••••••">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label style="font-size:12px;font-weight:600;">Mật khẩu mới (9–64 ký tự) *</label>
+        <input class="modal-input" type="password" value="••••••••••••">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-h9-secondary" onclick="closeModal('modal-change-pw')">Hủy</button>
+      <button type="button" class="btn-h9-primary" onclick="closeModal('modal-change-pw')">Cập nhật mật khẩu</button>
     </div>
   </div>
 </div>
 
 <script>
-  function switchScreen(screenId) {
+  function switchScreen(id, btn) {
     document.querySelectorAll('.screen-pane').forEach(el => el.classList.remove('active'));
-    document.getElementById(screenId).classList.add('active');
-    document.querySelectorAll('.flow-control-btn').forEach(btn => btn.classList.remove('active'));
-    if (screenId === 'scr-01') document.querySelectorAll('.flow-control-btn')[0].classList.add('active');
-    if (screenId === 'scr-ad-01') document.querySelectorAll('.flow-control-btn')[1].classList.add('active');
+    document.querySelectorAll('.flow-control-btn').forEach(el => el.classList.remove('active'));
+    const target = document.getElementById(id);
+    if (target) target.classList.add('active');
+    if (btn) btn.classList.add('active');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function openModal(modalId) {
-    document.getElementById(modalId).classList.add('open');
-  }
+  function setLoginState(state, btn) {
+    document.querySelectorAll('.state-pill').forEach(el => el.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const wrapUser = document.getElementById('wrap-user');
+    const wrapPass = document.getElementById('wrap-pass');
+    const errText = document.getElementById('login-inline-error');
+    const submitBtn = document.getElementById('btn-login-submit');
 
-  function closeModal(modalId) {
-    document.getElementById(modalId).classList.remove('open');
-  }
+    wrapUser.classList.remove('focused', 'invalid');
+    wrapPass.classList.remove('focused', 'invalid');
+    errText.style.display = 'none';
+    submitBtn.classList.remove('loading');
+    submitBtn.innerHTML = '<span>Đăng nhập</span>';
 
-  function closeOnBackdrop(event, modalId) {
-    if (event.target.id === modalId) {
-      closeModal(modalId);
+    if (state === 'focus') {
+      wrapUser.classList.add('focused');
+    } else if (state === 'error') {
+      wrapUser.classList.add('invalid');
+      wrapPass.classList.add('invalid');
+      errText.style.display = 'block';
+    } else if (state === 'loading') {
+      submitBtn.classList.add('loading');
+      submitBtn.innerHTML = '<span>⟳ Đang xác thực...</span>';
     }
   }
 
-  function handleLoginSubmit(e) {
-    e.preventDefault();
-    const id = document.getElementById('login-id').value.trim();
-    if (id.includes('fail')) {
-      document.getElementById('login-error-alert').style.display = 'block';
-    } else {
-      switchScreen('scr-ad-01');
+  function togglePass(id) {
+    const el = document.getElementById(id);
+    if (el) el.type = el.type === 'password' ? 'text' : 'password';
+  }
+
+  function openModal(id) {
+    const m = document.getElementById(id);
+    if (m) m.classList.add('open');
+  }
+  function closeModal(id) {
+    const m = document.getElementById(id);
+    if (m) m.classList.remove('open');
+  }
+  document.querySelectorAll('.modal-backdrop').forEach(b => {
+    b.addEventListener('click', e => {
+      if (e.target === b) b.classList.remove('open');
+    });
+  });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-backdrop.open').forEach(b => b.classList.remove('open'));
     }
-  }
-
-  function triggerFirstLoginDemo() {
-    openModal('modal-first-login');
-  }
-
-  function togglePasswordVisibility() {
-    const el = document.getElementById('login-pw');
-    el.type = el.type === 'password' ? 'text' : 'password';
-  }
+  });
 </script>
 </body>
 </html>

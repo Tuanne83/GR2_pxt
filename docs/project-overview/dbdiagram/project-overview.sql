@@ -1,6 +1,6 @@
 -- SQL dump generated using DBML (dbml.dbdiagram.io)
 -- Database: PostgreSQL
--- Generated at: 2026-11-17T14:23:07.647Z
+-- Generated at: 2026-11-28T17:35:34.819Z
 
 CREATE TYPE "user_role" AS ENUM (
   'admin',
@@ -187,6 +187,15 @@ CREATE TABLE "course_outcomes" (
   "is_manual" boolean NOT NULL DEFAULT false,
   "created_by" uuid NOT NULL,
   "status" catalog_status NOT NULL DEFAULT 'active'
+);
+
+CREATE TABLE "syllabus_unmatched_topics" (
+  "id" uuid PRIMARY KEY,
+  "syllabus_id" uuid NOT NULL,
+  "outcome_id" uuid NOT NULL,
+  "topic_code_raw" varchar(50) NOT NULL,
+  "resolved_topic_id" uuid,
+  "created_at" timestamp NOT NULL DEFAULT (now())
 );
 
 CREATE TABLE "topic_outcomes" (
@@ -426,6 +435,12 @@ COMMENT ON COLUMN "course_outcomes"."bloom_level" IS 'AI suy từ động từ p
 
 COMMENT ON COLUMN "course_outcomes"."is_manual" IS 'giảng viên thêm tay hoặc sửa sau bóc tách';
 
+COMMENT ON TABLE "syllabus_unmatched_topics" IS 'FC.LMSC.CDR.NL.07 — dòng ánh xạ chương AI bóc được nhưng chưa khớp danh mục chương của môn. Giảng viên chọn chương có sẵn (ghi resolved_topic_id rồi chuyển thành topic_outcomes thật) hoặc tạo chương mới, hoặc bỏ qua dòng này; khóa nút Duyệt danh sách của syllabus tới khi mọi dòng được xử lý';
+
+COMMENT ON COLUMN "syllabus_unmatched_topics"."topic_code_raw" IS 'mã/tên chương đọc từ đề cương, không khớp chương nào trong danh mục môn';
+
+COMMENT ON COLUMN "syllabus_unmatched_topics"."resolved_topic_id" IS 'giảng viên chọn chương có sẵn để gắn; rỗng tới khi xử lý';
+
 COMMENT ON TABLE "topic_outcomes" IS 'Bóc từ bảng Nội dung giảng dạy; căn cứ để AI gán chuẩn cho câu hỏi sinh theo chương';
 
 COMMENT ON COLUMN "topic_outcomes"."syllabus_id" IS 'rỗng nếu giảng viên nối tay';
@@ -505,6 +520,12 @@ ALTER TABLE "course_outcomes" ADD FOREIGN KEY ("course_id") REFERENCES "courses"
 ALTER TABLE "course_outcomes" ADD FOREIGN KEY ("syllabus_id") REFERENCES "course_syllabi" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "course_outcomes" ADD FOREIGN KEY ("created_by") REFERENCES "user_accounts" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "syllabus_unmatched_topics" ADD FOREIGN KEY ("syllabus_id") REFERENCES "course_syllabi" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "syllabus_unmatched_topics" ADD FOREIGN KEY ("outcome_id") REFERENCES "course_outcomes" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "syllabus_unmatched_topics" ADD FOREIGN KEY ("resolved_topic_id") REFERENCES "course_topics" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "topic_outcomes" ADD FOREIGN KEY ("topic_id") REFERENCES "course_topics" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 

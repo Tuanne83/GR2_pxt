@@ -243,6 +243,11 @@ export const APP_ERRORS = {
     message: 'Hệ thống phản hồi chậm do quá tải mạng. Vui lòng bấm \'Thử lại\' hoặc đổi câu hỏi khác.',
     source: 'docs/ai-learning-path/srs/fc/FC.LTHT.HTG.md',
   },
+  'E-TR-06': {
+    module: 'TGAR',
+    message: 'Tài liệu bài giảng gốc đã được giảng viên cập nhật hoặc gỡ bỏ sau thời điểm câu trả lời được tạo.',
+    source: 'docs/ai-tutor-rag/srs/fc/FC.TGAR.TDP.md',
+  },
 } as const satisfies Record<string, AppErrorEntry>;
 
 export type AppErrorCode = keyof typeof APP_ERRORS;

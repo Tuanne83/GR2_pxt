@@ -455,9 +455,42 @@ async function main(): Promise<void> {
  * (`BR-12` cấm sửa nhật ký trong vận hành thật, và không có điểm cuối nào làm
  * việc này).
  */
+
+/**
+ * Xóa sạch toàn bộ vector trong Qdrant trước khi reset `course_materials`.
+ *
+ * Không phân biệt lớp mẫu hay không — `course_materials.deleteMany({})` xóa
+ * TOÀN BỘ bảng, nên vector tương ứng cũng phải sạch toàn bộ, không chỉ phần
+ * ngoài mẫu. Mất kết nối Qdrant thì chỉ cảnh báo và seed tiếp tục — đây là lệnh
+ * dựng dữ liệu máy phát triển, không chặn tiến độ vì một dịch vụ phụ offline.
+ */
+async function wipeVectorStore(): Promise<void> {
+  const qdrantUrl = process.env.QDRANT_URL ?? 'http://localhost:6333';
+  try {
+    const res = await fetch(`${qdrantUrl}/collections/tgar_chunks/points/delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filter: {} }),
+    });
+    if (!res.ok && res.status !== 404) {
+      console.warn(`Không dọn được Qdrant (HTTP ${res.status}) — vector cũ có thể còn sót lại.`);
+    }
+  } catch (error) {
+    console.warn('Không kết nối được Qdrant để dọn vector cũ trước khi seed.', error);
+  }
+}
+
 async function resetToSample(): Promise<void> {
   const sampleAccountCodes = ACCOUNTS.map((a) => a.loginCode);
   const sampleClassCodes = SEED_CLASSES.map((c) => c.classCode);
+
+  // Dọn vector TRƯỚC khi xóa `course_materials` bằng SQL thẳng (không qua
+  // `remove()`/`replaceVersion()` nên không publish job `tgar.revoke`) — không
+  // làm bước này thì vector của lần seed trước thành "mồ côi": `material_id`
+  // không còn tồn tại trong Postgres nhưng vẫn còn trong Qdrant, khiến Trợ
+  // giảng ảo trích dẫn từ tài liệu KHÔNG CÒN LÀ học liệu chính thức của lớp.
+  // Phát hiện thật 2026-11-28: 11/15 vector trong lớp mẫu là rác kiểu này.
+  await wipeVectorStore();
 
   // Bảng phái sinh — bộ mẫu không tạo bản ghi nào, nên xóa sạch là về đúng mẫu.
   await prisma.notifications.deleteMany({});

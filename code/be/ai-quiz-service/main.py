@@ -11,6 +11,9 @@ import logging
 from typing import Any
 
 from ai_core import JobHandler, create_service
+from generation import generate
+from store import begin, fail, finish
+from syllabus import extract_syllabus
 
 logger = logging.getLogger(__name__)
 
@@ -20,12 +23,22 @@ QUEUE_BOC_TACH_DE_CUONG = "lmsc.syllabus.extract"
 
 async def sinh_bo_cau_hoi(payload: dict[str, Any], pool: Any) -> None:
     """FC.QLTN.TBG và TTD — sinh bộ câu hỏi theo ba mức Bloom từ bài giảng."""
-    logger.info("Nhận việc sinh đề: %s", payload)
+    set_id = payload["questionSetId"]
+    config = await begin(pool, set_id)
+    if config is None:
+        logger.info("Bỏ qua tác vụ không ở trạng thái chờ: %s", set_id)
+        return
+    try:
+        questions = await generate(payload, config)
+        await finish(pool, set_id, str(config["material_id"]), questions)
+    except Exception as error:
+        logger.exception("Sinh bộ câu hỏi %s thất bại", set_id)
+        await fail(pool, set_id, str(error))
 
 
 async def boc_tach_chuan_dau_ra(payload: dict[str, Any], pool: Any) -> None:
     """FC.LMSC.CDR — đọc đề cương PDF, đề xuất danh sách chuẩn đầu ra."""
-    logger.info("Nhận việc bóc tách chuẩn đầu ra: %s", payload)
+    await extract_syllabus(payload)
 
 
 app = create_service(

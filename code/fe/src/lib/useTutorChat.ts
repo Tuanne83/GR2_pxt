@@ -1,7 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ask, fetchQuota, type TutorQuota } from '@/api/tutor';
-import type { ChatMessage } from '@/components/tutor/TutorChatPanel';
+import { ask, fetchQuota, fetchSessionMessages, type TutorQuota } from '@/api/tutor';
+import { pickPrimaryCitationDoc, type ChatMessage } from '@/components/tutor/TutorChatPanel';
 import { apiErrorMessage } from '@/lib/errors';
+
+const sessionKey = (cId: string) => `tgar-session:${cId}`;
+
+function getSavedSessionId(cId: string): string | undefined {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage.getItem(sessionKey(cId)) || undefined;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return undefined;
+}
+
+function saveSessionId(cId: string, sId: string): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(sessionKey(cId), sId);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
 
 /**
  * FC.TGAR.HDS — trạng thái một phiên hỏi đáp Trợ giảng ảo.
@@ -43,7 +66,9 @@ export function useTutorChat(classId: string): TutorChat {
     let huy = false;
     setMessages([]);
     setQuota(null);
-    sessionRef.current = undefined;
+    const savedSessionId = getSavedSessionId(classId);
+    sessionRef.current = savedSessionId;
+
     fetchQuota(classId)
       .then((q) => {
         if (!huy) setQuota(q);
@@ -53,6 +78,47 @@ export function useTutorChat(classId: string): TutorChat {
         // KHÔNG chặn màn — khung hội thoại vẫn mở, lỗi thật sẽ hiện khi gửi.
         if (!huy) setQuota(null);
       });
+
+    if (savedSessionId) {
+      fetchSessionMessages(classId, savedSessionId)
+        .then((data) => {
+          if (huy || !data?.messages || data.messages.length === 0) return;
+          const restored: ChatMessage[] = [];
+          data.messages.forEach((item) => {
+            restored.push({
+              id: `q-${item.messageId}`,
+              role: 'student',
+              text: item.question,
+            });
+            const citations = (item.citations || []).map((c) => ({
+              materialId: c.materialId ?? '',
+              fileName: c.fileName,
+              pageNumber: c.pageNumber,
+              label: c.label || `${c.fileName}, trang ${c.pageNumber}`,
+              quotedText: c.quotedText,
+            }));
+            const primary = pickPrimaryCitationDoc(item.answer, citations);
+            restored.push({
+              id: `a-${item.messageId}`,
+              role: 'ai',
+              text: item.answer,
+              citations,
+              sourceDoc: primary.fileName ?? citations[0]?.fileName,
+              sourceDocId: primary.materialId ?? citations[0]?.materialId,
+            });
+          });
+          setMessages(restored);
+        })
+        .catch(() => {
+          // Phiên không tồn tại hoặc lỗi: xóa key để không bị nghẽn
+          try {
+            window.localStorage?.removeItem(sessionKey(classId));
+          } catch {
+            // Ignore
+          }
+        });
+    }
+
     return () => {
       huy = true;
     };
@@ -98,23 +164,49 @@ export function useTutorChat(classId: string): TutorChat {
           onSession: (d) => {
             // Lượt đầu của phiên: ghi lại mã phiên để các lượt sau cùng mạch.
             sessionRef.current = d.sessionId;
+            saveSessionId(classId, d.sessionId);
             setQuota((q) => (q ? { ...q, remaining: d.remaining } : q));
           },
           onMode: (d) => capNhat((m) => ({ ...m, badge: d.badge })),
           onDelta: (t) => capNhat((m) => ({ ...m, text: m.text + t })),
           onCitations: (cs) => {
-            capNhat((m) => ({
-              ...m,
-              streaming: false,
-              citations: cs.map((c) => ({
-                materialId: c.materialId,
-                fileName: c.fileName,
-                pageNumber: c.pageNumber,
-                label: c.label,
-              })),
-              sourceDoc: cs[0]?.fileName,
-              sourceDocId: cs[0]?.materialId,
-            }));
+            // Khử trùng lặp phòng thủ ở tầng FE theo cả (materialId, pageNumber) lẫn nhãn hiển thị
+            // để không bao giờ vẽ 2 badge trích dẫn giống hệt nhau dưới cùng một câu trả lời.
+            const seenKeys = new Set<string>();
+            const seenLabels = new Set<string>();
+            const unique = cs.filter((c) => {
+              const key = `${c.materialId}:${c.pageNumber}`;
+              const labelKey = (c.label || `${c.fileName}, trang ${c.pageNumber}`).trim();
+              if (seenKeys.has(key) || seenLabels.has(labelKey)) return false;
+              seenKeys.add(key);
+              seenLabels.add(labelKey);
+              return true;
+            });
+            capNhat((m) => {
+              const primary = pickPrimaryCitationDoc(
+                m.text,
+                unique.map((c) => ({
+                  materialId: c.materialId,
+                  fileName: c.fileName,
+                  pageNumber: c.pageNumber,
+                  label: c.label,
+                  quotedText: c.quotedText,
+                })),
+              );
+              return {
+                ...m,
+                streaming: false,
+                citations: unique.map((c) => ({
+                  materialId: c.materialId,
+                  fileName: c.fileName,
+                  pageNumber: c.pageNumber,
+                  label: c.label,
+                  quotedText: c.quotedText,
+                })),
+                sourceDoc: primary.fileName ?? unique[0]?.fileName,
+                sourceDocId: primary.materialId ?? unique[0]?.materialId,
+              };
+            });
             ketThuc();
           },
           onRefusal: (d) => {

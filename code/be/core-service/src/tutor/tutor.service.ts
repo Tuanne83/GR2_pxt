@@ -1,7 +1,10 @@
 import { ForbiddenException, HttpStatus, Injectable, Logger } from '@nestjs/common';
+import type { material_file_type } from '@prisma/client';
+import type { Readable } from 'node:stream';
 import { AppException } from '../common/app.exception';
 import { SystemSettingsService } from '../common/system-settings.service';
 import { ClassAccessService } from '../academic/class-access.service';
+import { MaterialsService } from '../academic/materials.service';
 import { AuthenticatedUser } from '../auth/auth.types';
 
 /**
@@ -28,6 +31,7 @@ export class TutorService {
   constructor(
     private readonly access: ClassAccessService,
     private readonly settings: SystemSettingsService,
+    private readonly materials: MaterialsService,
   ) {}
 
   private baseUrl(): string {
@@ -98,6 +102,35 @@ export class TutorService {
     return response;
   }
 
+  /**
+   * `FC.TGAR.TDP.CB.02` — mở tệp PDF gốc của một thẻ trích dẫn cho trình xem
+   * đối chiếu `SCR-TR-02`.
+   *
+   * Dùng lại đúng `guard()` của `ask()`: một thẻ trích dẫn chỉ xuất hiện dưới
+   * câu trả lời của chính sinh viên đó, nên quyền mở nó không rộng hơn quyền
+   * hỏi (`BR-01`, `BR-12` của `MD.TGAR`).
+   *
+   * Ném `E-TR-06` (`410 Gone`) khi `MaterialsService.openForCitation()` trả
+   * `null` — gộp chung hai nhánh *tài liệu đã gỡ/thay* (`NL.01`) và *tài liệu
+   * không thuộc lớp này* (`NL.03`) vào một mã duy nhất. Giao diện không cần
+   * phân biệt hai trường hợp đó TỪ MÁY CHỦ: nó đã tự giữ nguyên văn đoạn trích
+   * dẫn (`quotedText`) từ lúc nhận sự kiện `citations`, nên chỉ cần biết
+   * "không mở được bản gốc" là đủ để chuyển sang khung dự phòng `BR.TDP.02`.
+   */
+  async openCitationDocument(
+    classId: string,
+    materialId: string,
+    user: AuthenticatedUser,
+  ): Promise<{ stream: Readable; fileName: string; fileType: material_file_type }> {
+    await this.guard(classId, user);
+
+    const file = await this.materials.openForCitation(materialId, classId);
+    if (!file) {
+      throw new AppException('E-TR-06', HttpStatus.GONE);
+    }
+    return file;
+  }
+
   /** Số lượt còn lại hôm nay, cho nhãn `Còn X/50 lượt` của `SCR-TR-01`. */
   async quota(classId: string, studentId: string): Promise<{ remaining: number; limit: number }> {
     const url = new URL(`${this.baseUrl()}/qa/quota`);
@@ -109,5 +142,31 @@ export class TutorService {
       throw new AppException('E-TR-05', HttpStatus.SERVICE_UNAVAILABLE);
     }
     return (await response.json()) as { remaining: number; limit: number };
+  }
+
+  /**
+   * Khôi phục hội thoại của một phiên sau khi sinh viên tải lại trang (`F5`).
+   *
+   * KHÔNG phải `FC.TGAR.QLP` (quản lý nhiều phiên — đã cắt khỏi phạm vi 14
+   * tuần). Dùng lại đúng `guard()` của `ask()`: chỉ sinh viên đang học lớp đó
+   * mới được xem lại, và `studentId` được chuyển sang `ai-tutor-service` để
+   * dịch vụ đó tự kiểm phiên có đúng thuộc sinh viên này không (phòng vệ lớp
+   * thứ hai — Core không giữ bảng phiên nên không tự kiểm được).
+   */
+  async sessionMessages(
+    classId: string,
+    sessionId: string,
+    user: AuthenticatedUser,
+  ): Promise<{ messages: unknown[] }> {
+    await this.guard(classId, user);
+
+    const url = new URL(`${this.baseUrl()}/qa/sessions/${sessionId}/messages`);
+    url.searchParams.set('studentId', user.userId);
+
+    const response = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!response.ok) {
+      throw new AppException('E-TR-05', HttpStatus.SERVICE_UNAVAILABLE);
+    }
+    return (await response.json()) as { messages: unknown[] };
   }
 }

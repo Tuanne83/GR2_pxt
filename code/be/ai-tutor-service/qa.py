@@ -59,6 +59,11 @@ RETRIEVAL_FLOOR = float(os.getenv("TGAR_RETRIEVAL_FLOOR", "0.60"))
 #: `BR-05`: chỉ ghép tối đa 5 lượt gần nhất trong CÙNG phiên.
 HISTORY_TURNS = 5
 
+#: Số câu HỎI gần nhất ghép vào truy vấn tìm tài liệu (khác `HISTORY_TURNS` —
+#: xem chú thích ở `retrieve()`). Giữ nhỏ: ghép nhiều câu hỏi cũ không cùng chủ
+#: đề sẽ kéo kết quả tìm kiếm lệch khỏi ý định thật của câu hỏi hiện tại.
+RETRIEVAL_HISTORY_TURNS = 2
+
 
 #: Độ dài đoạn trích lưu kèm thẻ trích dẫn. Đủ để đọc hiểu ngữ cảnh khi tài
 #: liệu gốc đã bị thay, nhưng không chép lại cả đoạn 500 từ vào mỗi thẻ.
@@ -115,7 +120,9 @@ class AnswerContext:
         return out
 
 
-async def retrieve(*, class_id: str, question: str) -> AnswerContext | None:
+async def retrieve(
+    *, class_id: str, question: str, history: list[tuple[str, str]] | None = None
+) -> AnswerContext | None:
     """
     `CB.03` — truy xuất ngữ cảnh trong kho tri thức của ĐÚNG lớp học phần.
 
@@ -124,8 +131,21 @@ async def retrieve(*, class_id: str, question: str) -> AnswerContext | None:
 
     `class_id` luôn thành bộ lọc trong Qdrant (xem `ai_core.vector.search`) —
     đây là chỗ `BR-01` được thực thi, không có đường gọi nào bỏ qua được.
+
+    `history` chỉ dùng để LÀM GIÀU câu hỏi trước khi tìm tài liệu — câu hỏi
+    tiếp nối ngắn ("giải thích chi tiết đi", "còn gì nữa không") tự nó không
+    mang từ khóa nào, nên embed riêng nó luôn ra điểm liên quan thấp và bị tầng
+    1 chặn oan (phát hiện thật 2026-11-28: "Có bao nhiêu đường truyền vật lý?"
+    rồi "Giải thích chi tiết đi" bị từ chối `E-TR-03` dù cùng chủ đề). Chỉ ghép
+    tối đa `RETRIEVAL_HISTORY_TURNS` câu HỎI gần nhất (bỏ câu trả lời) — ghép
+    cả câu trả lời sẽ pha loãng vector tìm kiếm vì câu trả lời dài hơn nhiều so
+    với câu hỏi. Câu hỏi gốc vẫn dùng nguyên văn cho `classify()` và cho bước
+    sinh câu trả lời — chỉ bước tìm tài liệu dùng bản đã làm giàu.
     """
-    vector = embed_query(question)
+    prior_questions = [q for q, _ in (history or [])[-RETRIEVAL_HISTORY_TURNS:]]
+    retrieval_query = "\n".join([*prior_questions, question])
+
+    vector = embed_query(retrieval_query)
     hits = await search(class_id=class_id, query_vector=vector, limit=TOP_K)
 
     if not hits:
@@ -170,7 +190,7 @@ async def answer(
     trong `ai_core.llm` đã chốt phán quyết trước khi mảnh đầu lọt ra. Nhờ vậy
     giao diện không phải xóa chữ đã hiện.
     """
-    context = await retrieve(class_id=class_id, question=question)
+    context = await retrieve(class_id=class_id, question=question, history=history)
 
     if context is None:
         yield "refusal", {"code": "E-TR-03", "message": REFUSAL_MESSAGE, "tier": 1}
