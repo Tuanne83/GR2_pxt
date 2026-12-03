@@ -182,3 +182,9 @@ Sơ đồ luồng màn hình chi tiết: [docs/ai-quiz-generation/srs/ai-quiz-ge
 | 31 | AC.31 | Gán chuẩn đầu ra theo ánh xạ chương của tài liệu nguồn | **Given** môn `"IT4441E"` đã khai `4` chuẩn `"CLO1"`–`"CLO4"`, đề cương ánh xạ `"Chương 4"` phục vụ `"CLO1"`, và giảng viên sinh `10` câu từ tệp `"Slide_Chuong4.pdf"` đã gắn chương `"C4"`, **When** AI sinh xong bộ câu hỏi, **Then** các câu được gắn `"CLO1"` với căn cứ gán là *ánh xạ chương*, không câu nào bị gắn `"CLO2"`–`"CLO4"` trừ khi nội dung câu rõ ràng thuộc chuẩn khác và khi đó căn cứ gán ghi là *AI suy luận* |
 | 32 | AC.32 | Cảnh báo khi trắc nghiệm không phải hình thức đánh giá của chuẩn | **Given** ma trận kiểm tra đánh giá của môn `"IT4441E"` ghi `"CLO3"` chỉ được đánh giá bằng *Bài tập nhóm*, **When** giảng viên mở màn Duyệt và thấy một câu đang gắn `"CLO3"`, **Then** câu đó hiện cảnh báo *"Đề cương không đánh giá CLO3 bằng trắc nghiệm"*; giảng viên vẫn đổi được sang chuẩn khác, sửa câu hoặc giữ nguyên, và thao tác lưu không bị chặn |
 | 33 | AC.33 | Bảng độ phủ chuẩn đầu ra khi xuất bản đề thi | **Given** môn đã khai `4` chuẩn và giảng viên lập một đề `20` câu chỉ gồm câu gắn `"CLO1"` và `"CLO2"`, **When** giảng viên bấm *Xuất bản*, **Then** hệ thống hiển thị bảng độ phủ ghi rõ `"CLO1"` và `"CLO2"` có bao nhiêu câu, `"CLO3"` và `"CLO4"` **chưa có câu nào**, kèm xác nhận *"Vẫn xuất bản"* hoặc *"Quay lại bổ sung câu"*; chọn xuất bản thì mã chuẩn của từng câu được đóng băng cùng đề |
+
+## Bổ sung mã lỗi S5 rút gọn (2026-11-29)
+
+- `E-QG-09`: "Bộ câu hỏi không còn câu hợp lệ để xuất bản. Vui lòng thêm ít nhất một câu hỏi."
+- `E-QG-10`: "Tài liệu đã đạt giới hạn 20 lần sinh đề. Vui lòng sử dụng tài liệu khác."
+- `E-QG-11`: "Dịch vụ sinh đề hiện không khả dụng. Vui lòng thử lại sau."

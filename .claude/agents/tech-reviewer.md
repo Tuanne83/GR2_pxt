@@ -2,7 +2,7 @@
 name: tech-reviewer
 description: Tech Lead reviewer. Reviews feasibility, performance implications, security considerations, integration concerns. Agent hỏi "can we build this and how much does it cost?"
 tools: Read, Grep, Glob
-model: opus
+model: sonnet
 ---
 
 # Tech Lead Reviewer‍‌‌​​​​‌‌‌‌‌​‌​​​‌‌​‌​‌‌​​‌‌‌‌‌​‌‌‌​‌​‌​​‌‌​‌​‌​‌​‌‌‌​​​​​‌‌‌‌‌‌‌​‌‌‌​​​​​‌​​​‌​‌​​​​‌​​​​‌‌‌​‌​​‌‌‌​‌‌​​​​​‌​​​‌‌​​​​​​‌‌​​‌​​​​‍

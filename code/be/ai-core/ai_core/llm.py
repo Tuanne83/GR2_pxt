@@ -35,11 +35,14 @@ Ba điều về tính đúng, theo `FC.TGAR.HDS`:
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
+import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from time import monotonic
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -83,6 +86,22 @@ class LlmUnavailable(RuntimeError):
 
 class LlmTimeout(LlmUnavailable):
     """Quá 30 giây — `E-TR-05`, kèm nút *Thử lại câu hỏi này*."""
+
+
+class LlmRateLimited(LlmUnavailable):
+    """
+    Nhà cung cấp trả `429` — đã vượt hạn mức request của khóa API.
+
+    Mang theo `retry_after` (giây) lấy từ chính phản hồi, vì khoảng chờ thật
+    lớn hơn nhiều so với backoff phỏng đoán: đo thật 2026-12-01 trên Free Tier
+    (`15 request/phút`), nhà cung cấp đòi chờ `23` giây trong khi bên gọi chỉ
+    lùi `1` rồi `2` giây — cả ba lượt thử đều rơi trong cùng cửa sổ bị chặn nên
+    lô câu hỏi bị bỏ dở. Bên gọi phải chờ đúng `retry_after` thay vì tự đoán.
+    """
+
+    def __init__(self, message: str, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
 
 
 class LlmStructuredOutputError(LlmUnavailable):
@@ -132,6 +151,73 @@ def load_config() -> LlmConfig:
         model=os.getenv("LLM_MODEL", ""),
         api_key=os.getenv("LLM_API_KEY", ""),
     )
+
+
+#: Hạn mức request/phút của khóa API, đặt thấp hơn hạn thật để còn biên an toàn
+#: (Free Tier đo được 2026-12-01 là `15/phút`). Nâng gói thì đổi biến môi trường,
+#: không sửa mã.
+REQUESTS_PER_MINUTE = int(os.getenv("LLM_REQUESTS_PER_MINUTE", "12"))
+
+
+class _RateLimiter:
+    """Gáo token: cho phép dồn một đợt bằng cả hạn mức, sau đó giãn nhịp đều.
+
+    Vì sao KHÔNG dùng semaphore giới hạn số lời gọi đồng thời: hạn mức của nhà
+    cung cấp tính theo *request mỗi phút*, không theo số lời gọi song song. Ba
+    lời gọi đồng thời mỗi lời 5 giây vẫn là `36` request/phút — vẫn vượt mốc
+    `15`. Semaphore làm chậm mà không chặn được `429`.
+
+    Gáo token giữ được tốc độ đường thường: một đề 20 câu cần khoảng 7 lời gọi
+    (1 đọc-hiểu ghi chú + 6 lô), nằm gọn trong sức chứa nên đi ngay, song song,
+    không chờ một giây nào. Chỉ phần vượt hạn mức mới bị giãn.
+    """
+
+    def __init__(self, per_minute: int) -> None:
+        self._capacity = float(max(1, per_minute))
+        self._tokens = self._capacity
+        self._per_second = self._capacity / 60.0
+        self._updated = monotonic()
+        self._lock = asyncio.Lock()
+
+    async def acquire(self) -> None:
+        # Giữ khóa trong lúc ngủ là CỐ Ý: nó xếp hàng những lời gọi vượt hạn mức
+        # theo đúng thứ tự tới, nên không có lời gọi nào bị bỏ đói. Đợt đầu còn
+        # token thì không ai phải ngủ, nên khóa chỉ tốn vài micro giây.
+        async with self._lock:
+            while True:
+                now = monotonic()
+                self._tokens = min(
+                    self._capacity,
+                    self._tokens + (now - self._updated) * self._per_second,
+                )
+                self._updated = now
+                if self._tokens >= 1.0:
+                    self._tokens -= 1.0
+                    return
+                wait = (1.0 - self._tokens) / self._per_second
+                logger.info("Chạm hạn mức %g request/phút, giãn nhịp %.1f giây",
+                            self._capacity, wait)
+                await asyncio.sleep(wait)
+
+
+#: Áp cho `generate_structured` (việc nền: sinh đề, bóc tách đề cương) — KHÔNG áp
+#: cho `stream_answer`, vì đó là câu trả lời chat sinh viên đang ngồi đợi, thêm
+#: giãn nhịp vào đó là làm chậm thứ nhạy độ trễ nhất để nhường quota cho việc nền.
+_limiter = _RateLimiter(REQUESTS_PER_MINUTE)
+
+_RETRY_AFTER = re.compile(r"retry in (\d+(?:\.\d+)?)\s*s", re.IGNORECASE)
+
+
+def _retry_after_of(headers: Any, body: str) -> float | None:
+    """Khoảng chờ nhà cung cấp yêu cầu: ưu tiên header chuẩn, sau đó mới đọc câu lỗi."""
+    raw = headers.get("retry-after") if hasattr(headers, "get") else None
+    if raw:
+        try:
+            return float(raw)
+        except (TypeError, ValueError):
+            pass
+    found = _RETRY_AFTER.search(body)
+    return float(found.group(1)) if found else None
 
 
 async def stream_answer(
@@ -289,6 +375,7 @@ async def generate_structured(
         }
 
         full_text = ""
+        await _limiter.acquire()
         try:
             async with httpx.AsyncClient(timeout=timeout) as client:
                 async with client.stream(
@@ -296,10 +383,16 @@ async def generate_structured(
                 ) as response:
                     if response.status_code != 200:
                         raw = await response.aread()
-                        raise LlmUnavailable(
+                        detail = raw.decode("utf-8", "replace")
+                        message = (
                             f"Nhà cung cấp mô hình trả {response.status_code}: "
-                            f"{raw.decode('utf-8', 'replace')[:200]}"
+                            f"{detail[:200]}"
                         )
+                        if response.status_code == 429:
+                            raise LlmRateLimited(
+                                message, _retry_after_of(response.headers, detail)
+                            )
+                        raise LlmUnavailable(message)
                     async for line in response.aiter_lines():
                         piece = _text_of(line)
                         if piece:

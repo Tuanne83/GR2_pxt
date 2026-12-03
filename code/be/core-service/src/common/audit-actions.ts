@@ -62,6 +62,10 @@ export const AUDIT_ACTIONS = {
   OUTCOME_UPDATE: 'outcome.update',
   OUTCOME_VISIBILITY: 'outcome.visibility',
   OUTCOME_DELETE: 'outcome.delete',
+  /** Đề cương môn học và bóc tách AI — `FC.LMSC.CDR.CB.04`, `CB.08` */
+  SYLLABUS_UPLOAD: 'syllabus.upload',
+  SYLLABUS_RETRY: 'syllabus.retry',
+  SYLLABUS_APPROVE: 'syllabus.approve',
 
   /**
    * Cấu hình hệ thống — `FC.LMSC.CHH.CB.07`.
@@ -86,5 +90,6 @@ export const AUDIT_ENTITIES = {
   COURSE_TOPIC: 'course_topic',
   COURSE_MATERIAL: 'course_material',
   COURSE_OUTCOME: 'course_outcome',
+  COURSE_SYLLABUS: 'course_syllabus',
   SYSTEM_CONFIG: 'system_config',
 } as const;

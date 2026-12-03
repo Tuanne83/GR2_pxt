@@ -2,7 +2,7 @@
 name: erd-reviewer
 description: Senior Data Architect reviewer. Rà soát ERD nghiệp vụ và schema DBML/SQL — chuẩn hóa 3NF, toàn vẹn PK/FK, lưu vết kiểm toán, xóa mềm, ranh giới CSDL microservices. Agent hỏi "mô hình dữ liệu này có giữ được toàn vẹn và đúng nghiệp vụ không?"
 tools: Read, Grep, Glob
-model: opus
+model: sonnet
 expertise: [database-normalization, fk-integrity, microservices-data-isolation, audit-logging, soft-delete, indexing-strategy]
 review_targets: [erd, srs-erd, d2-erd, dbdiagram, dbml, sql-ddl]
 output_format: structured-findings-v1

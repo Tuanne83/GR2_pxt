@@ -1,6 +1,6 @@
 -- SQL dump generated using DBML (dbml.dbdiagram.io)
 -- Database: PostgreSQL
--- Generated at: 2026-11-17T14:28:12.526Z
+-- Generated at: 2026-11-29T03:25:36.583Z
 
 CREATE TYPE "qg_set_status" AS ENUM (
   'uploading',
@@ -191,13 +191,14 @@ CREATE TABLE "quiz_exams" (
 CREATE TABLE "exam_questions" (
   "id" uuid PRIMARY KEY,
   "exam_id" uuid NOT NULL,
-  "question_version_id" uuid NOT NULL,
+  "question_version_id" uuid,
   "order_no" int NOT NULL,
   "stem" text NOT NULL,
   "bloom_level" qg_bloom_level NOT NULL,
   "outcome_id" uuid,
   "outcome_code" varchar(10),
-  "is_multi_answer" boolean NOT NULL DEFAULT false
+  "is_multi_answer" boolean NOT NULL DEFAULT false,
+  "explanation" text NOT NULL DEFAULT ''
 );
 
 CREATE TABLE "exam_options" (
@@ -368,6 +369,8 @@ COMMENT ON COLUMN "exam_questions"."stem" IS 'nội dung đã đóng băng';
 COMMENT ON COLUMN "exam_questions"."outcome_id" IS 'chuẩn đầu ra đã đóng băng — tham chiếu logic';
 
 COMMENT ON COLUMN "exam_questions"."outcome_code" IS 'mã chuẩn đã đóng băng, giữ nguyên khi chuẩn bị ẩn hoặc đổi mã';
+
+COMMENT ON COLUMN "exam_questions"."explanation" IS 'Lời giải thích đóng băng khi xuất bản trực tiếp từ câu nháp';
 
 COMMENT ON COLUMN "exam_options"."label" IS 'A đến F';
 

@@ -11,8 +11,8 @@ import logging
 from typing import Any
 
 from ai_core import JobHandler, create_service
-from generation import generate
-from store import begin, fail, finish
+from generation import fetch_course_outcomes, generate
+from store import begin, fail, finish, report_progress
 from syllabus import extract_syllabus
 
 logger = logging.getLogger(__name__)
@@ -29,7 +29,11 @@ async def sinh_bo_cau_hoi(payload: dict[str, Any], pool: Any) -> None:
         logger.info("Bỏ qua tác vụ không ở trạng thái chờ: %s", set_id)
         return
     try:
-        questions = await generate(payload, config)
+        config["course_outcomes"] = await fetch_course_outcomes(payload["courseId"])
+        async def on_progress(count: int) -> None:
+            await report_progress(pool, set_id, count)
+
+        questions = await generate(payload, config, on_progress=on_progress)
         await finish(pool, set_id, str(config["material_id"]), questions)
     except Exception as error:
         logger.exception("Sinh bộ câu hỏi %s thất bại", set_id)
@@ -47,3 +51,6 @@ app = create_service(
         JobHandler(queue=QUEUE_BOC_TACH_DE_CUONG, handle=boc_tach_chuan_dau_ra),
     ]
 )
+
+from quiz_api import install
+install(app)

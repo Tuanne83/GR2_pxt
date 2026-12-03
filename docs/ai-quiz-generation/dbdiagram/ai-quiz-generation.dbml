@@ -235,7 +235,7 @@ Table quiz_exams {
 Table exam_questions {
   id uuid [pk]
   exam_id uuid [ref: > quiz_exams.id, not null]
-  question_version_id uuid [ref: > question_versions.id, not null, note: 'phiên bản được chụp lại']
+  question_version_id uuid [ref: > question_versions.id, note: 'phiên bản được chụp lại']
   order_no int [not null]
   stem text [not null, note: 'nội dung đã đóng băng']
   bloom_level qg_bloom_level [not null]
@@ -248,6 +248,8 @@ Table exam_questions {
     (exam_id, outcome_code) [name: 'idx_exam_outcome_coverage']
   }
   Note: 'Đóng băng cả mã chuẩn để bảng độ phủ của đề đã xuất bản không sai lệch về sau'
+  explanation text [not null, default: '', note: 'Lời giải thích đóng băng khi xuất bản trực tiếp từ câu nháp']
+
 }
 
 Table exam_options {

@@ -70,74 +70,104 @@ function FilePicker({
   );
 }
 
-// ──────────────── 1. Tải lên ────────────────
+// ──────────────── 1. Tải lên (hàng loạt) ────────────────
+
+type UploadStatus = 'pending' | 'uploading' | 'done' | 'error';
+
+interface UploadItem {
+  id: string;
+  file: File;
+  title: string;
+  status: UploadStatus;
+  error?: string;
+}
+
+/** Tiêu đề luôn lấy theo tên tệp (bỏ đuôi) — không cho sửa tay khi tải hàng loạt. */
+function deriveTitle(file: File): string {
+  return file.name.replace(/\.[^.]+$/, '').slice(0, MATERIAL_TITLE_MAX);
+}
+
+const STATUS_LABEL: Record<UploadStatus, string> = {
+  pending: 'Chờ tải lên',
+  uploading: 'Đang tải…',
+  done: 'Đã xong',
+  error: 'Lỗi',
+};
+
+const STATUS_TONE: Record<UploadStatus, string> = {
+  pending: 'text-hust-placeholder',
+  uploading: 'text-hust-info',
+  done: 'text-hust-success',
+  error: 'text-hust-error',
+};
 
 export function UploadMaterialDialog({
   open,
   onOpenChange,
   maxFileSizeMb,
-  topicChoices,
   onSubmit,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   maxFileSizeMb: number;
-  topicChoices: TopicChoice[];
-  onSubmit: (input: { file: File; title: string; topicId?: string }) => Promise<void>;
+  /** Chương liên quan gán SAU khi tải lên, qua hộp thoại "Sửa thông tin". */
+  onSubmit: (input: { file: File; title: string }) => Promise<void>;
 }) {
   const baseId = useId();
-  const [file, setFile] = useState<File | null>(null);
-  const [title, setTitle] = useState('');
-  const [titleTouched, setTitleTouched] = useState(false);
-  const [topicId, setTopicId] = useState('');
-  const [invalid, setInvalid] = useState<Set<string>>(new Set());
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [items, setItems] = useState<UploadItem[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [globalError, setGlobalError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    setFile(null);
-    setTitle('');
-    setTitleTouched(false);
-    setTopicId('');
-    setInvalid(new Set());
-    setError(null);
-    setLoading(false);
+    setItems([]);
+    setSubmitting(false);
+    setGlobalError(null);
   }, [open]);
 
-  function pick(f: File | null) {
-    setFile(f);
-    // Mặc định điền tên tệp (bỏ đuôi) cho tới khi người dùng tự sửa tiêu đề.
-    if (f && !titleTouched) setTitle(f.name.replace(/\.[^.]+$/, '').slice(0, MATERIAL_TITLE_MAX));
+  function pickFiles(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) return;
+    const next: UploadItem[] = Array.from(fileList).map((file) => {
+      const fileError = checkFile(file, maxFileSizeMb);
+      return {
+        id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2)}`,
+        file,
+        title: deriveTitle(file),
+        status: fileError ? 'error' : 'pending',
+        error: fileError ?? undefined,
+      };
+    });
+    setItems((prev) => [...prev, ...next]);
+    // Cho phép chọn lại đúng tệp vừa chọn (input không tự bắn change nếu value không đổi).
+    if (inputRef.current) inputRef.current.value = '';
   }
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (loading) return;
-    const bad = new Set<string>();
-    const fileError = checkFile(file, maxFileSizeMb);
-    if (fileError) bad.add('file');
-    if (!title.trim() || title.trim().length > MATERIAL_TITLE_MAX) bad.add('title');
-    if (bad.size > 0) {
-      setInvalid(bad);
-      setError(
-        fileError ??
-          `Tiêu đề tài liệu là bắt buộc và tối đa ${MATERIAL_TITLE_MAX} ký tự.`,
-      );
-      return;
+  function removeItem(id: string) {
+    setItems((prev) => prev.filter((it) => it.id !== id));
+  }
+
+  const pendingCount = items.filter((it) => it.status === 'pending').length;
+  const attempted = items.some((it) => it.status === 'done' || it.status === 'error');
+
+  async function submitAll() {
+    if (submitting || pendingCount === 0) return;
+    setSubmitting(true);
+    setGlobalError(null);
+    const queue = items.filter((it) => it.status === 'pending');
+    for (const target of queue) {
+      setItems((prev) => prev.map((it) => (it.id === target.id ? { ...it, status: 'uploading' } : it)));
+      try {
+        await onSubmit({ file: target.file, title: target.title });
+        setItems((prev) => prev.map((it) => (it.id === target.id ? { ...it, status: 'done' } : it)));
+      } catch (err) {
+        const message = apiErrorMessage(err);
+        setItems((prev) =>
+          prev.map((it) => (it.id === target.id ? { ...it, status: 'error', error: message } : it)),
+        );
+      }
     }
-    setInvalid(new Set());
-    setError(null);
-    setLoading(true);
-    try {
-      await onSubmit({ file: file!, title: title.trim(), topicId: topicId || undefined });
-      onOpenChange(false);
-    } catch (err) {
-      setInvalid(new Set(['file']));
-      setError(apiErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
+    setSubmitting(false);
   }
 
   return (
@@ -145,59 +175,67 @@ export function UploadMaterialDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Tải tài liệu lên"
-      description="Tài liệu hợp lệ sẽ chờ lập chỉ mục cho Trợ giảng AI (FC.LMSC.TLH)."
+      description="Chọn 1 hoặc nhiều tệp — tiêu đề lấy theo tên tệp, gán chương sau ở bước “Sửa thông tin”."
     >
-      <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-6 py-5">
-        <ErrorBanner message={error} />
-        <FilePicker
-          id={`${baseId}-file`}
-          file={file}
-          onChange={pick}
-          disabled={loading}
-          invalid={invalid.has('file')}
-          maxMb={maxFileSizeMb}
-        />
+      <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-6 py-5">
+        <ErrorBanner message={globalError} />
         <div className="flex flex-col gap-1.5">
-          <FieldLabel htmlFor={`${baseId}-title`}>Tiêu đề tài liệu *</FieldLabel>
+          <FieldLabel htmlFor={`${baseId}-files`}>Tệp tài liệu *</FieldLabel>
           <input
-            id={`${baseId}-title`}
-            value={title}
-            maxLength={MATERIAL_TITLE_MAX}
-            disabled={loading}
-            onChange={(e) => {
-              setTitleTouched(true);
-              setTitle(e.target.value);
-            }}
-            aria-invalid={invalid.has('title') || undefined}
-            className={`${fieldClass(invalid.has('title'))} h-9`}
+            ref={inputRef}
+            id={`${baseId}-files`}
+            type="file"
+            multiple
+            accept={MATERIAL_ACCEPT}
+            disabled={submitting}
+            onChange={(e) => pickFiles(e.target.files)}
+            className={`${fieldClass(false)} h-9 py-1.5 file:mr-3 file:rounded file:border-0 file:bg-hust-support file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-hust-ink`}
           />
+          <p className="text-[11px] leading-4 text-hust-placeholder">
+            Chấp nhận PDF, Word (.docx), Text (.txt) — tối đa {maxFileSizeMb} MB mỗi tệp.
+          </p>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel htmlFor={`${baseId}-topic`}>Chương liên quan</FieldLabel>
-          <select
-            id={`${baseId}-topic`}
-            value={topicId}
-            disabled={loading}
-            onChange={(e) => setTopicId(e.target.value)}
-            className={`${fieldClass()} h-9`}
-          >
-            <option value="">Chưa gắn chương</option>
-            {topicChoices.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.code} — {t.name}
-              </option>
+
+        {items.length > 0 && (
+          <ul className="flex flex-col divide-y divide-hust-support overflow-hidden rounded-md border border-hust-subtle">
+            {items.map((it) => (
+              <li key={it.id} className="flex items-center gap-2.5 px-3 py-2">
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-xs font-medium leading-4 text-hust-ink">{it.title}</span>
+                  <span className="truncate text-[11px] leading-4 text-hust-placeholder">
+                    {it.file.name} ({(it.file.size / MB).toFixed(2)} MB)
+                  </span>
+                  {it.status === 'error' && it.error && (
+                    <span className="text-[11px] leading-4 text-hust-error">{it.error}</span>
+                  )}
+                </div>
+                <span className={`shrink-0 text-[11px] font-medium leading-4 ${STATUS_TONE[it.status]}`}>
+                  {STATUS_LABEL[it.status]}
+                </span>
+                {(it.status === 'pending' || it.status === 'error') && (
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => removeItem(it.id)}
+                    className="shrink-0 rounded px-1.5 py-1 text-[11px] font-medium leading-4 text-hust-secondary outline-none hover:bg-hust-support hover:text-hust-ink disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Bỏ
+                  </button>
+                )}
+              </li>
             ))}
-          </select>
-        </div>
+          </ul>
+        )}
+
         <div className="flex justify-end gap-2.5 pt-1">
-          <SecondaryButton disabled={loading} onClick={() => onOpenChange(false)}>
-            Hủy
+          <SecondaryButton disabled={submitting} onClick={() => onOpenChange(false)}>
+            {attempted && pendingCount === 0 ? 'Đóng' : 'Hủy'}
           </SecondaryButton>
-          <PrimaryButton type="submit" disabled={loading}>
-            {loading ? 'Đang tải lên…' : 'Tải lên'}
+          <PrimaryButton type="button" disabled={submitting || pendingCount === 0} onClick={() => void submitAll()}>
+            {submitting ? 'Đang tải lên…' : `Tải lên${pendingCount > 0 ? ` ${pendingCount} tệp` : ''}`}
           </PrimaryButton>
         </div>
-      </form>
+      </div>
     </ModalShell>
   );
 }

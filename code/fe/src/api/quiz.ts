@@ -180,6 +180,36 @@ export function publishQuestionSet(
 
 // ──────────────── 2. Quản lý đề đã xuất bản (Giảng viên) ────────────────
 
+export interface InstructorExamOverviewItem {
+  id: string;
+  title: string;
+  purpose: ExamPurpose;
+  durationMinutes: number;
+  dueAt: string | null;
+  closeAt: string;
+  publishedAt: string;
+  closedEarlyAt: string | null;
+  questionCount: number;
+  /** Số sinh viên KHÁC NHAU đã nộp (status submitted/graded) — đếm theo đầu người. */
+  completedCount: number;
+  availability: 'upcoming' | 'open' | 'closed';
+}
+
+export interface InstructorExamOverview {
+  exams: InstructorExamOverviewItem[];
+  /** Sĩ số hiện tại của lớp — mẫu số cho "X/Y sinh viên đã làm". */
+  totalStudents: number;
+}
+
+/**
+ * Danh sách đề đã xuất bản của lớp kèm số liệu hoàn thành — màn giảng viên theo dõi
+ * (`GET /quiz/classes/:classId/exams/overview`). Khác `listPublishedExams` (dành cho
+ * sinh viên, trả theo đúng 1 người) — hàm này trả tổng hợp cho vai giảng viên.
+ */
+export function listInstructorExams(classId: string): Promise<InstructorExamOverview> {
+  return request<InstructorExamOverview>(`/quiz/classes/${classId}/exams/overview`);
+}
+
 /** Xem thông tin bài kiểm tra đã xuất bản. */
 export function getExam(examId: string): Promise<QuizExamSnapshot> {
   return request<QuizExamSnapshot>(`/quiz/exams/${examId}`);

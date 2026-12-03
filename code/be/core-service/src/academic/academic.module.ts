@@ -13,6 +13,8 @@ import { OutcomesController } from './outcomes.controller';
 import { OutcomesService } from './outcomes.service';
 import { SyllabusExtractionController } from './syllabus-extraction.controller';
 import { SyllabusExtractionService } from './syllabus-extraction.service';
+import { SyllabusController } from './syllabus.controller';
+import { SyllabusService } from './syllabus.service';
 import { TopicsController } from './topics.controller';
 import { WorkspaceController } from './workspace.controller';
 import { WorkspaceService } from './workspace.service';
@@ -42,6 +44,7 @@ import { TopicsService } from './topics.service';
     WorkspaceController,
     OutcomesController,
     SyllabusExtractionController,
+    SyllabusController,
   ],
   providers: [
     CatalogService,
@@ -51,6 +54,7 @@ import { TopicsService } from './topics.service';
     WorkspaceService,
     OutcomesService,
     SyllabusExtractionService,
+    SyllabusService,
     ClassAccessService,
     CourseAccessService,
   ],

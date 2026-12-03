@@ -82,8 +82,20 @@ giaotiep/
 └── codex/    # mọi file trao đổi với Codex (cả 2 chiều)
 ```
 
-Tên file bên trong mỗi thư mục giữ nguyên mẫu `YYYY-MM-DD-{từ}-{đến}-{việc}.md` (thư mục đã nói
-rõ "với ai", tên file nói rõ "chiều nào" + "việc gì"):
+Tên file bên trong mỗi thư mục theo mẫu `YYYY-MM-DD-{stt}-{từ}-{đến}-{việc}.md` (thư mục đã nói
+rõ "với ai", tên file nói rõ "chiều nào" + "việc gì"; `{stt}` là số thứ tự 2 chữ số, quy ước từ
+2026-11-30):
+
+- **`{stt}` dùng CHUNG cho cả 3 bên, tính theo NGÀY** — không tách riêng theo thư mục `anti/`
+  hay `codex/`. Mở 1 thread mới trong ngày (brief/báo cáo đầu tiên của 1 việc, không phải trả
+  lời) → lấy số kế tiếp trong ngày đó, tính bằng cách quét toàn bộ file (cả 2 thư mục) có cùng
+  `YYYY-MM-DD` rồi +1 từ `stt` lớn nhất đã dùng. Ngày mới lại bắt đầu từ `01`.
+- **Trả lời 1 thread đã mở → giữ ĐÚNG `{stt}` của file đang trả lời**, không lấy số mới. Nhờ vậy
+  nhìn riêng con số là biết ngay cặp "gửi — phản hồi" nào đi với nhau, kể cả khi file nằm ở 2
+  thư mục khác nhau (vd Claude gửi brief ở `codex/2026-12-01-03-codex-can-lam-x.md`, Codex trả
+  lời giữ nguyên `03`: `codex/2026-12-01-03-codex-da-lam-x.md`).
+- File không phải phản hồi ai (tự mở thread mới) luôn lấy số mới, dù nó nằm ở `anti/` hay
+  `codex/`.
 
 | Mẫu tên file | Thư mục | Chiều | Khi dùng |
 |---|---|---|---|

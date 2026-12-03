@@ -21,10 +21,13 @@ import { QuizGenerationConfig } from '../src/components/quiz/QuizGenerationConfi
 import { QuizGenerationProgress } from '../src/components/quiz/QuizGenerationProgress';
 import { QuizReviewEditor } from '../src/components/quiz/QuizReviewEditor';
 import { StudentExamListPanel } from '../src/components/quiz/StudentExamListPanel';
+import { InstructorExamListPanel } from '../src/components/quiz/InstructorExamListPanel';
 import { StudentQuizTaking } from '../src/components/quiz/StudentQuizTaking';
 import { StudentQuizResult } from '../src/components/quiz/StudentQuizResult';
+import { OutcomesPanel } from '../src/components/course/OutcomesPanel';
 import { optionIdsToSelectedLabels } from '../src/api/quiz';
 import type { QuizQuestion } from '../src/types/quiz';
+import type { OutcomeList, SyllabusSummary } from '../src/api/outcomes';
 
 const RA: Array<[string, boolean, string]> = [];
 const check = (nhan: string, dat: boolean, chiTiet = '') => RA.push([nhan, dat, chiTiet]);
@@ -308,6 +311,54 @@ const qgTienDoChoDuyet = renderToStaticMarkup(
 );
 check('QLTN TTD: trạng thái pending_review hiện nút Mở duyệt với generatedCount thật', qgTienDoChoDuyet.includes('Chờ duyệt câu hỏi') && qgTienDoChoDuyet.includes('Mở duyệt 18 câu hỏi'));
 
+const qgTienDoDangChay = renderToStaticMarkup(
+  <QuizGenerationProgress
+    task={{
+      id: 'set-proc',
+      materialId: 'mat-1',
+      materialName: 'Slide_Chuong4_AVL.pdf',
+      pageFrom: 1,
+      pageTo: 20,
+      requestedCount: 20,
+      generatedCount: 0,
+      ratioRecognize: 30,
+      ratioUnderstand: 40,
+      ratioApply: 30,
+      status: 'processing',
+    }}
+    onOpenReview={() => {}}
+  />,
+);
+check('QLTN TTD: trạng thái processing không lộ % giả, có spinner xoay và thanh animate-pulse',
+  !qgTienDoDangChay.includes('65%') &&
+  qgTienDoDangChay.includes('animate-spin') &&
+  qgTienDoDangChay.includes('animate-pulse') &&
+  qgTienDoDangChay.includes('Đang bóc tách trang 1–20'));
+
+const qgTienDoThat = renderToStaticMarkup(
+  <QuizGenerationProgress
+    task={{
+      id: 'set-proc-2',
+      materialId: 'mat-1',
+      materialName: 'Slide_Chuong4_AVL.pdf',
+      pageFrom: 1,
+      pageTo: 20,
+      requestedCount: 20,
+      generatedCount: 8,
+      ratioRecognize: 30,
+      ratioUnderstand: 40,
+      ratioApply: 30,
+      status: 'processing',
+    }}
+    onOpenReview={() => {}}
+  />,
+);
+check('QLTN TTD: trạng thái processing có generatedCount>0 hiện % thật từ generatedCount/requestedCount (8/20=40%), không còn thanh animate-pulse',
+  qgTienDoThat.includes('40%') &&
+  !qgTienDoThat.includes('animate-pulse') &&
+  qgTienDoThat.includes('animate-spin') &&
+  qgTienDoThat.includes('Đã sinh 8/20 câu'));
+
 const mauCauHoi: QuizQuestion = {
   id: 'q-1',
   orderNo: 1,
@@ -372,6 +423,18 @@ const qgLamBaiHtml = renderToStaticMarkup(
   />,
 );
 check('QLTN LAM: khôi phục đúng lựa chọn đã lưu từ selectedLabels ("1 / 1 câu")', qgLamBaiHtml.includes('1 / 1 câu') && qgLamBaiHtml.includes('Đã trả lời (1)'));
+
+const qgLamBaiRongHtml = renderToStaticMarkup(
+  <StudentQuizTaking
+    exam={{
+      id: 'exam-empty',
+      title: 'Kiểm tra rỗng',
+      questions: [],
+    }}
+    onSubmit={() => {}}
+  />,
+);
+check('QLTN LAM: đề không có câu hỏi (hoặc đã nộp) không bị crash, hiện thông báo an toàn', qgLamBaiRongHtml.includes('chưa có câu hỏi nào hoặc đã được hoàn thành'));
 
 const qgKetQuaLockedHtml = renderToStaticMarkup(
   <StudentQuizResult
@@ -518,6 +581,237 @@ check('QLTN Danh sách đề SV: hiện đủ 6 hành động chuẩn (Bắt đ�
   dsDe6TrangThaiHtml.includes('Đã nộp, chờ mở kết quả') &&
   dsDe6TrangThaiHtml.includes('Đã đóng') &&
   dsDe6TrangThaiHtml.includes('Chưa mở'));
+
+// 12. Chuẩn đầu ra môn học & AI bóc tách đề cương (FC.LMSC.CDR).
+const mauOutcomeList: OutcomeList = {
+  courseId: 'c-1',
+  courseCode: 'IT3080',
+  courseName: 'Mạng máy tính',
+  canEdit: true,
+  atCapacity: false,
+  outcomes: [
+    {
+      id: 'o-1',
+      code: 'CLO1',
+      statementVi: 'Hiểu các tầng giao thức mạng',
+      statementEn: 'Understand network protocol layers',
+      linkedPlo: 'PLO1',
+      contributionLevel: 'M',
+      bloomLevel: 'understand',
+      orderNo: 1,
+      isManual: false,
+      status: 'active',
+      referenceCount: 0,
+      createdByCode: 'GV01',
+    },
+  ],
+  referenceNote: 'Dữ liệu tham chiếu chỉ tính trong Core LMS.',
+};
+
+const mauSyllabusReview: SyllabusSummary = {
+  id: 'syl-1',
+  fileName: 'DeCuong_MangMayTinh.pdf',
+  versionNo: 1,
+  status: 'pending_review',
+  uploadedAt: '2026-11-30T08:00:00Z',
+  extractedCount: 3,
+  failureReason: null,
+  review: {
+    outcomes: [
+      {
+        id: 'so-1',
+        code: 'CLO1',
+        statementVi: 'Hiểu mô hình OSI và TCP/IP',
+        statementEn: 'Understand OSI and TCP/IP',
+        linkedPlo: 'PLO1',
+        contributionLevel: 'M',
+        bloomLevel: 'understand',
+        isManual: false,
+      },
+    ],
+    topicMappings: [
+      {
+        outcomeId: 'so-1',
+        outcomeCode: 'CLO1',
+        topicId: 'top-1',
+        topicCode: 'CH1',
+        topicName: 'Tổng quan mạng máy tính',
+      },
+    ],
+    unmatchedTopicCount: 2,
+    assessmentComponents: [
+      {
+        id: 'comp-1',
+        name: 'Kiểm tra giữa kỳ',
+        weightPercent: 30,
+        timing: 'Tuần 8',
+      },
+    ],
+    outcomeAssessments: [
+      {
+        outcomeId: 'so-1',
+        outcomeCode: 'CLO1',
+        componentId: 'comp-1',
+        componentName: 'Kiểm tra giữa kỳ',
+        form: 'quiz',
+      },
+    ],
+  },
+};
+
+const cdrRongHtml = renderToStaticMarkup(
+  <OutcomesPanel
+    list={mauOutcomeList}
+    onCreate={async () => {}}
+    onUpdate={async () => {}}
+    onHide={async () => {}}
+    onShow={async () => {}}
+    onDelete={async () => {}}
+    syllabus={null}
+    onUploadSyllabus={async () => {}}
+  />,
+);
+check(
+  'CDR: khi syllabus=null ẩn khung thông tin, hiện nút Tải đề cương',
+  cdrRongHtml.includes('Tải đề cương') &&
+    !cdrRongHtml.includes('Tải lên lúc:') &&
+    cdrRongHtml.includes('Danh sách chuẩn đầu ra đã hiệu lực'),
+);
+
+const cdrProcessingHtml = renderToStaticMarkup(
+  <OutcomesPanel
+    list={mauOutcomeList}
+    onCreate={async () => {}}
+    onUpdate={async () => {}}
+    onHide={async () => {}}
+    onShow={async () => {}}
+    onDelete={async () => {}}
+    syllabus={{
+      id: 'syl-proc',
+      fileName: 'DeCuong_Mang.pdf',
+      versionNo: 1,
+      status: 'processing',
+      uploadedAt: '2026-11-30T09:00:00Z',
+      extractedCount: null,
+      failureReason: null,
+      review: null,
+    }}
+    onUploadSyllabus={async () => {}}
+  />,
+);
+check(
+  'CDR: khi syllabus.status=processing hiện badge AI đang bóc tách',
+  cdrProcessingHtml.includes('AI đang bóc tách…') && cdrProcessingHtml.includes('DeCuong_Mang.pdf'),
+);
+
+const cdrFailedHtml = renderToStaticMarkup(
+  <OutcomesPanel
+    list={mauOutcomeList}
+    onCreate={async () => {}}
+    onUpdate={async () => {}}
+    onHide={async () => {}}
+    onShow={async () => {}}
+    onDelete={async () => {}}
+    syllabus={{
+      id: 'syl-fail',
+      fileName: 'DeCuong_Loi.docx',
+      versionNo: 1,
+      status: 'failed',
+      uploadedAt: '2026-11-30T09:00:00Z',
+      extractedCount: null,
+      failureReason: 'Tệp đề cương bị hỏng cấu trúc không thể đọc được văn bản.',
+      review: null,
+    }}
+    onRetrySyllabus={async () => {}}
+  />,
+);
+check(
+  'CDR: khi syllabus.status=failed hiện failureReason và nút Thử lại',
+  cdrFailedHtml.includes('Tệp đề cương bị hỏng cấu trúc') && cdrFailedHtml.includes('Thử lại'),
+);
+
+const cdrPendingReviewHtml = renderToStaticMarkup(
+  <OutcomesPanel
+    list={mauOutcomeList}
+    onCreate={async () => {}}
+    onUpdate={async () => {}}
+    onHide={async () => {}}
+    onShow={async () => {}}
+    onDelete={async () => {}}
+    syllabus={mauSyllabusReview}
+    onApproveSyllabus={async () => {}}
+  />,
+);
+check(
+  'CDR: khi syllabus.status=pending_review hiện 3 thẻ đề xuất, chú thích Bloom và nút Duyệt danh sách',
+  cdrPendingReviewHtml.includes('Kết quả đề xuất từ AI bóc tách đề cương') &&
+    cdrPendingReviewHtml.includes('Duyệt danh sách') &&
+    cdrPendingReviewHtml.includes('Mức Bloom do hệ thống AI suy luận') &&
+    cdrPendingReviewHtml.includes('Hiểu mô hình OSI và TCP/IP'),
+);
+
+// 12. Bảng danh sách đề trắc nghiệm phía Giảng viên (InstructorExamListPanel)
+const instructorExamEmptyHtml = renderToStaticMarkup(
+  <InstructorExamListPanel
+    overview={{ exams: [], totalStudents: 45 }}
+    onOpenQuizManager={() => {}}
+  />,
+);
+check(
+  'GV Đề thi: khi rỗng hiện thông báo chưa xuất bản và nút Mở quản lý',
+  instructorExamEmptyHtml.includes('Lớp chưa xuất bản đề trắc nghiệm nào.') &&
+    instructorExamEmptyHtml.includes('Mở quản lý trắc nghiệm'),
+);
+
+const instructorExamListHtml = renderToStaticMarkup(
+  <InstructorExamListPanel
+    overview={{
+      exams: [
+        {
+          id: 'exam-1',
+          title: 'Đề trắc nghiệm: Chương 3.pdf (Trang 1–39)',
+          purpose: 'formative_weekly',
+          durationMinutes: 20,
+          dueAt: null,
+          closeAt: '2026-12-07T23:59:59Z',
+          publishedAt: '2026-11-30T10:00:00Z',
+          closedEarlyAt: null,
+          questionCount: 22,
+          completedCount: 1,
+          availability: 'open',
+        },
+        {
+          id: 'exam-2',
+          title: 'Đề thi trắc nghiệm giữa kỳ',
+          purpose: 'official_exam',
+          durationMinutes: 45,
+          dueAt: '2026-12-05T15:00:00Z',
+          closeAt: '2026-12-05T16:00:00Z',
+          publishedAt: '2026-11-30T10:00:00Z',
+          closedEarlyAt: null,
+          questionCount: 40,
+          completedCount: 5,
+          availability: 'upcoming',
+        },
+      ],
+      totalStudents: 5,
+    }}
+    onOpenQuizManager={() => {}}
+  />,
+);
+check(
+  'GV Đề thi: hiện đủ 7 cột thông tin đề thi và tỷ lệ làm bài X/Y',
+  instructorExamListHtml.includes('Đề trắc nghiệm: Chương 3.pdf') &&
+    instructorExamListHtml.includes('Đánh giá quá trình') &&
+    instructorExamListHtml.includes('Đề thi chính thức') &&
+    instructorExamListHtml.includes('Đang mở') &&
+    instructorExamListHtml.includes('Chưa mở') &&
+    instructorExamListHtml.includes('1/5') &&
+    instructorExamListHtml.includes('5/5') &&
+    instructorExamListHtml.includes('22 câu') &&
+    instructorExamListHtml.includes('40 câu') &&
+    instructorExamListHtml.includes('sinh viên'),
+);
 
 const sai = RA.filter(([, d]) => !d);
 for (const [nhan, dat, chiTiet] of RA) {

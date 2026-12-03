@@ -1,16 +1,18 @@
 ---
-
-## type: demo-script
+type: demo-script
 status: draft
-updated: 2026-11-28
+updated: 2026-11-29
 links:
   - docs/_shared/sprint-roadmap2.md
+---
 
-# Kịch bản demo — phạm vi đã xong đến S4 (AUTH · LMSC · TGAR)
+# Kịch bản demo — hiện trạng tới S5 (AUTH · LMSC · TGAR hoàn chỉnh; QLTN hậu trường)
 
-> Kịch bản này chạy được **ngay bây giờ** trên dữ liệu seed thật. Phạm vi: `AUTH` (4 chức năng),
-> `LMSC` (6 chức năng, phần nhập tay của `CDR`), `TGAR` (3 chức năng: `KTT`, `HDS`, `TDP`).
-> Chưa có: `QLTN`, `CBTL`, `LTHT`, và phần bóc tách `CDR` bằng AI (S5–S7).
+> Kịch bản này chạy được **ngay bây giờ** trên dữ liệu seed thật. Phạm vi demo được qua giao diện:
+> `AUTH` (4 chức năng), `LMSC` (6 chức năng, gồm cả `CDR` nhập tay LẪN phần AI bóc tách đề cương
+> qua API — chưa có nút bấm trên UI), `TGAR` (3 chức năng: `KTT`, `HDS`, `TDP`, đã xong cả 2
+> phía). `QLTN` (Sprint 5) có backend chạy được (worker sinh đề + bóc tách đề cương) nhưng
+> **chưa demo qua giao diện được** — xem Phần 4. Chưa có gì: `CBTL`, `LTHT` (S6–S7).
 
 ---
 
@@ -128,6 +130,34 @@ chương ẩn khỏi danh sách chọn)
 
 ---
 
+## Phần 4 — Sinh đề trắc nghiệm (`QLTN`, Sprint 5) — hậu trường, KHÔNG qua giao diện
+
+> **Nói rõ với hội đồng trước khi vào phần này:** đây là demo kỹ thuật ở tầng API nội bộ, KHÔNG
+> phải trải nghiệm người dùng cuối — chưa có cổng NestJS công khai, chưa có nút bấm trên giao
+> diện để kích hoạt. Mục đích: chứng minh cơ chế lưu trữ + trạng thái + chống ghi trùng đã đúng,
+> KHÔNG phải chứng minh AI đọc đúng nội dung PDF (phần đó chưa gọi mô hình thật).
+
+### 4.1 Khung giao diện đã dựng (Antigravity)
+
+19. Giao diện cho 6 màn hình QLTN (cấu hình sinh đề, theo dõi tiến độ, duyệt câu hỏi, xuất bản,
+    làm bài, xem kết quả) đã dựng xong theo Figma, nhưng đang chạy **dữ liệu giả lập**
+    (`quiz.mock.ts`) — chưa nối API thật. Có thể cho hội đồng xem qua để thấy thiết kế UI, nói rõ
+    đây là khung chưa có dữ liệu thật đứng sau.
+
+### 4.2 Backend đã chạy được — demo qua `curl`, không qua UI
+
+20. Worker `ai-quiz-service` đã nhận việc từ hàng đợi `qltn.generate` (sinh đề) và
+    `lmsc.syllabus.extract` (bóc tách đề cương AI), nhưng **chưa gửi job thật qua model AI** —
+    chưa có sự xác nhận rõ ràng về việc gửi nội dung tài liệu ra dịch vụ AI ngoài hệ thống cho
+    đúng tệp cụ thể nào, nên chưa test đầu-cuối bằng dữ liệu thật.
+21. Phần đã verify thật (bằng dữ liệu tổng hợp, không qua model): gọi trực tiếp API nội bộ nhận
+    kết quả bóc tách đề cương, xem Core tự ghi đúng 3 bảng (chuẩn đầu ra, ánh xạ chương, ma trận
+    đánh giá), tự nhận diện chương chưa khớp danh mục (`NL.07`), và từ chối ghi trùng khi gọi lại
+    cùng 1 đề cương (`409 ALREADY_PROCESSED`) — các lệnh mẫu nằm trong
+    `code/giaotiep/codex/2026-11-29-claude-da-xu-ly-gap-cdr.md`.
+
+---
+
 ## Nhánh lỗi nên demo nếu còn thời gian (chứng minh độ hoàn thiện)
 
 | Thao tác | Kết quả mong đợi |
@@ -141,14 +171,19 @@ chương ẩn khỏi danh sách chọn)
 
 ## Giới hạn hiện tại — nói rõ với hội đồng, không che
 
-- `FC.LMSC.CDR` phần **tải đề cương lên và AI bóc tách chuẩn đầu ra** chưa có — chỉ có nhập tay.
-- `QLTN` (sinh đề trắc nghiệm), `CBTL` (chấm bài tự luận), `LTHT` (lộ trình học tập) — 3 phân hệ
-AI còn lại chưa code, hiện mới là khung dịch vụ có `/health` và nghe được hàng đợi.
-- Trang demo cũ `/courses/cs101/tutor` (route `AiTutorWorkspace.tsx`) còn dữ liệu giả, không gọi
-API thật — **tránh dùng trang này khi demo**, chỉ dùng tab "Trợ giảng AI" thật trong
-`/classes/:classId`.
-- `FC.TGAR.QLP` (đa phiên hội thoại), `GHM` (ghim câu trả lời), `TKV` (thống kê cho giảng viên),
-`DGP` (câu hỏi gợi ý tiếp theo, nút Thích/Không thích) đã bị cắt khỏi phạm vi 14 tuần.
+- `FC.LMSC.CDR` phần **tải đề cương lên qua giao diện** chưa có nút trên UI — cơ chế bóc tách AI
+  đã chạy được ở tầng API nội bộ (xem Phần 4.2), nhưng giảng viên chưa tự tải file lên được.
+- `QLTN` (Sprint 5, sinh đề trắc nghiệm) — backend worker đã chạy (nhận hàng đợi, gọi AI sinh câu
+  hỏi có cấu trúc, lưu nháp), giao diện đã dựng khung theo Figma — nhưng **2 phần chưa nối nhau**:
+  thiếu cổng NestJS công khai để tạo việc/xem tiến độ/duyệt câu hỏi, và chưa chạy qua mô hình AI
+  thật bằng tài liệu thật (xem Phần 4 để biết chính xác đã verify gì, chưa verify gì).
+- `CBTL` (chấm bài tự luận), `LTHT` (lộ trình học tập) — 2 phân hệ AI còn lại (S6–S7) chưa code,
+  hiện mới là khung dịch vụ có `/health` và nghe được hàng đợi.
+- Trang demo cũ `/courses/cs101/tutor` đã bị **xóa hẳn** (trước đây còn dữ liệu giả, nay không còn
+  tồn tại) — chỉ dùng tab "Trợ giảng AI" thật trong `/classes/:classId`.
+- `FC.TGAR.QLP` (đa phiên hội thoại — chỉ khôi phục đúng 1 phiên sau F5, KHÔNG có danh sách nhiều
+  phiên), `GHM` (ghim câu trả lời), `TKV` (thống kê cho giảng viên), `DGP` (câu hỏi gợi ý tiếp
+  theo, nút Thích/Không thích) đã bị cắt khỏi phạm vi 14 tuần.
 
 ---
 
@@ -164,7 +199,9 @@ Kiểm 6 dịch vụ còn sống:
 
 ```bash
 curl -s localhost:3000/api/health | jq
-curl -s localhost:3101/health | jq   # ai-tutor-service
+curl -s localhost:3101/health | jq   # ai-tutor-service (TGAR)
+curl -s localhost:3102/health | jq   # ai-quiz-service (QLTN) — phải thấy cả 2 hàng đợi
+                                      # qltn.generate và lmsc.syllabus.extract trong "queues"
 ```
 
 Nếu tất cả pass và tài liệu PDF đã lập chỉ mục xong (bước 11–12), kịch bản trên chạy được nguyên

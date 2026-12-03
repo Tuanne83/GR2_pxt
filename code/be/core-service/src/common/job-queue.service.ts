@@ -14,6 +14,9 @@ export const QUEUES = {
   TGAR_INDEX: 'tgar.index',
   /** `FC.TGAR.KTT.TD.01`, `TD.02` — thu hồi chỉ mục khi gỡ hoặc thay tài liệu. */
   TGAR_REVOKE: 'tgar.revoke',
+  /** `FC.LMSC.CDR.CB.04` — bóc tách chuẩn đầu ra từ đề cương bằng AI. Tên khớp
+   *  với `QUEUE_BOC_TACH_DE_CUONG` ở `be/ai-quiz-service/main.py`. */
+  LMSC_SYLLABUS_EXTRACT: 'lmsc.syllabus.extract',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -42,6 +45,13 @@ export interface RevokeJob {
   materialId: string;
   /** `removed` khi giảng viên gỡ tài liệu; `replaced` khi có phiên bản mới. */
   reason: 'removed' | 'replaced';
+}
+
+/** `FC.LMSC.CDR.CB.04` — việc bóc tách chuẩn đầu ra từ 1 đề cương. */
+export interface SyllabusExtractJob {
+  syllabusId: string;
+  /** Khóa tệp trong kho S3; bên nhận tự tải tệp về để bóc tách. */
+  storageKey: string;
 }
 
 /**
@@ -87,8 +97,10 @@ export class JobQueueService implements OnModuleDestroy {
    * nằm trong kho), nên một lỗi hàng đợi không được phép làm đổ việc đã làm.
    * Trả `false` để bên gọi ghi nhận là "chưa đẩy được" và hiện nút thử lại.
    */
-  async publish(queue: QueueName, job: IndexJob | RevokeJob): Promise<boolean> {
+  async publish(queue: QueueName, job: IndexJob | RevokeJob | SyllabusExtractJob): Promise<boolean> {
     const jobId = randomUUID();
+    // Nhãn tra cứu trong log — IndexJob/RevokeJob khai `materialId`, SyllabusExtractJob khai `syllabusId`.
+    const subject = 'materialId' in job ? `tài liệu ${job.materialId}` : `đề cương ${job.syllabusId}`;
 
     try {
       const channel = await this.ensureChannel(queue);
@@ -99,7 +111,7 @@ export class JobQueueService implements OnModuleDestroy {
       );
       await channel.waitForConfirms();
 
-      this.log.log(`Đã đẩy việc ${queue} (${jobId}) cho tài liệu ${job.materialId}`);
+      this.log.log(`Đã đẩy việc ${queue} (${jobId}) cho ${subject}`);
       return true;
     } catch (error) {
       // Kết nối coi như hỏng: dọn đi để lần sau nối lại từ đầu thay vì dùng
@@ -109,7 +121,7 @@ export class JobQueueService implements OnModuleDestroy {
       this.connecting = null;
 
       this.log.warn(
-        `KHÔNG đẩy được việc ${queue} cho tài liệu ${job.materialId}: ` +
+        `KHÔNG đẩy được việc ${queue} cho ${subject}: ` +
           `${error instanceof Error ? error.message : error}`,
       );
       return false;

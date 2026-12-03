@@ -84,21 +84,34 @@ export const StudentQuizPage: React.FC<StudentQuizPageProps> = ({
       const started = await startOrResumeAttempt(classId, examId);
       setAttemptId(started.attemptId);
 
-      if (started.submitted) {
-        const resultData = await getAttemptResult(started.attemptId);
-        setExamResult(resultData);
-        if (resultData.questions) {
-          setExam({
-            id: examId,
-            classId,
-            title: resolvedExamTitle,
-            courseCode,
-            courseName,
-            totalQuestions: resultData.totalCount ?? resultData.questions.length,
-            questions: resultData.questions,
-          });
+      // Nếu bài làm đã nộp rồi hoặc response không chứa câu hỏi làm bài -> tự động chuyển sang xem kết quả
+      if (started.submitted || !started.questions || started.questions.length === 0) {
+        try {
+          const resultData = await getAttemptResult(started.attemptId);
+          setExamResult(resultData);
+          if (resultData.questions) {
+            setExam({
+              id: examId,
+              classId,
+              title: resolvedExamTitle,
+              courseCode,
+              courseName,
+              totalQuestions: resultData.totalCount ?? resultData.questions.length,
+              questions: resultData.questions,
+            });
+          }
+          return;
+        } catch (resErr) {
+          // Nếu không lấy được kết quả và thật sự không có câu hỏi để làm bài
+          if (!started.questions || started.questions.length === 0) {
+            setError(
+              started.submitted
+                ? 'Bài kiểm tra này đã được nộp. Kết quả hiện chưa sẵn sàng hiển thị.'
+                : 'Không tìm thấy câu hỏi nào cho bài kiểm tra này.',
+            );
+            return;
+          }
         }
-        return;
       }
 
       const questions = started.questions ?? [];

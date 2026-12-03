@@ -20,6 +20,7 @@ from .chunk import Chunk, chunk_pages
 from .config import Settings, load_settings
 from .embed import embed_passages, embed_query, warm_up
 from .llm import (
+    LlmRateLimited,
     LlmStructuredOutputError,
     LlmTimeout,
     LlmUnavailable,
@@ -37,6 +38,7 @@ __all__ = [
     "Chunk",
     "Hit",
     "JobHandler",
+    "LlmRateLimited",
     "LlmStructuredOutputError",
     "LlmTimeout",
     "LlmUnavailable",

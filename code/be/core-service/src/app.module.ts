@@ -1,3 +1,4 @@
+import { QuizModule } from './quiz/quiz.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AcademicModule } from './academic/academic.module';
@@ -27,6 +28,7 @@ import { PrismaModule } from './prisma/prisma.module';
     AdminModule,
     AcademicModule,
     TutorModule,
+    QuizModule,
     NotificationsModule,
   ],
   controllers: [HealthController],

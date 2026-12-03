@@ -1,3 +1,4 @@
+import { RefreshCw } from 'lucide-react';
 import type { GenerationTask, GenerationTaskStatus } from '@/types/quiz';
 
 export interface QuizGenerationProgressProps {
@@ -23,13 +24,22 @@ function getTaskVisualState(task: GenerationTask): {
         progressPercent: 20,
         currentStepText: 'Đã xếp hàng đợi qltn.generate — Đang chờ AI Worker nhận tác vụ...',
       };
-    case 'processing':
+    case 'processing': {
+      // `generatedCount` giờ tăng dần thật theo từng mức Bloom xong (worker chạy song
+      // song 3 mức + báo tiến độ) — chỉ có số thật kể từ khi mức ĐẦU TIÊN xong; trước
+      // đó (vẫn đang đọc tài liệu/gọi AI lần đầu) chưa có gì để hiện %, giữ ở 0.
+      const hasProgress = task.generatedCount > 0;
       return {
         badgeText: 'Đang xử lý ngầm',
         badgeClass: 'border-hust-infoborder bg-hust-infobg text-hust-info',
-        progressPercent: 65,
-        currentStepText: `Đang bóc tách trang ${task.pageFrom}–${task.pageTo} và sinh câu hỏi theo thang Bloom...`,
+        progressPercent: hasProgress
+          ? Math.min(99, Math.round((task.generatedCount / task.requestedCount) * 100))
+          : 0,
+        currentStepText: hasProgress
+          ? `Đã sinh ${task.generatedCount}/${task.requestedCount} câu — đang tiếp tục các mức Bloom còn lại...`
+          : `Đang bóc tách trang ${task.pageFrom}–${task.pageTo} và sinh câu hỏi theo thang Bloom...`,
       };
+    }
     case 'pending_review':
     case 'approved':
       // 100% là tác vụ đã xử lý xong, không có nghĩa đạt đủ số câu yêu cầu.
@@ -69,6 +79,11 @@ export function QuizGenerationProgress({
   const isError = task.status === 'failed';
   const isCancelled = task.status === 'cancelled';
   const isProcessing = task.status === 'processing' || task.status === 'queued';
+  // generatedCount tăng dần thật khi từng mức Bloom xong (AI Worker chạy song song, báo
+  // tiến độ qua report_progress) — chỉ coi là "có số thật" khi đang processing VÀ đã có
+  // ít nhất 1 mức xong; lúc 'queued' hoặc vừa vào processing (chưa mức nào xong) thì
+  // chưa có tín hiệu gì, vẫn giữ animation chờ thay vì hiện % gây hiểu lầm.
+  const hasRealProgress = task.status === 'processing' && task.generatedCount > 0;
 
   const visual = getTaskVisualState(task);
   const displayCount = isCompleted
@@ -97,33 +112,42 @@ export function QuizGenerationProgress({
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between text-xs text-hust-secondary">
-          <span>{visual.currentStepText}</span>
-          <span className="font-mono font-semibold text-hust-ink">
-            {visual.progressPercent}%
+          <span className="flex items-center gap-1.5 font-medium text-stone-700">
+            {isProcessing && <RefreshCw className="size-3.5 animate-spin text-hust-action shrink-0" />}
+            {visual.currentStepText}
           </span>
+          {(!isProcessing || hasRealProgress) && (
+            <span className="font-mono font-semibold text-hust-ink">
+              {visual.progressPercent}%
+            </span>
+          )}
         </div>
 
         {/* Thanh tiến độ */}
         <div className="h-2 w-full overflow-hidden rounded-full bg-hust-subtle">
-          <div
-            style={{ width: `${visual.progressPercent}%` }}
-            className={`h-full transition-all duration-300 ${
-              isCompleted
-                ? 'bg-hust-success'
-                : isError
-                  ? 'bg-hust-error'
-                  : isCancelled
-                    ? 'bg-stone-400'
-                    : 'bg-hust-action'
-            }`}
-          />
+          {isProcessing && !hasRealProgress ? (
+            <div className="h-full w-full bg-hust-action/60 animate-pulse rounded-full" />
+          ) : (
+            <div
+              style={{ width: `${visual.progressPercent}%` }}
+              className={`h-full transition-all duration-300 ${
+                isCompleted
+                  ? 'bg-hust-success'
+                  : isError
+                    ? 'bg-hust-error'
+                    : isCancelled
+                      ? 'bg-stone-400'
+                      : 'bg-hust-action'
+              }`}
+            />
+          )}
         </div>
 
         {/* 3 bước quy trình: Hàng đợi -> Bóc tách & Sinh Bloom -> Chờ duyệt */}
         <div className="grid grid-cols-3 gap-2 pt-2 text-center text-[11px]">
           <div
             className={`rounded p-2 border ${
-              visual.progressPercent >= 20
+              !isCancelled
                 ? 'border-hust-successborder bg-hust-successbg text-hust-success font-medium'
                 : 'border-hust-subtle bg-hust-page text-hust-placeholder'
             }`}
@@ -145,7 +169,9 @@ export function QuizGenerationProgress({
             className={`rounded p-2 border ${
               isCompleted
                 ? 'border-hust-successborder bg-hust-successbg text-hust-success font-medium'
-                : 'border-hust-subtle bg-hust-page text-hust-placeholder'
+                : hasRealProgress
+                  ? 'border-hust-infoborder bg-hust-infobg text-hust-info font-medium'
+                  : 'border-hust-subtle bg-hust-page text-hust-placeholder'
             }`}
           >
             3. Sẵn sàng duyệt ({task.generatedCount ?? 0}/{task.requestedCount})

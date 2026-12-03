@@ -50,6 +50,25 @@ export const StudentQuizTaking: React.FC<StudentQuizTakingProps> = ({
     setAnswers((prev) => ({ ...init, ...prev }));
   }, [initialAnswers]);
 
+  if (!exam.questions || exam.questions.length === 0) {
+    return (
+      <div className="min-h-screen bg-[#fafaf9] p-8 text-center text-xs text-stone-500">
+        <p>Bài kiểm tra này chưa có câu hỏi nào hoặc đã được hoàn thành.</p>
+        {onBackToCourse && (
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={onBackToCourse}
+              className="rounded-lg bg-stone-900 px-4 py-2 text-xs font-medium text-white hover:bg-stone-800"
+            >
+              Quay lại lớp học
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   const currentQuestion = exam.questions[currentIndex] || exam.questions[0];
   const totalQuestions = exam.questions.length;
 

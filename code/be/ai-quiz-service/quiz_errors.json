@@ -1,0 +1,13 @@
+{
+  "E-QG-01": "Tệp không hợp lệ. Vui lòng chọn tệp định dạng PDF, Word (.docx) hoặc Text (.txt) với dung lượng ≤ 20 MB.",
+  "E-QG-02": "Tệp PDF không chứa dữ liệu văn bản đọc được (tệp scan thuần ảnh). Vui lòng sử dụng tệp văn bản số hóa.",
+  "E-QG-03": "Khoảng trang không hợp lệ. Trang bắt đầu và trang kết thúc phải nằm trong phạm vi từ 1 đến {tong_so_trang} và cách nhau không quá 100 trang.",
+  "E-QG-04": "Tổng tỷ lệ phân bổ theo thang Bloom phải bằng chính xác 100% (Hiện tại: {tong_phan_tram}%).",
+  "E-QG-05": "Bộ câu hỏi này đang được {ten_giang_vien} chỉnh sửa. Vui lòng quay lại sau.",
+  "E-QG-06": "Tệp tài liệu có dấu hiệu lỗi font mã hóa (ký tự hiển thị sai/rác vượt 30%). Vui lòng kiểm tra lại tệp gốc hoặc chuyển đổi sang định dạng Word.",
+  "E-QG-07": "Câu hỏi số {so_thu_tu} chưa được chọn đáp án đúng. Vui lòng chọn ít nhất 1 đáp án đúng.",
+  "E-QG-08": "Câu hỏi số {so_thu_tu} chưa gắn chuẩn đầu ra",
+  "E-QG-09": "Bộ câu hỏi không còn câu hợp lệ để xuất bản. Vui lòng thêm ít nhất một câu hỏi.",
+  "E-QG-10": "Tài liệu đã đạt giới hạn 20 lần sinh đề. Vui lòng sử dụng tài liệu khác.",
+  "E-QG-11": "Dịch vụ sinh đề hiện không khả dụng. Vui lòng thử lại sau."
+}

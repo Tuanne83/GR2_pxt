@@ -6,11 +6,12 @@ import { MaterialsPanel } from '@/components/course/MaterialsPanel';
 import { OutcomesPanel } from '@/components/course/OutcomesPanel';
 import { CourseTopicsPanel } from '@/components/course/CourseTopicsPanel';
 import { StudentExamListPanel } from '@/components/quiz/StudentExamListPanel';
+import { InstructorExamListPanel } from '@/components/quiz/InstructorExamListPanel';
 import { NotificationBell } from '@/components/layout/NotificationBell';
 import { getCurrentUser, type UserRole } from '@/api/auth';
 import { ApiError } from '@/api/client';
 import { errorMessage } from '@/api/errors';
-import { listPublishedExams } from '@/api/quiz';
+import { listInstructorExams, listPublishedExams, type InstructorExamOverview } from '@/api/quiz';
 import type { PublishedQuizExamItem } from '@/types/quiz';
 import { getClassWorkspace, type ClassWorkspace } from '@/api/workspace';
 import {
@@ -24,13 +25,18 @@ import {
   type MaterialList,
 } from '@/api/materials';
 import {
+  approveSyllabus,
   createOutcome,
   deleteOutcome,
+  getSyllabusStatus,
   hideOutcome,
   listOutcomes,
+  retrySyllabus,
   showOutcome,
   updateOutcome,
+  uploadSyllabus,
   type OutcomeList,
+  type SyllabusStatusResponse,
 } from '@/api/outcomes';
 import {
   createTopic,
@@ -246,6 +252,9 @@ function OutcomesTab({ courseId }: { courseId: string }) {
   const load = useCallback(() => listOutcomes(courseId), [courseId]);
   const { data, error, reload } = useRemote<OutcomeList>(load);
 
+  const loadSyllabus = useCallback(() => getSyllabusStatus(courseId), [courseId]);
+  const { data: syllabusData, reload: reloadSyllabus } = useRemote<SyllabusStatusResponse>(loadSyllabus);
+
   return (
     <TabState error={error} onRetry={() => void reload()}>
       {!data ? (
@@ -272,6 +281,23 @@ function OutcomesTab({ courseId }: { courseId: string }) {
           onDelete={async (id) => {
             await deleteOutcome(id);
             await reload();
+          }}
+          syllabus={syllabusData?.syllabus ?? null}
+          onUploadSyllabus={async (file) => {
+            await uploadSyllabus(courseId, file);
+            await reloadSyllabus();
+          }}
+          onRetrySyllabus={async (id) => {
+            await retrySyllabus(id);
+            await reloadSyllabus();
+          }}
+          onApproveSyllabus={async (id) => {
+            await approveSyllabus(id);
+            await reloadSyllabus();
+            await reload();
+          }}
+          onReloadStatus={async () => {
+            await reloadSyllabus();
           }}
         />
       )}
@@ -318,6 +344,26 @@ function TopicsTab({ courseId, courseName }: { courseId: string; courseName: str
             await deleteTopic(id);
             await reload();
           }}
+        />
+      )}
+    </TabState>
+  );
+}
+
+function InstructorExamsTab({ classId }: { classId: string }) {
+  const navigate = useNavigate();
+  const load = useCallback(() => listInstructorExams(classId), [classId]);
+  const { data, error, reload } = useRemote<InstructorExamOverview>(load);
+
+  return (
+    <TabState error={error} onRetry={() => void reload()}>
+      {!data ? (
+        <Loading what="danh sách đề trắc nghiệm" />
+      ) : (
+        <InstructorExamListPanel
+          overview={data}
+          onOpenQuizManager={() => navigate(`/classes/${classId}/quiz`)}
+          onRefresh={() => void reload()}
         />
       )}
     </TabState>
@@ -452,21 +498,14 @@ export default function ClassWorkspaceRoute() {
         'tai-lieu': <MaterialsTab classId={ws.id} />,
         'danh-muc-chuong': <TopicsTab courseId={ws.courseId} courseName={ws.courseName} />,
         'chuan-dau-ra': <OutcomesTab courseId={ws.courseId} />,
+        // NOTE (brief gửi Antigravity, `anti/2026-11-30-07-fe-can-lam-danh-sach-de-giang-vien.md`):
+        // thay khối thẻ tĩnh dưới đây bằng bảng danh sách đề thật, dùng
+        // `listInstructorExams(classId)` (đã có sẵn ở `fe/src/api/quiz.ts`) — nối
+        // `useRemote` + component mới ngay trong nhánh `instructor` này, giữ nguyên
+        // nút "Mở quản lý trắc nghiệm" phía trên bảng để vẫn vào được màn tạo/duyệt cũ.
         'de-trac-nghiem':
           user.role === 'instructor' ? (
-            <div className="rounded-lg border border-hust-subtle bg-white p-6">
-              <h2 className="text-base font-semibold text-hust-ink">Đề trắc nghiệm AI</h2>
-              <p className="mt-2 text-sm text-hust-secondary">
-                Tạo câu hỏi từ tài liệu của lớp, theo dõi tác vụ và duyệt bộ câu hỏi nháp.
-              </p>
-              <button
-                type="button"
-                onClick={() => navigate(`/classes/${ws.id}/quiz`)}
-                className="mt-4 rounded-md bg-hust-action px-4 py-2 text-sm font-medium text-white"
-              >
-                Mở quản lý trắc nghiệm
-              </button>
-            </div>
+            <InstructorExamsTab classId={ws.id} />
           ) : user.role === 'student' ? (
             <StudentExamsTab classId={ws.id} />
           ) : (

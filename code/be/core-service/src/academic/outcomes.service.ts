@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { Prisma, catalog_status } from '@prisma/client';
+import { Prisma, catalog_status, syllabus_status } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { AUDIT_ACTIONS, AUDIT_ENTITIES } from '../common/audit-actions';
 import { AuditService } from '../common/audit.service';
@@ -59,7 +59,20 @@ export class OutcomesService {
     private readonly courses: CourseAccessService,
   ) {}
 
-  /** Danh sách chuẩn đầu ra của môn — `CB.02`, `NL.05`. */
+  /**
+   * Danh sách chuẩn đầu ra của môn — `CB.02`, `NL.05`.
+   *
+   * CHỈ trả chuẩn ĐÃ CÓ HIỆU LỰC (`BR.CDR.02`: nhập tay, HOẶC thuộc đề cương
+   * đã `approved`) — cùng điều kiện với `SyllabusExtractionService.
+   * approvedOutcomesForCourse()` dùng cho `MD.QLTN`. Thiếu lọc này thì chuẩn
+   * do AI vừa bóc tách (ghi thẳng `status: active` ngay khi nhận kết quả, xem
+   * `SyllabusExtractionService.submitExtractionResult`) sẽ hiện "Đang dùng"
+   * ở MÀN NÀY ngay cả khi đề cương còn đang *Chờ duyệt* — giảng viên tưởng
+   * đã chốt trong khi `MD.QLTN` vẫn đúng đắn coi là chưa hiệu lực. Phát hiện
+   * thật lúc test `SyllabusService` (2026-11-30). Chuẩn đang *Chờ duyệt* chỉ
+   * nên thấy qua thẻ đề xuất của `SyllabusService.current()`, không phải ở
+   * đây.
+   */
   async list(courseId: string, user: AuthenticatedUser): Promise<OutcomeListDto> {
     const course = await this.prisma.courses.findUnique({
       where: { id: courseId },
@@ -69,7 +82,10 @@ export class OutcomesService {
 
     const [rows, canEdit] = await Promise.all([
       this.prisma.course_outcomes.findMany({
-        where: { course_id: courseId },
+        where: {
+          course_id: courseId,
+          OR: [{ syllabus_id: null }, { course_syllabi: { status: syllabus_status.approved } }],
+        },
         orderBy: { order_no: 'asc' },
         include: OUTCOME_INCLUDE,
       }),

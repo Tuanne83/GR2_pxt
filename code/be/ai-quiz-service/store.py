@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
+from random import SystemRandom
 from typing import Any
 from uuid import UUID, uuid4
 
 from generation import GeneratedQuestion
+
+
+def shuffled_options(options: tuple[tuple[str, bool], ...]) -> list[tuple[str, bool]]:
+    """Trộn nội dung cùng cờ đúng trước khi gán A–F; giữ số đáp án đúng."""
+    result = list(options)
+    SystemRandom().shuffle(result)
+    return result
 
 
 async def begin(pool: Any, set_id: str) -> dict[str, Any] | None:
@@ -14,7 +22,20 @@ async def begin(pool: Any, set_id: str) -> dict[str, Any] | None:
             """UPDATE question_sets SET status='processing', started_at=now(),
                heartbeat_at=now(), failure_reason=NULL
                WHERE id=$1 AND status IN ('queued','failed') RETURNING *""", UUID(set_id))
-        return dict(row) if row else None
+        if not row:
+            return None
+        config = dict(row)
+        config["outcome_quotas"] = [dict(quota) for quota in await conn.fetch(
+            "SELECT outcome_id,requested_count FROM set_outcome_quotas WHERE question_set_id=$1 ORDER BY id",
+            UUID(set_id))]
+        return config
+
+
+async def report_progress(pool: Any, set_id: str, count: int) -> None:
+    async with pool.acquire() as conn:
+        await conn.execute(
+            """UPDATE question_sets SET generated_count=$2, heartbeat_at=now()
+               WHERE id=$1 AND status='processing'""", UUID(set_id), count)
 
 
 async def finish(pool: Any, set_id: str, material_id: str,
@@ -33,12 +54,17 @@ async def finish(pool: Any, set_id: str, material_id: str,
                 await conn.execute(
                     """INSERT INTO draft_questions
                        (id, question_set_id, order_no, stem, bloom_level, explanation,
-                        source_material_id, source_page, source_section, is_multi_answer)
-                       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)""",
+                        source_material_id, source_page, source_section, is_multi_answer,
+                        outcome_id, outcome_source)
+                       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)""",
                     question_id, UUID(set_id), order, question.stem, question.bloom_level,
                     question.explanation, UUID(material_id), question.source_page,
-                    question.source_section, sum(correct for _, correct in question.options) > 1)
-                for index, (content, correct) in enumerate(question.options):
+                    question.source_section, sum(correct for _, correct in question.options) > 1,
+                    UUID(question.outcome_id) if question.outcome_id else None,
+                    question.outcome_source)
+                # LLM thường đặt đáp án đúng đầu tiên. Gán nhãn sau khi trộn
+                # để giảng viên/sinh viên không nhìn ra quy luật vị trí.
+                for index, (content, correct) in enumerate(shuffled_options(question.options)):
                     await conn.execute(
                         """INSERT INTO draft_options
                            (id,draft_question_id,label,content,is_correct)

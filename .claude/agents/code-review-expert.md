@@ -2,7 +2,7 @@
 name: code-review-expert
 description: Senior Principal Engineer & Code Review Expert. Reviews code diffs, SOLID architecture violations, security vulnerabilities, race conditions, error handling, performance regressions.
 tools: Read, Grep, Glob
-model: opus
+model: sonnet
 ---
 
 # Code Review Expert

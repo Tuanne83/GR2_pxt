@@ -205,7 +205,6 @@ export function MaterialsPanel({
         open={uploadOpen}
         onOpenChange={setUploadOpen}
         maxFileSizeMb={list.maxFileSizeMb}
-        topicChoices={list.topicChoices}
         onSubmit={onUpload}
       />
       <EditMaterialDialog
