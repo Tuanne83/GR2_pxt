@@ -50,13 +50,20 @@ CREATE TABLE "essay_assignments" (
   "title" varchar(250) NOT NULL,
   "prompt" text NOT NULL,
   "model_answer" text,
+  "prompt_attachment_key" text,
+  "prompt_attachment_name" text,
+  "prompt_attachment_size_bytes" int,
   "due_at" timestamp NOT NULL,
   "close_at" timestamp NOT NULL,
   "regrade_window_days" int NOT NULL DEFAULT 7,
   "allow_handwriting" boolean NOT NULL DEFAULT false,
   "status" eg_assignment_status NOT NULL DEFAULT 'draft',
   "published_at" timestamp,
-  "scores_published_at" timestamp
+  "scores_published_at" timestamp,
+  CONSTRAINT "ck_essay_prompt_attachment_complete" CHECK (
+    (prompt_attachment_key IS NULL AND prompt_attachment_name IS NULL AND prompt_attachment_size_bytes IS NULL)
+    OR (prompt_attachment_key IS NOT NULL AND prompt_attachment_name IS NOT NULL AND prompt_attachment_size_bytes > 0 AND prompt_attachment_size_bytes <= 20971520)
+  )
 );
 
 CREATE TABLE "rubric_criteria" (

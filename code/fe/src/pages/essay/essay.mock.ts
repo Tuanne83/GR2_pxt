@@ -1,0 +1,320 @@
+import type {
+  EssayAssignment,
+  EssayRubric,
+  MySubmissionView,
+  SubmissionDetail,
+  SubmissionList,
+} from '@/types/essay';
+import type { Outcome } from '@/api/outcomes';
+
+/**
+ * Dữ liệu mẫu cô lập cho phân hệ CBTL (Sprint 6) — chỉ phục vụ kiểm thử UI và
+ * xem trước bố cục độc lập khi chưa truyền dữ liệu từ route thật.
+ */
+
+export const MOCK_ESSAY_OUTCOMES: Outcome[] = [
+  {
+    id: 'out-clo1',
+    code: 'CLO1',
+    statementVi: 'Phân tích cấu trúc cây tìm kiếm cân bằng và độ phức tạp thuật toán',
+    statementEn: null,
+    linkedPlo: 'PLO2',
+    contributionLevel: 'M',
+    bloomLevel: 'understand',
+    orderNo: 1,
+    isManual: false,
+    status: 'active',
+    referenceCount: 2,
+    createdByCode: 'GV001',
+  },
+  {
+    id: 'out-clo2',
+    code: 'CLO2',
+    statementVi: 'Vận dụng các phép xoay cân bằng trên cây AVL và Đỏ-Đen',
+    statementEn: null,
+    linkedPlo: 'PLO3',
+    contributionLevel: 'M',
+    bloomLevel: 'apply',
+    orderNo: 2,
+    isManual: false,
+    status: 'active',
+    referenceCount: 1,
+    createdByCode: 'GV001',
+  },
+  {
+    id: 'out-clo3',
+    code: 'CLO3',
+    statementVi: 'Thiết kế và triển khai dự án nhóm về cấu trúc dữ liệu nâng cao',
+    statementEn: null,
+    linkedPlo: 'PLO5',
+    contributionLevel: 'M',
+    bloomLevel: 'apply',
+    orderNo: 3,
+    isManual: false,
+    status: 'active',
+    referenceCount: 0,
+    createdByCode: 'GV001',
+  },
+];
+
+export const MOCK_ESSAY_ASSIGNMENT: EssayAssignment = {
+  id: 'ess-avl-02',
+  classId: 'cls-it3011-01',
+  title: 'Bài tự luận 02: Phân tích cơ chế tự cân bằng của Cây AVL và so sánh với BST',
+  prompt:
+    'Trình bày định nghĩa hệ số cân bằng **Balance Factor (BF)** trên cây AVL, phân tích điều kiện kích hoạt 4 phép xoay (`LL`, `RR`, `LR`, `RL`) và chứng minh độ phức tạp thời gian trường hợp xấu nhất so với cây tìm kiếm nhị phân (BST) thông thường.',
+  modelAnswer:
+    '1. BF(v) = h(left) - h(right) thuộc {-1, 0, 1}; cận trên chiều cao h <= 1.44 log2(N+2).\n2. Bốn phép xoay LL, RR (xoay đơn) và LR, RL (xoay kép) thực hiện trong O(1).\n3. BST suy biến O(N) khi chèn dãy tăng dần; AVL giữ O(log N).',
+  promptAttachment: null,
+  dueAt: '2026-12-15T23:59:00.000Z',
+  closeAt: '2026-12-16T23:59:00.000Z',
+  regradeWindowDays: 7,
+  status: 'published',
+  publishedAt: '2026-12-01T08:00:00.000Z',
+  scoresPublishedAt: null,
+};
+
+export const MOCK_ESSAY_RUBRIC: EssayRubric = {
+  criteria: [
+    {
+      id: 'crit-1',
+      code: 'C1.1',
+      description: 'Phát biểu đúng định nghĩa cây AVL, công thức hệ số cân bằng BF(v) ∈ {-1, 0, 1} và cận trên chiều cao O(log N).',
+      maxScore: '3.0',
+      orderNo: 1,
+      outcomeId: 'out-clo1',
+      outcomeCode: 'CLO1',
+      aiSuggested: true,
+      warnFormMismatch: false,
+    },
+    {
+      id: 'crit-2',
+      code: 'C1.2',
+      description: 'Phân tích điều kiện mất cân bằng (BF = ±2) và cơ chế thực hiện 4 phép xoay LL, RR, LR, RL kèm ví dụ minh họa.',
+      maxScore: '4.0',
+      orderNo: 2,
+      outcomeId: 'out-clo2',
+      outcomeCode: 'CLO2',
+      aiSuggested: true,
+      warnFormMismatch: false,
+    },
+    {
+      id: 'crit-3',
+      code: 'C2.1',
+      description: 'So sánh độ phức tạp tìm kiếm, chèn, xóa trong trường hợp xấu nhất giữa cây AVL O(log N) và BST suy biến O(N).',
+      maxScore: '3.0',
+      orderNo: 3,
+      outcomeId: 'out-clo1',
+      outcomeCode: 'CLO1',
+      aiSuggested: false,
+      warnFormMismatch: false,
+    },
+  ],
+  coverage: [
+    { outcomeId: 'out-clo1', outcomeCode: 'CLO1', points: '6.0', criterionCount: 2 },
+    { outcomeId: 'out-clo2', outcomeCode: 'CLO2', points: '4.0', criterionCount: 1 },
+    { outcomeId: 'out-clo3', outcomeCode: 'CLO3', points: '0.0', criterionCount: 0 },
+  ],
+  totalScore: '10.0',
+  unmappedCriterionCount: 0,
+};
+
+export const MOCK_STUDENT_NOT_SUBMITTED_VIEW: MySubmissionView = {
+  assignment: MOCK_ESSAY_ASSIGNMENT,
+  rubric: MOCK_ESSAY_RUBRIC,
+  submission: {
+    id: 'sub-draft-1',
+    assignmentId: MOCK_ESSAY_ASSIGNMENT.id,
+    studentId: 'stu-20210001',
+    status: 'not_submitted',
+    draftText:
+      '1. Định nghĩa hệ số cân bằng BF:\nCây AVL là cây nhị phân tìm kiếm tự cân bằng mà tại mọi nút v luôn thỏa mãn BF(v) = height(left) - height(right) ∈ {-1, 0, 1}.',
+    draftSavedAt: '2026-12-03T14:25:30.000Z',
+    contentText: null,
+    fileName: null,
+    fileType: null,
+    submittedAt: null,
+    isLate: false,
+    lockedAt: null,
+    version: 1,
+    finalTotalScore: null,
+    changedAfterPublish: false,
+    publishedAt: null,
+  },
+};
+
+export const MOCK_STUDENT_PUBLISHED_VIEW: MySubmissionView = {
+  assignment: {
+    ...MOCK_ESSAY_ASSIGNMENT,
+    scoresPublishedAt: '2026-12-03T10:00:00.000Z',
+  },
+  rubric: MOCK_ESSAY_RUBRIC,
+  submission: {
+    id: 'sub-pub-1',
+    assignmentId: MOCK_ESSAY_ASSIGNMENT.id,
+    studentId: 'stu-20210001',
+    status: 'republished',
+    draftText: null,
+    draftSavedAt: null,
+    contentText:
+      '1. Định nghĩa và Hệ số cân bằng:\nCây AVL là cây nhị phân tìm kiếm tự cân bằng, tại mọi nút v hiệu chiều cao hai cây con thỏa BF(v) ∈ {-1, 0, 1}.\n\n2. Bốn phép xoay LL, RR, LR, RL khôi phục cân bằng trong thời gian O(1).\n\n3. BST thường suy biến thành danh sách liên kết đơn O(N) khi dữ liệu tăng dần, trong khi AVL đảm bảo O(log N).',
+    fileName: null,
+    fileType: null,
+    submittedAt: '2026-12-02T20:15:00.000Z',
+    isLate: false,
+    lockedAt: '2026-12-02T20:18:00.000Z',
+    version: 1,
+    finalTotalScore: '8.5',
+    changedAfterPublish: true,
+    publishedAt: '2026-12-03T10:00:00.000Z',
+  },
+  criterionScores: [
+    {
+      criterionId: 'crit-1',
+      code: 'C1.1',
+      description: MOCK_ESSAY_RUBRIC.criteria[0].description,
+      maxScore: '3.0',
+      finalScore: '3.0',
+      lecturerFeedback: 'Trình bày chính xác định nghĩa cây AVL và điều kiện cân bằng BF.',
+      changedAfterPublish: false,
+    },
+    {
+      criterionId: 'crit-2',
+      code: 'C1.2',
+      description: MOCK_ESSAY_RUBRIC.criteria[1].description,
+      maxScore: '4.0',
+      finalScore: '2.5',
+      lecturerFeedback: 'Đã điều chỉnh +0.5đ sau khi rà soát bổ sung phần phân tích phép xoay kép LR.',
+      changedAfterPublish: true,
+    },
+    {
+      criterionId: 'crit-3',
+      code: 'C2.1',
+      description: MOCK_ESSAY_RUBRIC.criteria[2].description,
+      maxScore: '3.0',
+      finalScore: '3.0',
+      lecturerFeedback: 'Đối chiếu rõ trường hợp xấu nhất O(N) của BST và O(log N) của AVL.',
+      changedAfterPublish: false,
+    },
+  ],
+};
+
+export const MOCK_SUBMISSION_LIST: SubmissionList = {
+  assignment: MOCK_ESSAY_ASSIGNMENT,
+  totalStudents: 48,
+  submissions: [
+    {
+      submissionId: 'sub-1',
+      studentId: 'stu-1',
+      studentCode: '20210001',
+      studentName: 'Nguyễn Văn An',
+      status: 'pending_review',
+      isLate: false,
+      submittedAt: '2026-12-02T21:14:00.000Z',
+      aiTotalScore: '8.0',
+      finalTotalScore: null,
+      changedAfterPublish: false,
+      gradingError: null,
+    },
+    {
+      submissionId: 'sub-2',
+      studentId: 'stu-2',
+      studentCode: '20210112',
+      studentName: 'Lê Thu Hương',
+      status: 'grading_error',
+      isLate: true,
+      submittedAt: '2026-12-03T01:10:00.000Z',
+      aiTotalScore: null,
+      finalTotalScore: null,
+      changedAfterPublish: false,
+      gradingError: 'E-EG-06',
+    },
+    {
+      submissionId: 'sub-3',
+      studentId: 'stu-3',
+      studentCode: '20210045',
+      studentName: 'Trần Minh Hoàng',
+      status: 'approved',
+      isLate: false,
+      submittedAt: '2026-12-02T19:30:00.000Z',
+      aiTotalScore: '9.0',
+      finalTotalScore: '9.0',
+      changedAfterPublish: false,
+      gradingError: null,
+    },
+  ],
+};
+
+export const MOCK_SUBMISSION_DETAIL: SubmissionDetail = {
+  submission: {
+    id: 'sub-1',
+    assignmentId: MOCK_ESSAY_ASSIGNMENT.id,
+    studentId: 'stu-1',
+    status: 'pending_review',
+    draftText: null,
+    draftSavedAt: null,
+    contentText:
+      '1. Định nghĩa và Hệ số cân bằng (Balance Factor):\nCây AVL là cây nhị phân tìm kiếm tự cân bằng, trong đó tại mọi nút v, hiệu chiều cao giữa cây con trái và cây con phải không vượt quá 1: BF(v) = height(left) - height(right) ∈ {-1, 0, 1}. Nhờ bất biến này, chiều cao của cây AVL có N nút luôn bị chặn trên chặt chẽ bởi 1.44 log2(N + 2).\n\n2. Phân tích 4 phép xoay khôi phục cân bằng:\nKhi chèn một nút mới làm phát sinh nút tổ tiên gần nhất có BF = ±2, ta phân thành 4 trường hợp: Xoay đơn phải (LL) khi chèn vào nhánh trái của con trái; Xoay đơn trái (RR) khi chèn vào nhánh phải của con phải; và hai phép xoay kép Left-Right (LR), Right-Left (RL). Tuy nhiên trong phần bài làm này em chỉ trình bày khái quát mà chưa nêu ví dụ số cụ thể.\n\n3. Đánh giá độ phức tạp so với BST thường:\nTrên cây BST thông thường, khi dữ liệu đầu vào đã sắp xếp tăng dần, cây bị suy biến thành danh sách liên kết đơn làm độ phức tạp tìm kiếm rơi xuống O(N). Ngược lại, cây AVL duy trì tìm kiếm, chèn, xóa đều ở mức O(log N) trong trường hợp xấu nhất.',
+    fileName: null,
+    fileType: null,
+    submittedAt: '2026-12-02T21:14:00.000Z',
+    isLate: false,
+    lockedAt: '2026-12-02T21:15:00.000Z',
+    version: 1,
+    finalTotalScore: null,
+    changedAfterPublish: false,
+    publishedAt: null,
+  },
+  student: {
+    id: 'stu-1',
+    studentCode: '20210001',
+    fullName: 'Nguyễn Văn An',
+  },
+  rubric: {
+    criteria: MOCK_ESSAY_RUBRIC.criteria,
+  },
+  scores: [
+    {
+      criterionId: 'crit-1',
+      code: 'C1.1',
+      description: MOCK_ESSAY_RUBRIC.criteria[0].description,
+      maxScore: '3.0',
+      aiScore: '3.0',
+      evidenceText:
+        'Cây AVL là cây nhị phân tìm kiếm tự cân bằng, trong đó tại mọi nút v, hiệu chiều cao giữa cây con trái và cây con phải không vượt quá 1: BF(v) = height(left) - height(right) ∈ {-1, 0, 1}.',
+      aiFeedback: 'Phát biểu đầy đủ định nghĩa cây AVL, công thức BF và cận trên chiều cao.',
+      finalScore: null,
+      lecturerFeedback: null,
+      isManual: false,
+    },
+    {
+      criterionId: 'crit-2',
+      code: 'C1.2',
+      description: MOCK_ESSAY_RUBRIC.criteria[1].description,
+      maxScore: '4.0',
+      aiScore: '2.0',
+      evidenceText:
+        'Xoay đơn phải (LL) khi chèn vào nhánh trái của con trái; Xoay đơn trái (RR) khi chèn vào nhánh phải của con phải; và hai phép xoay kép Left-Right (LR), Right-Left (RL).',
+      aiFeedback: 'Nêu đúng 4 trường hợp xoay nhưng thiếu ví dụ minh họa từng bước cho phép xoay kép.',
+      finalScore: null,
+      lecturerFeedback: null,
+      isManual: false,
+    },
+    {
+      criterionId: 'crit-3',
+      code: 'C2.1',
+      description: MOCK_ESSAY_RUBRIC.criteria[2].description,
+      maxScore: '3.0',
+      aiScore: '3.0',
+      evidenceText:
+        'Trên cây BST thông thường, khi dữ liệu đầu vào đã sắp xếp tăng dần, cây bị suy biến thành danh sách liên kết đơn làm độ phức tạp tìm kiếm rơi xuống O(N). Ngược lại, cây AVL duy trì tìm kiếm, chèn, xóa đều ở mức O(log N) trong trường hợp xấu nhất.',
+      aiFeedback: 'So sánh đầy đủ kịch bản xấu nhất giữa BST và AVL.',
+      finalScore: null,
+      lecturerFeedback: null,
+      isManual: false,
+    },
+  ],
+  aiTotalScore: '8.0',
+  scoreChangeLog: [],
+  gradingError: null,
+};

@@ -98,6 +98,7 @@ Chức năng **Thiết lập đề bài tự luận và cấu hình barem điể
 | 5 | FC.CBTL.TDB.05 | Hạn đóng cổng nộp (Close Date) | DateTime Picker | datetime | N/A | Mặc định bằng *Hạn nộp*; bắt buộc `>= Hạn nộp` | Y | N | N | Mốc khóa cứng không nhận thêm bài nộp và tự động khóa các bài đã nộp để chấm (`E-EG-01` nếu `< Hạn nộp`) | |
 | 6 | FC.CBTL.TDB.06 | Thời hạn nhận phúc khảo (ngày) | Number Input | int | 2 | Mặc định: `7` (ngày); Khoảng hợp lệ: `1 – 30` ngày | Y | N | N | Số ngày sinh viên được phép gửi đơn phúc khảo tính từ thời điểm giảng viên công bố điểm | |
 | 7 | FC.CBTL.TDB.07 | Cho phép nộp ảnh/PDF quét bài viết tay (OCR) | Toggle Switch | boolean | 1 | Mặc định: `False` (Chỉ nhận văn bản & PDF số hóa) | Y | N | N | Khi bật (`True`), cho phép sinh viên tải lên ảnh/PDF bài viết tay để chạy OCR tiếng Việt | Phạm vi mở rộng |
+| 8 | FC.CBTL.TDB.08 | Tệp PDF minh họa đề bài | File Upload | file | 20MB | Tùy chọn, chỉ nhận `.pdf` | N | N | N | Đính kèm thêm tệp PDF (đề thi mẫu, số liệu, hình minh họa...) hiển thị CÙNG `prompt` cho mọi thành viên lớp (giảng viên và sinh viên) — khác đáp án mẫu (`TDB.03`), tệp này KHÔNG ẩn với sinh viên. Thay tệp mới thì tệp cũ bị xóa khỏi kho. Sai định dạng hoặc quá 20 MB trả `E-EG-04` | Bổ sung 2026-12-05 |
 
 ### 7.2. Khối Cấu hình Bảng Barem tiêu chí chấm điểm (Rubric Criteria Builder)
 

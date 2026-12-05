@@ -6,9 +6,10 @@
  * tượng và cách nhóm sự kiện trên giao diện, nên chuỗi mã phải ổn định.
  *
  * Danh mục này chỉ khai những loại ĐANG được sinh ra. `FC.LMSC.KGL.09` còn nêu
- * `AI_JOB_DONE`, `GRADE_PUBLISHED` và `APPEAL_RESOLVED`; chúng được thêm vào đây
- * cùng lúc với chức năng sinh ra chúng (`MD.QLTN`, `MD.CBTL`), chứ không khai
- * sẵn — một mã không ai gửi chỉ làm người đọc tưởng tính năng đã có.
+ * `AI_JOB_DONE` và `APPEAL_RESOLVED`; chúng được thêm vào đây cùng lúc với chức
+ * năng sinh ra chúng (`MD.QLTN`, `FC.CBTL.GPK`), chứ không khai sẵn — một mã
+ * không ai gửi chỉ làm người đọc tưởng tính năng đã có. `GRADE_PUBLISHED` đã
+ * được thêm cùng `FC.CBTL.CBD` ở Sprint 6.
  */
 export const NOTIFICATION_TYPES = {
   /** Tài khoản vừa được cấp phát — `FC.AUTH.CPT.CB.06`. */
@@ -19,6 +20,14 @@ export const NOTIFICATION_TYPES = {
   CLASS_UNASSIGNED: 'CLASS_UNASSIGNED',
   /** Lớp học phần chuyển sang *Đã kết thúc* — `FC.LMSC.MLH.TD.02`. */
   CLASS_ENDED: 'CLASS_ENDED',
+  /**
+   * Điểm bài tự luận vừa được công bố hoặc vừa sửa sau công bố — `AC.12` của `MD.CBTL`.
+   *
+   * Dùng cho CẢ hai lần: công bố lần đầu (`FC.CBTL.CBD`) và điều chỉnh về sau
+   * (`BR-11`). Phân biệt hai trường hợp bằng nội dung thông báo, không bằng mã
+   * loại — với sinh viên thì cả hai đều là một việc: *điểm của tôi có gì mới*.
+   */
+  GRADE_PUBLISHED: 'GRADE_PUBLISHED',
 } as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[keyof typeof NOTIFICATION_TYPES];

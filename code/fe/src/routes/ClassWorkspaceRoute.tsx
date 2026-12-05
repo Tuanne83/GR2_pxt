@@ -13,6 +13,9 @@ import { ApiError } from '@/api/client';
 import { errorMessage } from '@/api/errors';
 import { listInstructorExams, listPublishedExams, type InstructorExamOverview } from '@/api/quiz';
 import type { PublishedQuizExamItem } from '@/types/quiz';
+import { listAssignments } from '@/api/essay';
+import type { EssayAssignment } from '@/types/essay';
+import { EssayAssignmentListPanel } from '@/components/essay/EssayAssignmentListPanel';
 import { getClassWorkspace, type ClassWorkspace } from '@/api/workspace';
 import {
   downloadMaterial,
@@ -370,6 +373,46 @@ function InstructorExamsTab({ classId }: { classId: string }) {
   );
 }
 
+/**
+ * Tab *Bài tập tự luận* của `SCR-03` — `FC.CBTL.TDB/LNB/KGC/CBD`.
+ *
+ * Danh sách nhúng trong tab như đề trắc nghiệm; mở MỘT bài cụ thể thì điều
+ * hướng sang route riêng dưới `/classes/:classId/essays/...` (cùng cách
+ * `InstructorExamsTab`/`StudentExamsTab` tách `/quiz` ra khỏi tab) để URL
+ * chia sẻ được và nút Back của trình duyệt quay đúng về danh sách.
+ */
+function EssayTab({ classId, role }: { classId: string; role: 'instructor' | 'student' | 'admin' }) {
+  const navigate = useNavigate();
+  const load = useCallback(() => listAssignments(classId), [classId]);
+  const { data, error, reload } = useRemote<{ assignments: EssayAssignment[] }>(load);
+
+  if (role === 'admin') {
+    return (
+      <p className="rounded-lg border border-hust-subtle bg-white p-6 text-sm text-hust-secondary">
+        Chỉ giảng viên phụ trách hoặc sinh viên ghi danh lớp mới thao tác được trên bài tập tự luận của lớp.
+      </p>
+    );
+  }
+
+  return (
+    <TabState error={error} onRetry={() => void reload()}>
+      {!data ? (
+        <Loading what="bài tập tự luận" />
+      ) : (
+        <EssayAssignmentListPanel
+          role={role}
+          assignments={data.assignments}
+          onRefresh={() => void reload()}
+          onCreateAssignment={() => navigate(`/classes/${classId}/essays/new`)}
+          onEditAssignment={(a) => navigate(`/classes/${classId}/essays/${a.id}/edit`)}
+          onOpenGrading={(a) => navigate(`/classes/${classId}/essays/${a.id}/grade`)}
+          onOpenStudentAssignment={(a) => navigate(`/classes/${classId}/essays/${a.id}`)}
+        />
+      )}
+    </TabState>
+  );
+}
+
 function StudentExamsTab({ classId }: { classId: string }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -513,6 +556,7 @@ export default function ClassWorkspaceRoute() {
               Chỉ giảng viên phụ trách hoặc sinh viên ghi danh lớp mới thao tác được trên đề trắc nghiệm của lớp.
             </p>
           ),
+        'bai-tu-luan': <EssayTab classId={ws.id} role={user.role} />,
         'tro-giang': (
           <TutorTab
             classId={ws.id}

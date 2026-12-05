@@ -25,6 +25,24 @@ import { InstructorExamListPanel } from '../src/components/quiz/InstructorExamLi
 import { StudentQuizTaking } from '../src/components/quiz/StudentQuizTaking';
 import { StudentQuizResult } from '../src/components/quiz/StudentQuizResult';
 import { OutcomesPanel } from '../src/components/course/OutcomesPanel';
+import { EssayAssignmentConfig } from '../src/components/essay/EssayAssignmentConfig';
+import { StudentEssayWorkspace } from '../src/components/essay/StudentEssayWorkspace';
+import { EssayGradingWorkspace } from '../src/components/essay/EssayGradingWorkspace';
+import { PublishScoresModal } from '../src/components/essay/PublishScoresModal';
+import { EssayAssignmentListPanel } from '../src/components/essay/EssayAssignmentListPanel';
+import {
+  ESSAY_SUBMISSION_STATUS_LABEL,
+  scoreToCents,
+} from '../src/components/essay/essayHelpers';
+import {
+  MOCK_ESSAY_ASSIGNMENT,
+  MOCK_ESSAY_OUTCOMES,
+  MOCK_ESSAY_RUBRIC,
+  MOCK_STUDENT_NOT_SUBMITTED_VIEW,
+  MOCK_STUDENT_PUBLISHED_VIEW,
+  MOCK_SUBMISSION_DETAIL,
+  MOCK_SUBMISSION_LIST,
+} from '../src/pages/essay/essay.mock';
 import { optionIdsToSelectedLabels } from '../src/api/quiz';
 import type { QuizQuestion } from '../src/types/quiz';
 import type { OutcomeList, SyllabusSummary } from '../src/api/outcomes';
@@ -408,6 +426,55 @@ check('QLTN DUY: đã bỏ hẳn banner khóa chỉnh sửa độc quyền 15 ph
 check('QLTN DUY: tra cứu đúng mã chuẩn đầu ra CLO2 từ outcomeId và hiện căn cứ gán chuẩn (DUY.23)', qgDuyetHtml.includes('Chuẩn: CLO2') && qgDuyetHtml.includes('AI suy luận'));
 check('QLTN DUY: hiện cảnh báo lệch chuẩn chương và lệch mức Bloom (DUY.24)', qgDuyetHtml.includes('Lệch chuẩn chương') && qgDuyetHtml.includes('Lệch mức Bloom với chuẩn'));
 check('QLTN DUY: dùng materialName cấp tác vụ và sourcePage', qgDuyetHtml.includes('Slide_Chuong4_AVL.pdf (Trang 18, Mục 4.3)'));
+check(
+  'QLTN DUY: câu một đáp án giữ type="radio", name chung và nhãn Chọn 1 đáp án đúng',
+  qgDuyetHtml.includes('type="radio"') &&
+    qgDuyetHtml.includes('name="correct-opt-q-1"') &&
+    qgDuyetHtml.includes('Chọn 1 đáp án đúng'),
+);
+
+const mauCauHoiMulti: QuizQuestion = {
+  ...mauCauHoi,
+  id: 'q-multi',
+  isMultiAnswer: true,
+  options: [
+    { id: 'om-a', label: 'A', content: 'Xoay đơn trái (LL)', isCorrect: true },
+    { id: 'om-b', label: 'B', content: ' Đổi màu nút đỏ-đen', isCorrect: false },
+    { id: 'om-c', label: 'C', content: 'Xoay kép trái-phải (LR)', isCorrect: true },
+    { id: 'om-d', label: 'D', content: 'Tách nút B-Tree bậc M', isCorrect: false },
+  ],
+};
+
+const qgDuyetMultiActiveHtml = renderToStaticMarkup(
+  <QuizReviewEditor
+    quizTitle="Đề Chương 4"
+    materialName="Slide_Chuong4_AVL.pdf"
+    initialQuestions={[mauCauHoiMulti, mauCauHoi]}
+    onBackToConfig={() => {}}
+  />,
+);
+const soOCheckedMulti = (qgDuyetMultiActiveHtml.match(/checked=""/g) ?? []).length;
+check(
+  'QLTN DUY: câu nhiều đáp án dựng type="checkbox", bỏ name chung, tích đủ 2 ô đúng và hiện nhãn Chọn nhiều đáp án đúng',
+  qgDuyetMultiActiveHtml.includes('type="checkbox"') &&
+    !qgDuyetMultiActiveHtml.includes('name="correct-opt-q-multi"') &&
+    soOCheckedMulti === 2 &&
+    qgDuyetMultiActiveHtml.includes('Chọn nhiều đáp án đúng'),
+);
+
+const qgDuyetMultiCollapsedHtml = renderToStaticMarkup(
+  <QuizReviewEditor
+    quizTitle="Đề Chương 4"
+    materialName="Slide_Chuong4_AVL.pdf"
+    initialQuestions={[mauCauHoi, mauCauHoiMulti]}
+    onBackToConfig={() => {}}
+  />,
+);
+check(
+  'QLTN DUY: thẻ thu gọn của câu nhiều đáp án hiện đủ Đáp án: A, C và nhãn Chọn nhiều đáp án đúng',
+  qgDuyetMultiCollapsedHtml.includes('Đáp án: A, C') &&
+    qgDuyetMultiCollapsedHtml.includes('Chọn nhiều đáp án đúng'),
+);
 
 check('QLTN LAM: adapter optionIdsToSelectedLabels chuyển đúng sang chuỗi nhãn "AC"', optionIdsToSelectedLabels(mauCauHoi, ['o-c', 'o-a']) === 'AC');
 
@@ -811,6 +878,433 @@ check(
     instructorExamListHtml.includes('22 câu') &&
     instructorExamListHtml.includes('40 câu') &&
     instructorExamListHtml.includes('sinh viên'),
+);
+
+// 13. Chấm bài tự luận theo barem (Sprint 6 - MD.CBTL)
+check(
+  'CBTL Helper: cộng điểm số nguyên phần trăm (2.5 * 4 === 10.0) và đủ 10 nhãn trạng thái chuẩn',
+  (scoreToCents('2.5') ?? 0) * 4 === 1000 &&
+    Object.keys(ESSAY_SUBMISSION_STATUS_LABEL).length === 10 &&
+    ESSAY_SUBMISSION_STATUS_LABEL.pending_review === 'Chờ giảng viên duyệt' &&
+    ESSAY_SUBMISSION_STATUS_LABEL.republished === 'Đã công bố lại',
+);
+
+// 13.1. SCR-EG-01 — Thiết lập đề bài & barem (FC.CBTL.TDB)
+const cbtlTdbWithOutcomesHtml = renderToStaticMarkup(
+  <EssayAssignmentConfig
+    courseCode="IT3011"
+    courseName="Cấu trúc dữ liệu & Giải thuật"
+    initialAssignment={{ ...MOCK_ESSAY_ASSIGNMENT, status: 'draft' }}
+    initialRubric={{
+      ...MOCK_ESSAY_RUBRIC,
+      criteria: [
+        MOCK_ESSAY_RUBRIC.criteria[0],
+        {
+          ...MOCK_ESSAY_RUBRIC.criteria[1],
+          outcomeId: 'out-clo3',
+          outcomeCode: 'CLO3',
+          warnFormMismatch: true,
+        },
+        {
+          ...MOCK_ESSAY_RUBRIC.criteria[2],
+          maxScore: '1.5',
+          outcomeId: null,
+          outcomeCode: null,
+        },
+      ],
+      totalScore: '8.5',
+    }}
+    outcomes={MOCK_ESSAY_OUTCOMES}
+    onSuggestRubric={async () => ({ criteria: [] })}
+    onSaveDraft={async () => {}}
+    onPublish={async () => {}}
+    onCancel={() => {}}
+  />,
+);
+check(
+  'CBTL TDB (SCR-EG-01): báo lệch điểm khi tổng 8.5/10.0, hiện bảng độ phủ CĐR, bôi vàng chưa gắn chuẩn và cảnh báo warnFormMismatch (AC.16, AC.17)',
+  cbtlTdbWithOutcomesHtml.includes('Tổng điểm: 8.5/10.0 đ') &&
+    cbtlTdbWithOutcomesHtml.includes('còn thiếu 1.5 đ') &&
+    cbtlTdbWithOutcomesHtml.includes('AI gợi ý tiêu chí barem') &&
+    cbtlTdbWithOutcomesHtml.includes('Đề cương không đánh giá CLO3 bằng bài luận') &&
+    cbtlTdbWithOutcomesHtml.includes('CLO2') &&
+    cbtlTdbWithOutcomesHtml.includes('(Chưa có tiêu chí nào)') &&
+    cbtlTdbWithOutcomesHtml.includes('Tiêu chí chưa gắn chuẩn đầu ra'),
+);
+
+const cbtlTdbNoOutcomesHtml = renderToStaticMarkup(
+  <EssayAssignmentConfig
+    initialAssignment={{ ...MOCK_ESSAY_ASSIGNMENT, status: 'draft' }}
+    initialRubric={MOCK_ESSAY_RUBRIC}
+    outcomes={[]}
+    onCancel={() => {}}
+  />,
+);
+check(
+  'CBTL TDB (SCR-EG-01): môn chưa khai CĐR thì tự ẩn cột CĐR và bảng độ phủ (BR-13)',
+  cbtlTdbNoOutcomesHtml.includes('Tổng điểm: 10.0/10.0 đ') &&
+    !cbtlTdbNoOutcomesHtml.includes('Độ phủ Chuẩn đầu ra môn học'),
+);
+
+// 13.2. SCR-EG-02 — Sinh viên làm bài, nộp bài & xem điểm (5 nhánh loại trừ nhau)
+const cbtlSvDraftHtml = renderToStaticMarkup(
+  <StudentEssayWorkspace
+    courseCode="IT3011"
+    view={MOCK_STUDENT_NOT_SUBMITTED_VIEW}
+    nowIso="2026-12-03T15:00:00.000Z"
+    onBackToCourse={() => {}}
+  />,
+);
+check(
+  'CBTL LNB (SCR-EG-02 nhánh chưa nộp): hiện banner khôi phục nháp tự lưu, khung soạn thảo và ẩn đáp án mẫu modelAnswer',
+  cbtlSvDraftHtml.includes('Phát hiện bản nháp tự lưu lúc') &&
+    cbtlSvDraftHtml.includes('Khôi phục') &&
+    cbtlSvDraftHtml.includes('Nộp bài làm') &&
+    !cbtlSvDraftHtml.includes('1.44 log2(N+2)') &&
+    !cbtlSvDraftHtml.includes('Điểm chính thức'),
+);
+
+const cbtlSvSubmittedLateHtml = renderToStaticMarkup(
+  <StudentEssayWorkspace
+    view={{
+      ...MOCK_STUDENT_NOT_SUBMITTED_VIEW,
+      submission: {
+        ...MOCK_STUDENT_NOT_SUBMITTED_VIEW.submission!,
+        status: 'submitted',
+        isLate: true,
+        submittedAt: '2026-12-16T01:00:00.000Z',
+        contentText: 'Bài nộp bước 1 của sinh viên.',
+      },
+    }}
+    nowIso="2026-12-16T02:00:00.000Z"
+    onBackToCourse={() => {}}
+  />,
+);
+check(
+  'CBTL LNB (SCR-EG-02 nhánh đã nộp): hiện nhãn Đã nộp + Nộp trễ, nút Xác nhận nộp để chấm và Nộp lại bài',
+  cbtlSvSubmittedLateHtml.includes('Đã nộp') &&
+    cbtlSvSubmittedLateHtml.includes('Nộp trễ') &&
+    cbtlSvSubmittedLateHtml.includes('Xác nhận nộp để chấm') &&
+    cbtlSvSubmittedLateHtml.includes('Nộp lại bài'),
+);
+
+const cbtlSvLockedGradingHtml = renderToStaticMarkup(
+  <StudentEssayWorkspace
+    view={{
+      ...MOCK_STUDENT_NOT_SUBMITTED_VIEW,
+      submission: {
+        ...MOCK_STUDENT_NOT_SUBMITTED_VIEW.submission!,
+        status: 'pending_review',
+        submittedAt: '2026-12-02T20:00:00.000Z',
+        lockedAt: '2026-12-02T20:05:00.000Z',
+        contentText: 'Bài làm đã khóa đang chờ giảng viên duyệt.',
+      },
+    }}
+    nowIso="2026-12-03T15:00:00.000Z"
+    onBackToCourse={() => {}}
+  />,
+);
+check(
+  'CBTL LNB (SCR-EG-02 nhánh đang chấm/chờ duyệt): hiện E-EG-02, nhãn Chờ giảng viên duyệt và ẩn nút nộp/điểm tạm (BR-05)',
+  cbtlSvLockedGradingHtml.includes('Chờ giảng viên duyệt') &&
+    cbtlSvLockedGradingHtml.includes('Bài của bạn đang được chấm hoặc đã được chấm nên không thể nộp lại.') &&
+    !cbtlSvLockedGradingHtml.includes('Nộp bài làm') &&
+    !cbtlSvLockedGradingHtml.includes('Điểm chính thức'),
+);
+
+const cbtlSvClosedHtml = renderToStaticMarkup(
+  <StudentEssayWorkspace
+    view={MOCK_STUDENT_NOT_SUBMITTED_VIEW}
+    nowIso="2026-12-20T00:00:00.000Z"
+    onBackToCourse={() => {}}
+  />,
+);
+check(
+  'CBTL LNB (SCR-EG-02 nhánh quá hạn đóng): thay khối nút nộp bằng Không nộp bài và thông báo E-EG-03',
+  cbtlSvClosedHtml.includes('Không nộp bài') &&
+    cbtlSvClosedHtml.includes('Bài tập đã đóng nhận bài lúc') &&
+    cbtlSvClosedHtml.includes('Bạn không thể nộp thêm.') &&
+    !cbtlSvClosedHtml.includes('Nộp bài làm'),
+);
+
+const cbtlSvPublishedRedHtml = renderToStaticMarkup(
+  <StudentEssayWorkspace
+    view={MOCK_STUDENT_PUBLISHED_VIEW}
+    nowIso="2026-12-04T10:00:00.000Z"
+    onBackToCourse={() => {}}
+  />,
+);
+check(
+  'CBTL LNB (SCR-EG-02 nhánh đã công bố lại): hiện điểm 8.5 bôi đỏ (changedAfterPublish), bảng tiêu chí + nhận xét GV, không có nút phúc khảo',
+  cbtlSvPublishedRedHtml.includes('Đã công bố lại') &&
+    cbtlSvPublishedRedHtml.includes('Điểm đã được điều chỉnh sau công bố') &&
+    cbtlSvPublishedRedHtml.includes('text-red-700') &&
+    cbtlSvPublishedRedHtml.includes('8.5') &&
+    cbtlSvPublishedRedHtml.includes('Đã điều chỉnh +0.5đ') &&
+    !cbtlSvPublishedRedHtml.includes('Gửi yêu cầu phúc khảo'),
+);
+
+// 13.3. SCR-EG-04 — Không gian chấm 2 cột & SCR-EG-03-M1 — Hộp thoại công bố điểm
+const cbtlKgcHtml = renderToStaticMarkup(
+  <EssayGradingWorkspace
+    courseCode="IT3011"
+    assignment={MOCK_ESSAY_ASSIGNMENT}
+    submissions={MOCK_SUBMISSION_LIST.submissions}
+    totalStudents={MOCK_SUBMISSION_LIST.totalStudents}
+    activeSubmissionId="sub-1"
+    detail={{
+      ...MOCK_SUBMISSION_DETAIL,
+      scores: [
+        MOCK_SUBMISSION_DETAIL.scores[0],
+        MOCK_SUBMISSION_DETAIL.scores[1],
+        {
+          ...MOCK_SUBMISSION_DETAIL.scores[2],
+          aiScore: '0.0',
+          evidenceText: null,
+        },
+      ],
+    }}
+    isOffline={true}
+    onBackToCourse={() => {}}
+    onSelectSubmission={() => {}}
+    onRegradeAi={async () => {}}
+    onOpenPublishModal={() => {}}
+  />,
+);
+check(
+  'CBTL KGC (SCR-EG-04): hiện danh sách bài nộp kèm E-EG-06 (Chấm lại/Chấm thủ công), cảnh báo rớt mạng KGC.12, trích dẫn văn bản và nhãn Không tìm thấy bằng chứng',
+  cbtlKgcHtml.includes('Duyệt tất cả và Công bố điểm (2)') &&
+    cbtlKgcHtml.includes('Chưa chấm được bài sau 3 lần thử. Vui lòng chọn Chấm lại hoặc chấm thủ công.') &&
+    cbtlKgcHtml.includes('Chấm lại bằng AI') &&
+    cbtlKgcHtml.includes('Chấm thủ công') &&
+    cbtlKgcHtml.includes('Mất kết nối mạng — Đang chờ kết nối lại. Dữ liệu đang nhập trên màn hình vẫn được bảo toàn.') &&
+    cbtlKgcHtml.includes('Không tìm thấy bằng chứng trong bài làm'),
+);
+
+const cbtlKgcPostPublishHtml = renderToStaticMarkup(
+  <EssayGradingWorkspace
+    assignment={MOCK_ESSAY_ASSIGNMENT}
+    submissions={MOCK_SUBMISSION_LIST.submissions}
+    totalStudents={48}
+    activeSubmissionId="sub-1"
+    detail={{
+      ...MOCK_SUBMISSION_DETAIL,
+      submission: {
+        ...MOCK_SUBMISSION_DETAIL.submission,
+        status: 'republished',
+        finalTotalScore: '8.5',
+        changedAfterPublish: true,
+        publishedAt: '2026-12-03T10:00:00.000Z',
+      },
+      scoreChangeLog: [
+        {
+          criterionId: 'crit-2',
+          criterionCode: 'C1.2',
+          oldScore: '2.0',
+          newScore: '2.5',
+          reason: 'Bổ sung điểm phân tích phép xoay kép LR.',
+          source: 'manual_adjust',
+          changedBy: 'gv-1',
+          changedAt: '2026-12-03T11:00:00.000Z',
+        },
+      ],
+    }}
+    onBackToCourse={() => {}}
+    onSelectSubmission={() => {}}
+    onOpenPublishModal={() => {}}
+  />,
+);
+check(
+  'CBTL KGC (SCR-EG-04 sửa sau công bố): hiện ô lý do điều chỉnh >= 10 ký tự, bôi đỏ điểm và lưu vết điểm cũ (BR-11)',
+  cbtlKgcPostPublishHtml.includes('Lý do điều chỉnh điểm sau công bố') &&
+    cbtlKgcPostPublishHtml.includes('(Điểm cũ: 2.0 đ)') &&
+    cbtlKgcPostPublishHtml.includes('Nhật ký điều chỉnh điểm sau công bố') &&
+    cbtlKgcPostPublishHtml.includes('Lưu điều chỉnh điểm (Bôi đỏ)'),
+);
+
+const cbtlCbdModalHtml = renderToStaticMarkup(
+  <PublishScoresModal
+    open={true}
+    assignmentTitle={MOCK_ESSAY_ASSIGNMENT.title}
+    submissions={MOCK_SUBMISSION_LIST.submissions}
+    onConfirmPublish={() => {}}
+    onClose={() => {}}
+  />,
+);
+check(
+  'CBTL CBD (SCR-EG-03-M1): hiện 2 bài hợp lệ công bố, giữ lại bài Chấm lỗi (Lê Thu Hương) và không vẽ phổ điểm (Mục 3.2)',
+  cbtlCbdModalHtml.includes('Công bố các bài hợp lệ (2 bài)') &&
+    cbtlCbdModalHtml.includes('Lê Thu Hương') &&
+    cbtlCbdModalHtml.includes('Chấm lỗi') &&
+    !cbtlCbdModalHtml.includes('Điểm trung bình lớp') &&
+    !cbtlCbdModalHtml.includes('Điểm cao nhất'),
+);
+
+const cbtlListStudentHtml = renderToStaticMarkup(
+  <EssayAssignmentListPanel
+    role="student"
+    assignments={[
+      { ...MOCK_ESSAY_ASSIGNMENT, id: 'a-draft', title: 'Đề nháp ẩn với SV', status: 'draft' },
+      MOCK_ESSAY_ASSIGNMENT,
+    ]}
+  />,
+);
+check(
+  'CBTL Danh sách bài tập lớp: nhánh sinh viên tự lọc ẩn bài draft và chỉ hiện bài đã xuất bản',
+  cbtlListStudentHtml.includes(MOCK_ESSAY_ASSIGNMENT.title) &&
+    !cbtlListStudentHtml.includes('Đề nháp ẩn với SV'),
+);
+
+// 13.4. Tệp PDF đính kèm đề bài (`promptAttachment` — 2026-12-05-01)
+const mauAttachment = {
+  fileName: 'DeBai_CayAVL_MinhHoa.pdf',
+  sizeBytes: 1572864, // 1.50 MB
+};
+
+check(
+  'CBTL Đính kèm đề bài (SCR-EG-01 rỗng): hiện nút Tải lên tệp PDF, chưa hiện Thay tệp',
+  cbtlTdbNoOutcomesHtml.includes('Tải lên tệp PDF') &&
+    !cbtlTdbNoOutcomesHtml.includes('Thay tệp'),
+);
+
+const cbtlTdbWithAttachmentHtml = renderToStaticMarkup(
+  <EssayAssignmentConfig
+    initialAssignment={{
+      ...MOCK_ESSAY_ASSIGNMENT,
+      status: 'draft',
+      promptAttachment: mauAttachment,
+    }}
+    initialRubric={MOCK_ESSAY_RUBRIC}
+    outcomes={[]}
+    onDownloadPromptAttachment={() => {}}
+    onCancel={() => {}}
+  />,
+);
+check(
+  'CBTL Đính kèm đề bài (SCR-EG-01 đã có tệp): hiện tên tệp, cỡ 1.50 MB, nút Tải xuống, Thay tệp và Gỡ',
+  cbtlTdbWithAttachmentHtml.includes('DeBai_CayAVL_MinhHoa.pdf') &&
+    cbtlTdbWithAttachmentHtml.includes('(1.50 MB)') &&
+    cbtlTdbWithAttachmentHtml.includes('Tải xuống') &&
+    cbtlTdbWithAttachmentHtml.includes('Thay tệp') &&
+    cbtlTdbWithAttachmentHtml.includes('Gỡ'),
+);
+
+const cbtlSvWithAttachmentHtml = renderToStaticMarkup(
+  <StudentEssayWorkspace
+    view={{
+      ...MOCK_STUDENT_NOT_SUBMITTED_VIEW,
+      assignment: {
+        ...MOCK_STUDENT_NOT_SUBMITTED_VIEW.assignment,
+        promptAttachment: mauAttachment,
+      },
+    }}
+    nowIso="2026-12-03T15:00:00.000Z"
+    onBackToCourse={() => {}}
+    onDownloadPromptAttachment={() => {}}
+  />,
+);
+check(
+  'CBTL Đính kèm đề bài (SCR-EG-02 sinh viên): hiện tên tệp, cỡ 1.50 MB và nút Tải tệp đề bài',
+  cbtlSvWithAttachmentHtml.includes('DeBai_CayAVL_MinhHoa.pdf') &&
+    cbtlSvWithAttachmentHtml.includes('(1.50 MB)') &&
+    cbtlSvWithAttachmentHtml.includes('Tải tệp đề bài'),
+);
+
+const cbtlKgcWithAttachmentHtml = renderToStaticMarkup(
+  <EssayGradingWorkspace
+    assignment={{
+      ...MOCK_ESSAY_ASSIGNMENT,
+      promptAttachment: mauAttachment,
+    }}
+    submissions={[
+      ...MOCK_SUBMISSION_LIST.submissions,
+      {
+        submissionId: null,
+        studentId: 'stu-unsubmitted-1',
+        studentCode: '20210999',
+        studentName: 'Phạm Văn Chưa Nộp',
+        status: 'not_submitted',
+        isLate: false,
+        submittedAt: null,
+        aiTotalScore: null,
+        finalTotalScore: null,
+        changedAfterPublish: false,
+        gradingError: null,
+      },
+    ]}
+    totalStudents={49}
+    activeSubmissionId="sub-1"
+    detail={MOCK_SUBMISSION_DETAIL}
+    onBackToCourse={() => {}}
+    onSelectSubmission={() => {}}
+    onDownloadPromptAttachment={() => {}}
+    onOpenPublishModal={() => {}}
+  />,
+);
+check(
+  'CBTL Đính kèm đề bài (SCR-EG-04 giảng viên): hiện nút tải tệp đính kèm đề bài và chịu được dòng roster chưa nộp (submissionId=null)',
+  cbtlKgcWithAttachmentHtml.includes('DeBai_CayAVL_MinhHoa.pdf') &&
+    cbtlKgcWithAttachmentHtml.includes('(1.50 MB)') &&
+    cbtlKgcWithAttachmentHtml.includes('Phạm Văn Chưa Nộp'),
+);
+
+// 13.5. Bôi đỏ đúng dòng tiêu chí sửa sau công bố (`cs.changedAfterPublish`) & tải PDF bài nộp (`fileType === 'pdf'`)
+const soDongDaSua = (cbtlSvPublishedRedHtml.match(/>Đã sửa</g) ?? []).length;
+const soOChinhSuaDo = (cbtlSvPublishedRedHtml.match(/<td[^>]*text-red-700/g) ?? []).length;
+check(
+  'CBTL Bôi đỏ theo tiêu chí (SCR-EG-02): chỉ bôi đỏ đúng 1/3 dòng tiêu chí có cs.changedAfterPublish=true (C1.2), không bôi đỏ oan 2 dòng còn lại',
+  soDongDaSua === 1 && soOChinhSuaDo === 1,
+  `soDongDaSua=${soDongDaSua}, soOChinhSuaDo=${soOChinhSuaDo}`,
+);
+
+const cbtlSvPdfSubHtml = renderToStaticMarkup(
+  <StudentEssayWorkspace
+    view={{
+      ...MOCK_STUDENT_PUBLISHED_VIEW,
+      submission: {
+        ...MOCK_STUDENT_PUBLISHED_VIEW.submission!,
+        contentText: null,
+        fileName: 'BaiLam_NguyenVanAn_20210001.pdf',
+        fileType: 'pdf',
+      },
+    }}
+    nowIso="2026-12-04T10:00:00.000Z"
+    onBackToCourse={() => {}}
+    onDownloadSubmissionFile={() => {}}
+  />,
+);
+check(
+  'CBTL Tải PDF bài nộp (SCR-EG-02 sinh viên): khi fileType=pdf hiện tên tệp và nút Tải tệp bài nộp',
+  cbtlSvPdfSubHtml.includes('BaiLam_NguyenVanAn_20210001.pdf') &&
+    cbtlSvPdfSubHtml.includes('Tải tệp bài nộp'),
+);
+
+const cbtlKgcPdfSubHtml = renderToStaticMarkup(
+  <EssayGradingWorkspace
+    assignment={MOCK_ESSAY_ASSIGNMENT}
+    submissions={MOCK_SUBMISSION_LIST.submissions}
+    totalStudents={48}
+    activeSubmissionId="sub-1"
+    detail={{
+      ...MOCK_SUBMISSION_DETAIL,
+      submission: {
+        ...MOCK_SUBMISSION_DETAIL.submission,
+        contentText: null,
+        fileName: 'BaiLam_NguyenVanAn_20210001.pdf',
+        fileType: 'pdf',
+      },
+    }}
+    onBackToCourse={() => {}}
+    onSelectSubmission={() => {}}
+    onDownloadSubmissionFile={() => {}}
+    onOpenPublishModal={() => {}}
+  />,
+);
+check(
+  'CBTL Tải PDF bài nộp (SCR-EG-04 giảng viên): khi fileType=pdf hiện nút Tải tệp PDF bài nộp và hướng dẫn mở tệp gốc',
+  cbtlKgcPdfSubHtml.includes('BaiLam_NguyenVanAn_20210001.pdf') &&
+    cbtlKgcPdfSubHtml.includes('Tải tệp PDF bài nộp') &&
+    cbtlKgcPdfSubHtml.includes('Sinh viên nộp bài dưới dạng tệp PDF'),
 );
 
 const sai = RA.filter(([, d]) => !d);

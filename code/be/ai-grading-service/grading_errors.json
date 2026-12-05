@@ -1,0 +1,7 @@
+{
+  "E-EG-01": "Thời gian không hợp lệ: Hạn nộp phải lớn hơn thời điểm hiện tại, Hạn đóng phải lớn hơn hoặc bằng Hạn nộp và Thời hạn phúc khảo từ 1 đến 30 ngày.",
+  "E-EG-02": "Bài của bạn đang được chấm hoặc đã được chấm nên không thể nộp lại.",
+  "E-EG-03": "Bài tập đã đóng nhận bài lúc {Giờ_đóng}. Bạn không thể nộp thêm.",
+  "E-EG-04": "Tệp vượt quá 20 MB hoặc không đúng định dạng cho phép. Vui lòng chọn tệp hợp lệ nhỏ hơn 20 MB.",
+  "E-EG-06": "Chưa chấm được bài sau 3 lần thử. Vui lòng chọn Chấm lại hoặc chấm thủ công."
+}

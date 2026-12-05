@@ -48,6 +48,9 @@ erDiagram
         string title "tiêu đề, tối thiểu 5 ký tự"
         string prompt "nội dung đề bài"
         string model_answer "đáp án mẫu tóm tắt, ẩn với sinh viên"
+        string prompt_attachment_key "khóa kho tệp PDF minh họa đề bài, tùy chọn"
+        string prompt_attachment_name "tên tệp hiển thị, đi cùng khóa trên"
+        int prompt_attachment_size_bytes "cỡ tệp, đi cùng khóa trên"
         datetime due_at "hạn nộp"
         datetime close_at "hạn đóng, lớn hơn hoặc bằng hạn nộp"
         int regrade_window_days "số ngày nhận phúc khảo 1-30, mặc định 7"
@@ -167,7 +170,7 @@ erDiagram
 
 | Entity | Purpose | Key attributes |
 |--------|---------|----------------|
-| `ESSAY_ASSIGNMENT` | Bài tập tự luận của một lớp: đề bài, đáp án mẫu, các mốc thời gian và thời hạn phúc khảo. | `class_id` (FK), `due_at`, `close_at`, `regrade_window_days`, `status` |
+| `ESSAY_ASSIGNMENT` | Bài tập tự luận của một lớp: đề bài, đáp án mẫu, tệp PDF minh họa đề bài (tùy chọn), các mốc thời gian và thời hạn phúc khảo. | `class_id` (FK), `due_at`, `close_at`, `regrade_window_days`, `status` |
 | `RUBRIC_CRITERION` | Tiêu chí barem phân cấp; 1-10 tiêu chí, tổng điểm tối đa bằng 10.0. | `assignment_id` (FK), `code`, `max_score` |
 | `ESSAY_SUBMISSION` | Bài nộp duy nhất của mỗi sinh viên cho một bài tập; nộp lại ghi đè bản cũ cho tới khi khóa. | `assignment_id`, `student_id` (FK), `status`, `is_late`, `final_total_score` |
 | `CRITERION_SCORE` | Điểm và bằng chứng theo từng tiêu chí: phần AI đề xuất và phần giảng viên chốt. | `submission_id`, `criterion_id` (FK), `ai_score`, `final_score`, `evidence_text` |
@@ -184,6 +187,7 @@ erDiagram
 * **Một đơn phúc khảo cho mỗi bài nộp** (BR-10) nên quan hệ là `||--o|`. Thời hạn phúc khảo suy ra từ `ESSAY_SUBMISSION.published_at` + `ESSAY_ASSIGNMENT.regrade_window_days`, không lưu riêng.
 * **Cặp đạo văn lưu một lần cho mỗi cặp:** Áp dụng ràng buộc `CHECK (submission_id < matched_submission_id)` và `UNIQUE (submission_id, matched_submission_id)` để không bị chèn trùng `(A, B)` và `(B, A)`; cả hai bài cùng hiện cờ đỏ vì `max_similarity` của mỗi bài được cập nhật khi phát hiện cặp mới (BR-07). Tính toán cặp chạy qua async batch job (lọc sơ bộ bằng embedding trước khi đối chiếu chi tiết).
 * **Bảo mật đáp án mẫu & Khóa đồng thời:** Bắt buộc tách DTO/projection riêng cho role `student` (tuyệt đối ẩn `ESSAY_ASSIGNMENT.model_answer`). Dùng cột `version` (optimistic locking) kết hợp điều kiện `locked_at IS NULL` để chặn auto-save/resubmit ghi đè khi bài đã khóa chấm. Các ràng buộc duy nhất ở DB: `ESSAY_SUBMISSION(assignment_id, student_id)`, `CRITERION_SCORE(submission_id, criterion_id)`, `REGRADE_REQUEST(submission_id)`.
+* **Tệp minh họa đề bài (`prompt_attachment_*`, `FC.CBTL.TDB.08`) khác đáp án mẫu ở quyền xem** — hiện cho MỌI thành viên lớp, không ẩn với sinh viên. Ba cột luôn cùng `NULL` hoặc cùng có giá trị (không có nửa bộ). `prompt_attachment_key` không bao giờ ra khỏi Core: mọi client (kể cả giảng viên) chỉ nhận `prompt_attachment_name` + `prompt_attachment_size_bytes`, tải tệp qua tuyến stream riêng của Core.
 * **Điểm sửa sau công bố** ghi một dòng `SCORE_CHANGE_LOG` cho mỗi tiêu chí thay đổi, đồng thời bật `changed_after_publish`. Từ chối phúc khảo giữ nguyên điểm nên không sinh dòng log, chỉ lưu `REGRADE_REQUEST.decision = rejected`.
 * **Lịch sử người chấm khi đổi giảng viên giữa kỳ (MD.LMSC BR-04):** `ESSAY_SUBMISSION.approved_by` và `SCORE_CHANGE_LOG.changed_by` lưu đúng người đã duyệt/sửa điểm; đổi `COURSE_CLASS.instructor_id` chỉ chuyển quyền xử lý các bài chưa duyệt sang giảng viên mới, không ghi đè người chấm của bài đã công bố.
 * **Gắn chuẩn đầu ra ở cấp tiêu chí barem (MD.LMSC BR-16):** một bài tự luận thường chạm nhiều chuẩn nên chuẩn được gắn ở từng `RUBRIC_CRITERION`, không gắn ở cả bài. Môn chưa khai chuẩn đầu ra thì `outcome_id` để rỗng và vẫn lập barem, chấm, công bố bình thường. `warn_form_mismatch` bật khi ma trận kiểm tra đánh giá của đề cương không đánh giá chuẩn đó bằng hình thức *Bài luận* — chỉ cảnh báo, không chặn.
