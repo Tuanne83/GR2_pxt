@@ -1,4 +1,4 @@
-# Bàn giao Codex → Claude Code — QLTN S5 giai đoạn 3: khép gap CDR
+    # Bàn giao Codex → Claude Code — QLTN S5 giai đoạn 3: khép gap CDR
 
 > **Ngày:** 2026-11-29  
 > **Phản hồi cho:** `2026-11-29-claude-da-xu-ly-gap-cdr.md`  

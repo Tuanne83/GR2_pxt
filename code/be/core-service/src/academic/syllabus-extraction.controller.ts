@@ -62,4 +62,18 @@ export class SyllabusExtractionController {
     const outcomes = await this.extraction.approvedOutcomesForCourse(courseId);
     return { outcomes };
   }
+
+  /**
+   * Biến thể theo LỚP, cho `ai-grading-service` — `AC.16`, `BR-14` của `MD.CBTL`.
+   *
+   * Bài tập tự luận gắn với lớp, còn chuẩn đầu ra gắn với môn. Dịch vụ chấm chỉ
+   * có `classId` và không đọc được `course_classes`, nên chỗ bắc cầu đặt ở đây.
+   */
+  @Get('classes/:classId/outcomes')
+  async approvedOutcomesForClass(
+    @Param('classId', ParseUUIDPipe) classId: string,
+  ): Promise<{ outcomes: ApprovedOutcomeDto[] }> {
+    const outcomes = await this.extraction.approvedOutcomesForClass(classId);
+    return { outcomes };
+  }
 }

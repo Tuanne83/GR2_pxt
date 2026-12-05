@@ -243,6 +243,28 @@ export class SyllabusExtractionService {
    * `BR.CDR.02`: bản đang chờ duyệt tuyệt đối không có hiệu lực cho tới khi
    * giảng viên duyệt, kể cả khi đã nằm trong bảng chính thức.
    */
+  /**
+   * Chuẩn đầu ra đang hiệu lực của môn mà MỘT LỚP đang dạy.
+   *
+   * `ai-grading-service` biết `classId` (bài tập tự luận gắn với lớp) nhưng không
+   * đọc được `course_classes` nên không tự suy ra được môn. Bọc lại
+   * `approvedOutcomesForCourse` thay vì để dịch vụ ngoài tự nối hai bảng: phép lọc
+   * "đề cương đã duyệt" nằm ở một chỗ duy nhất, nên đường ghi barem và đường đọc
+   * bảng độ phủ (`AC.16` của `MD.CBTL`) không bao giờ thấy hai tập chuẩn khác nhau.
+   */
+  async approvedOutcomesForClass(classId: string): Promise<ApprovedOutcomeDto[]> {
+    // `findUnique` + `NotFoundException` chứ KHÔNG `findUniqueOrThrow`: lỗi `P2025` của
+    // Prisma không phải `HttpException` nên `InternalPassthroughFilter` không bắt, và
+    // lớp không tồn tại sẽ ra `500`. Dịch vụ chấm lùi về bảng độ phủ rỗng khi gặp `404`,
+    // còn `500` thì làm đổ cả tuyến đọc đề bài của nó.
+    const cls = await this.prisma.course_classes.findUnique({
+      where: { id: classId },
+      select: { course_id: true },
+    });
+    if (!cls) throw new NotFoundException();
+    return this.approvedOutcomesForCourse(cls.course_id);
+  }
+
   async approvedOutcomesForCourse(courseId: string): Promise<ApprovedOutcomeDto[]> {
     const outcomes = await this.prisma.course_outcomes.findMany({
       where: {

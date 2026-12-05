@@ -65,6 +65,12 @@ import { TopicsService } from './topics.service';
   // `TutorModule` cũng cần `MaterialsService.openForCitation()` để mở PDF cho
   // `FC.TGAR.TDP` — xem chú thích của chính phương thức đó về việc vì sao mã
   // lỗi `E-TR-06` không đặt ở đây.
-  exports: [ClassAccessService, MaterialsService],
+  //
+  // `EssayModule` cần `SyllabusExtractionService.approvedOutcomesForClass()` —
+  // `FC.CBTL.TDB` gắn chuẩn đầu ra vào tiêu chí barem. Dùng lại chỗ đã có thay vì
+  // tự truy vấn `course_outcomes`: phép lọc "đang hiệu lực VÀ đề cương đã duyệt"
+  // chỉ sống một nơi, nên đường ghi barem thấy đúng tập chuẩn mà tuyến nội bộ
+  // `internal/classes/:classId/outcomes` trả cho dịch vụ chấm lúc đọc lại.
+  exports: [ClassAccessService, MaterialsService, SyllabusExtractionService],
 })
 export class AcademicModule {}

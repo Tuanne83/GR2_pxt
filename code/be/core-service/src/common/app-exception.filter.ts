@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Response } from 'express';
 import { isAppErrorCode } from './errors';
+import { isProtocolCode } from './protocol-codes';
 import { SYSTEM_ERRORS } from './system-errors';
 
 /** Hình dạng thân phản hồi lỗi — giao diện dựa vào đúng 3 trường này. */
@@ -45,6 +46,14 @@ export class AppExceptionFilter implements ExceptionFilter {
         const body = payload as ErrorBody;
         if (isAppErrorCode(body.code)) {
           res.status(status).json(stripUndefined(body));
+          return;
+        }
+        // Mã giao thức (`protocol-codes.ts`) mang dữ liệu NGOÀI khung 3 trường
+        // của `ErrorBody` (vd `recommendedHoursPerWeek`, `jobId`) — trả
+        // NGUYÊN VẸN thân, không qua `stripUndefined` (nó sẽ cắt mất các
+        // trường đó vì không biết tới chúng).
+        if (isProtocolCode(body.code)) {
+          res.status(status).json(payload);
           return;
         }
       }

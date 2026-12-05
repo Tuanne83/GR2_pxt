@@ -19,7 +19,18 @@ export interface ClassWorkspacePageProps {
   homeHref: string;
   bell?: ReactNode;
   /** Nội dung theo khóa tab; `tai-lieu` và `danh-muc-chuong` dùng chung một tab */
-  panels: Partial<Record<'tai-lieu' | 'danh-muc-chuong' | 'chuan-dau-ra' | 'tro-giang' | 'de-trac-nghiem' | 'bai-tu-luan', ReactNode>>;
+  panels: Partial<
+    Record<
+      | 'tai-lieu'
+      | 'danh-muc-chuong'
+      | 'chuan-dau-ra'
+      | 'tro-giang'
+      | 'de-trac-nghiem'
+      | 'bai-tu-luan'
+      | 'lo-trinh',
+      ReactNode
+    >
+  >;
 }
 
 function Notice({ tone, children }: { tone: 'info' | 'warn'; children: ReactNode }) {
@@ -126,6 +137,8 @@ export default function ClassWorkspacePage({
         return panels['de-trac-nghiem'];
       case 'bai-tu-luan':
         return panels['bai-tu-luan'];
+      case 'lo-trinh':
+        return panels['lo-trinh'];
       default:
         return (
           <Placeholder

@@ -12,6 +12,7 @@ import type {
   PublishExamResponse,
 } from '@/api/quiz';
 import type { Outcome } from '@/api/outcomes';
+import { errorMessage } from '@/api/errors';
 import pinIcon from '@/assets/tutor/pin.svg';
 import { TutorMarkdownContent } from '@/components/tutor/TutorMarkdownContent';
 
@@ -49,6 +50,10 @@ const OUTCOME_SOURCE_LABEL: Record<OutcomeSource, string> = {
   ai_inferred: 'AI suy luận',
   manual: 'Gán thủ công',
 };
+
+function isMultiQuestion(q: QuizQuestion): boolean {
+  return Boolean(q.isMultiAnswer) || q.options.filter((opt) => opt.isCorrect).length > 1;
+}
 
 function defaultCloseAtLocal(): string {
   const d = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -123,6 +128,14 @@ export function QuizReviewEditor({
   };
 
   const handleSaveQuestionPatch = async (q: QuizQuestion) => {
+    const qIdx = questions.findIndex((item) => item.id === q.id);
+    if (!q.options.some((opt) => opt.isCorrect)) {
+      setActionError(
+        errorMessage('E-QG-07').replace('{so_thu_tu}', String(qIdx >= 0 ? qIdx + 1 : 1)),
+      );
+      return;
+    }
+
     setActionError(null);
     setSavingQuestionId(q.id);
     try {
@@ -147,31 +160,58 @@ export function QuizReviewEditor({
   };
 
   const handleSelectCorrectOption = async (questionId: string, optionLabel: string) => {
-    let updatedQuestion: QuizQuestion | null = null;
+    const qIndex = questions.findIndex((q) => q.id === questionId);
+    if (qIndex < 0) return;
+    const target = questions[qIndex];
+    const isMulti = isMultiQuestion(target);
+
+    let nextOptions: QuizQuestion['options'];
+    if (isMulti) {
+      nextOptions = target.options.map((opt) =>
+        opt.label === optionLabel ? { ...opt, isCorrect: !opt.isCorrect } : opt,
+      );
+      if (!nextOptions.some((opt) => opt.isCorrect)) {
+        setActionError(
+          errorMessage('E-QG-07').replace('{so_thu_tu}', String(qIndex + 1)),
+        );
+        return;
+      }
+    } else {
+      const currentOpt = target.options.find((opt) => opt.label === optionLabel);
+      if (currentOpt?.isCorrect && target.options.filter((opt) => opt.isCorrect).length === 1) {
+        return;
+      }
+      nextOptions = target.options.map((opt) => ({
+        ...opt,
+        isCorrect: opt.label === optionLabel,
+      }));
+    }
+
+    setActionError(null);
+    const previousOptions = target.options;
+
     setQuestions((prev) =>
-      prev.map((q) => {
-        if (q.id !== questionId) return q;
-        updatedQuestion = {
-          ...q,
-          options: q.options.map((opt) => ({
-            ...opt,
-            isCorrect: opt.label === optionLabel,
-          })),
-        };
-        return updatedQuestion;
-      }),
+      prev.map((q) =>
+        q.id === questionId
+          ? { ...q, isMultiAnswer: isMulti, options: nextOptions }
+          : q,
+      ),
     );
 
-    if (updatedQuestion && onUpdateQuestion) {
-      const qToSave: QuizQuestion = updatedQuestion;
+    if (onUpdateQuestion) {
       try {
         await onUpdateQuestion(questionId, {
-          options: qToSave.options.map((opt) => ({
+          options: nextOptions.map((opt) => ({
             content: opt.content,
             isCorrect: Boolean(opt.isCorrect),
           })),
         });
       } catch (err) {
+        setQuestions((prev) =>
+          prev.map((q) =>
+            q.id === questionId ? { ...q, options: previousOptions } : q,
+          ),
+        );
         setActionError(err instanceof Error ? err.message : 'Không thể cập nhật đáp án.');
       }
     }
@@ -360,6 +400,7 @@ export function QuizReviewEditor({
         {questions.map((q, index) => {
           const isActive = q.id === activeQuestionId;
           const isEditing = Boolean(editingTextMode[q.id]);
+          const isMulti = isMultiQuestion(q);
           const outcomeCode = resolveOutcomeCode(q);
           const hasWarnings =
             Boolean(q.warnTopicMismatch) ||
@@ -390,6 +431,11 @@ export function QuizReviewEditor({
                   >
                     {BLOOM_LABEL[q.bloomLevel] ?? 'Thông hiểu'}
                   </span>
+                  {isMulti && (
+                    <span className="shrink-0 rounded border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-800">
+                      Chọn nhiều đáp án đúng
+                    </span>
+                  )}
                   {outcomeCode && (
                     <span className="shrink-0 rounded border border-stone-300 bg-stone-100 px-1.5 py-0.5 text-[10px] font-semibold text-stone-700">
                       {outcomeCode}
@@ -433,6 +479,15 @@ export function QuizReviewEditor({
                     }`}
                   >
                     {BLOOM_LABEL[q.bloomLevel] ?? 'Thông hiểu'}
+                  </span>
+                  <span
+                    className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${
+                      isMulti
+                        ? 'border-indigo-200 bg-indigo-50 text-indigo-800'
+                        : 'border-hust-subtle bg-hust-page text-hust-secondary'
+                    }`}
+                  >
+                    {isMulti ? 'Chọn nhiều đáp án đúng' : 'Chọn 1 đáp án đúng'}
                   </span>
 
                   {/* Chuẩn đầu ra & Căn cứ gán chuẩn (DUY.23) */}
@@ -584,7 +639,9 @@ export function QuizReviewEditor({
               {/* Các lựa chọn đáp án (Figma node 43:388) */}
               <div className="flex flex-col gap-2">
                 <span className="text-xs font-semibold text-hust-secondary">
-                  Các lựa chọn đáp án (Bấm để chọn đáp án đúng):
+                  {isMulti
+                    ? 'Các lựa chọn đáp án (Tích chọn các đáp án đúng — tối thiểu 1 đáp án):'
+                    : 'Các lựa chọn đáp án (Bấm để chọn 1 đáp án đúng):'}
                 </span>
                 {q.options.map((opt) => (
                   <div
@@ -596,13 +653,22 @@ export function QuizReviewEditor({
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <input
-                        type="radio"
-                        name={`correct-opt-${q.id}`}
-                        checked={Boolean(opt.isCorrect)}
-                        onChange={() => void handleSelectCorrectOption(q.id, opt.label)}
-                        className="size-4 cursor-pointer text-hust-success focus:ring-hust-success"
-                      />
+                      {isMulti ? (
+                        <input
+                          type="checkbox"
+                          checked={Boolean(opt.isCorrect)}
+                          onChange={() => void handleSelectCorrectOption(q.id, opt.label)}
+                          className="size-4 cursor-pointer rounded text-hust-success focus:ring-hust-success"
+                        />
+                      ) : (
+                        <input
+                          type="radio"
+                          name={`correct-opt-${q.id}`}
+                          checked={Boolean(opt.isCorrect)}
+                          onChange={() => void handleSelectCorrectOption(q.id, opt.label)}
+                          className="size-4 cursor-pointer text-hust-success focus:ring-hust-success"
+                        />
+                      )}
                       <span className="font-bold text-xs text-hust-ink">
                         {opt.label}.
                       </span>

@@ -1,3 +1,5 @@
+import type { material_status } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 import { ObjectStorageService } from '../common/object-storage.service';
 import { IncomingFile, MaterialsService } from './materials.service';
 
@@ -103,5 +105,85 @@ describe('MaterialsService — bồi hoàn tệp mồ côi', () => {
     // tạo bản ghi trỏ tới một tệp không tồn tại.
     expect(write).not.toHaveBeenCalled();
     expect(xoa).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * `MaterialsService.openForCitation` — nguồn mở tệp PDF gốc cho `FC.TGAR.TDP`
+ * (gọi qua `TutorService.openCitationDocument`, route `GET
+ * /tutor/classes/:classId/materials/:materialId/view`).
+ *
+ * Gộp hai lý do "không mở được" (tài liệu đã gỡ/thay bản mới — `NL.01`, và tài
+ * liệu không thuộc lớp của thẻ trích dẫn — `NL.03`) vào cùng một kết quả `null`
+ * có chủ đích (xem chú thích `TutorService.openCitationDocument`), nên test ở
+ * đây chỉ cần xác nhận ĐÚNG những trường hợp nào trả `null` — không phân biệt
+ * lý do ở tầng này.
+ */
+describe('MaterialsService — mở tệp gốc cho thẻ trích dẫn (FC.TGAR.TDP)', () => {
+  function dungService(prismaOverride: Partial<PrismaService['course_materials']>) {
+    const prisma = { course_materials: prismaOverride } as unknown as PrismaService;
+    return new MaterialsService(
+      prisma,
+      undefined as never,
+      undefined as never,
+      {} as ObjectStorageService,
+      undefined as never,
+      undefined as never,
+    );
+  }
+
+  const row = (status: material_status, classId: string) => ({
+    class_id: classId,
+    storage_key: 'materials/lop-1/tai-lieu.pdf',
+    file_name: 'GiaoTrinh_Mang.pdf',
+    file_type: 'pdf',
+    status,
+  });
+
+  it('tài liệu Đang dùng và đúng lớp -> mở được, khóa storageKey không trả ra ngoài', async () => {
+    const openStream = jest.fn().mockResolvedValue('luong-doc-gia-lap');
+    const findUnique = jest.fn().mockResolvedValue(row('active', 'lop-1'));
+    const service = dungService({ findUnique } as never);
+    (service as unknown as { storage: ObjectStorageService }).storage = {
+      openStream,
+    } as unknown as ObjectStorageService;
+
+    const result = await service.openForCitation('mat-1', 'lop-1');
+
+    expect(result).toEqual({
+      stream: 'luong-doc-gia-lap',
+      fileName: 'GiaoTrinh_Mang.pdf',
+      fileType: 'pdf',
+    });
+    expect(openStream).toHaveBeenCalledWith('materials/lop-1/tai-lieu.pdf');
+    expect(result).not.toHaveProperty('storageKey');
+  });
+
+  it('tài liệu không tồn tại (đã bị xóa cứng hoặc id sai) -> null (NL.01/NL.03 gộp)', async () => {
+    const findUnique = jest.fn().mockResolvedValue(null);
+    const service = dungService({ findUnique } as never);
+
+    await expect(service.openForCitation('mat-khong-ton-tai', 'lop-1')).resolves.toBeNull();
+  });
+
+  it('tài liệu thuộc LỚP KHÁC thẻ trích dẫn -> null, KHÔNG mở nhầm tài liệu lớp khác (NL.03)', async () => {
+    const findUnique = jest.fn().mockResolvedValue(row('active', 'lop-khac'));
+    const service = dungService({ findUnique } as never);
+
+    await expect(service.openForCitation('mat-1', 'lop-1')).resolves.toBeNull();
+  });
+
+  it('tài liệu đã bị giảng viên GỠ (status=removed) -> null (NL.01, BR-06)', async () => {
+    const findUnique = jest.fn().mockResolvedValue(row('removed', 'lop-1'));
+    const service = dungService({ findUnique } as never);
+
+    await expect(service.openForCitation('mat-1', 'lop-1')).resolves.toBeNull();
+  });
+
+  it('tài liệu đã bị THAY bằng phiên bản mới (status=replaced) -> null (NL.01, BR-06)', async () => {
+    const findUnique = jest.fn().mockResolvedValue(row('replaced', 'lop-1'));
+    const service = dungService({ findUnique } as never);
+
+    await expect(service.openForCitation('mat-1', 'lop-1')).resolves.toBeNull();
   });
 });

@@ -30,6 +30,15 @@ import { StudentEssayWorkspace } from '../src/components/essay/StudentEssayWorks
 import { EssayGradingWorkspace } from '../src/components/essay/EssayGradingWorkspace';
 import { PublishScoresModal } from '../src/components/essay/PublishScoresModal';
 import { EssayAssignmentListPanel } from '../src/components/essay/EssayAssignmentListPanel';
+import { PathGoalScreen } from '../src/components/path/PathGoalScreen';
+import { PathTimelineScreen } from '../src/components/path/PathTimelineScreen';
+import {
+  MOCK_ACTIVE_PATH,
+  MOCK_ELIGIBILITY_BLOCKED_ATTEMPT,
+  MOCK_ELIGIBILITY_BLOCKED_NO_MATERIAL,
+  MOCK_ELIGIBILITY_BLOCKED_QUOTA,
+  MOCK_ELIGIBILITY_READY,
+} from '../src/pages/path/path.mock';
 import {
   ESSAY_SUBMISSION_STATUS_LABEL,
   scoreToCents,
@@ -1305,6 +1314,219 @@ check(
   cbtlKgcPdfSubHtml.includes('BaiLam_NguyenVanAn_20210001.pdf') &&
     cbtlKgcPdfSubHtml.includes('Tải tệp PDF bài nộp') &&
     cbtlKgcPdfSubHtml.includes('Sinh viên nộp bài dưới dạng tệp PDF'),
+);
+
+// ------------------------------------------------------------------ LTHT (Sprint 7)
+const lthtBlockedAttemptHtml = renderToStaticMarkup(
+  <PathGoalScreen
+    eligibility={MOCK_ELIGIBILITY_BLOCKED_ATTEMPT}
+    targetScore={8.5}
+    durationWeeks={4}
+    hoursPerWeek={6}
+    onChangeParams={() => {}}
+    onSubmit={() => {}}
+    submitting={false}
+    isGenerating={false}
+    infeasibleHours={null}
+    onDismissInfeasible={() => {}}
+    errorMessage={null}
+    onGoToExams={() => {}}
+  />,
+);
+check(
+  'LTHT (SCR-LP-01 E-LP-01): chưa đủ bài kiểm tra hiện thông báo và nút Làm bài kiểm tra ngay',
+  lthtBlockedAttemptHtml.includes('hoàn thành ít nhất 01 bài kiểm tra trắc nghiệm') &&
+    lthtBlockedAttemptHtml.includes('Làm bài kiểm tra ngay'),
+);
+
+const lthtBlockedMaterialHtml = renderToStaticMarkup(
+  <PathGoalScreen
+    eligibility={MOCK_ELIGIBILITY_BLOCKED_NO_MATERIAL}
+    targetScore={8.5}
+    durationWeeks={4}
+    hoursPerWeek={6}
+    onChangeParams={() => {}}
+    onSubmit={() => {}}
+    submitting={false}
+    isGenerating={false}
+    infeasibleHours={null}
+    onDismissInfeasible={() => {}}
+    errorMessage={null}
+  />,
+);
+check(
+  'LTHT (SCR-LP-01 NO_MATERIAL): lớp chưa có đủ học liệu hiện thông báo chặn',
+  lthtBlockedMaterialHtml.includes('Lớp học phần chưa có đủ học liệu để AI lập lộ trình học tập.'),
+);
+
+const lthtBlockedQuotaHtml = renderToStaticMarkup(
+  <PathGoalScreen
+    eligibility={MOCK_ELIGIBILITY_BLOCKED_QUOTA}
+    targetScore={8.5}
+    durationWeeks={4}
+    hoursPerWeek={6}
+    onChangeParams={() => {}}
+    onSubmit={() => {}}
+    submitting={false}
+    isGenerating={false}
+    infeasibleHours={null}
+    onDismissInfeasible={() => {}}
+    errorMessage={null}
+  />,
+);
+check(
+  'LTHT (SCR-LP-01 E-LP-03): hết 3 lượt tạo trong kỳ hiện đúng thông báo hạn mức',
+  lthtBlockedQuotaHtml.includes('Bạn đã sử dụng hết 3 lượt tạo lộ trình học tập trong học kỳ này.') &&
+    lthtBlockedQuotaHtml.includes('Còn 0/3 lượt tạo trong kỳ'),
+);
+
+const lthtInfeasibleHtml = renderToStaticMarkup(
+  <PathGoalScreen
+    eligibility={MOCK_ELIGIBILITY_READY}
+    targetScore={8.5}
+    durationWeeks={4}
+    hoursPerWeek={6}
+    onChangeParams={() => {}}
+    onSubmit={() => {}}
+    submitting={false}
+    isGenerating={false}
+    infeasibleHours={9}
+    onDismissInfeasible={() => {}}
+    errorMessage={null}
+  />,
+);
+check(
+  'LTHT (SCR-LP-01 LP_INFEASIBLE): hiện quota 2/3 và hộp cảnh báo khả thi với 9 giờ/tuần',
+  lthtInfeasibleHtml.includes('Còn 2/3 lượt tạo trong kỳ') &&
+    lthtInfeasibleHtml.includes('Điều chỉnh lên 9 giờ/tuần') &&
+    lthtInfeasibleHtml.includes('Vẫn tiếp tục tạo'),
+);
+
+const lthtGeneratingHtml = renderToStaticMarkup(
+  <PathGoalScreen
+    eligibility={MOCK_ELIGIBILITY_READY}
+    targetScore={8.5}
+    durationWeeks={4}
+    hoursPerWeek={6}
+    onChangeParams={() => {}}
+    onSubmit={() => {}}
+    submitting={false}
+    isGenerating={true}
+    infeasibleHours={null}
+    onDismissInfeasible={() => {}}
+    errorMessage={null}
+  />,
+);
+const lthtErrorRetryHtml = renderToStaticMarkup(
+  <PathGoalScreen
+    eligibility={MOCK_ELIGIBILITY_READY}
+    targetScore={8.5}
+    durationWeeks={4}
+    hoursPerWeek={6}
+    onChangeParams={() => {}}
+    onSubmit={() => {}}
+    submitting={false}
+    isGenerating={false}
+    infeasibleHours={null}
+    onDismissInfeasible={() => {}}
+    errorMessage="Hệ thống AI đang bận hoặc gặp sự cố khi tạo lộ trình. Vui lòng thử lại sau ít phút (lượt tạo của bạn không bị trừ)."
+  />,
+);
+check(
+  'LTHT (SCR-LP-01 Generating & E-LP-04): hiện trạng thái chờ AI và giữ nguyên 3 tham số khi lỗi',
+  lthtGeneratingHtml.includes('Đang khởi tạo lộ trình học tập cá nhân hóa') &&
+    lthtGeneratingHtml.includes('8.5 điểm') &&
+    lthtErrorRetryHtml.includes('lượt tạo của bạn không bị trừ') &&
+    lthtErrorRetryHtml.includes('value="8.5"'),
+);
+
+const mockTutorChat = {
+  messages: [],
+  quota: { remaining: 15, limit: 20 },
+  streaming: false,
+  send: () => {},
+  stop: () => {},
+};
+
+const lthtTimelineHtml = renderToStaticMarkup(
+  <PathTimelineScreen
+    path={MOCK_ACTIVE_PATH}
+    usedQuota={1}
+    quotaLimit={3}
+    tutorAvailable={true}
+    chat={mockTutorChat}
+    completingTopicId={null}
+    actionError={null}
+    onOpenReading={() => {}}
+    onCompleteWeek={() => {}}
+  />,
+);
+check(
+  'LTHT (SCR-LP-02 Regression): đủ 3 trạng thái tuần, nút hoàn thành, và KHÔNG có tính năng đã cắt',
+  lthtTimelineHtml.includes('Đã hoàn thành') &&
+    lthtTimelineHtml.includes('Đang học') &&
+    lthtTimelineHtml.includes('Chưa mở khóa') &&
+    lthtTimelineHtml.includes('Còn 2/3 lượt tạo trong kỳ') &&
+    lthtTimelineHtml.includes('Tôi đã hoàn thành tuần này') &&
+    !lthtTimelineHtml.includes('Bắt đầu kiểm chứng') &&
+    !lthtTimelineHtml.includes('Tái cân bằng') &&
+    !lthtTimelineHtml.includes('Tạo lại lộ trình') &&
+    !lthtTimelineHtml.includes('Xem lịch sử') &&
+    !lthtTimelineHtml.includes('Cần ôn tập lại'),
+);
+
+check(
+  'LTHT (SCR-LP-02 Task 1): tuần Đang học hiện tên tài liệu, khoảng trang và nút Mở tài liệu trang 12',
+  lthtTimelineHtml.includes('Slide_Chuong2_RabbitMQ.pdf (trang 12–24)') &&
+    lthtTimelineHtml.includes('Mở tài liệu trang 12'),
+);
+
+check(
+  'LTHT (SCR-LP-02 Task 2): tuần Đang học hiện câu hỏi gợi ý và nút Hỏi Trợ giảng về chủ đề này',
+  lthtTimelineHtml.includes('Giải thích cơ chế Exchange và Routing Key trong RabbitMQ.') &&
+    lthtTimelineHtml.includes('Hỏi Trợ giảng về chủ đề này'),
+);
+
+const lthtNoTutorHtml = renderToStaticMarkup(
+  <PathTimelineScreen
+    path={MOCK_ACTIVE_PATH}
+    usedQuota={1}
+    quotaLimit={3}
+    tutorAvailable={false}
+    chat={mockTutorChat}
+    completingTopicId={null}
+    actionError={null}
+    onOpenReading={() => {}}
+    onCompleteWeek={() => {}}
+  />,
+);
+check(
+  'LTHT (SCR-LP-02 tutorAvailable=false): ẩn nút Hỏi Trợ giảng và hiện thông báo tắt trợ giảng',
+  !lthtNoTutorHtml.includes('Hỏi Trợ giảng về chủ đề này') &&
+    lthtNoTutorHtml.includes('Tính năng Trợ giảng AI hiện đang tắt ở lớp học phần này.'),
+);
+
+const lthtCompletedAllHtml = renderToStaticMarkup(
+  <PathTimelineScreen
+    path={{
+      ...MOCK_ACTIVE_PATH,
+      status: 'completed',
+      progressPercent: 100,
+      topics: MOCK_ACTIVE_PATH.topics.map((t) => ({ ...t, status: 'completed' })),
+    }}
+    usedQuota={1}
+    quotaLimit={3}
+    tutorAvailable={true}
+    chat={mockTutorChat}
+    completingTopicId={null}
+    actionError={null}
+    onOpenReading={() => {}}
+    onCompleteWeek={() => {}}
+  />,
+);
+check(
+  'LTHT (SCR-LP-02 Completed): hoàn thành toàn bộ tuần hiện thông báo chúc mừng',
+  lthtCompletedAllHtml.includes('Chúc mừng! Bạn đã hoàn thành toàn bộ 3 tuần trong lộ trình học tập.'),
 );
 
 const sai = RA.filter(([, d]) => !d);

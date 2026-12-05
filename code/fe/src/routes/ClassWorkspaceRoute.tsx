@@ -16,6 +16,7 @@ import type { PublishedQuizExamItem } from '@/types/quiz';
 import { listAssignments } from '@/api/essay';
 import type { EssayAssignment } from '@/types/essay';
 import { EssayAssignmentListPanel } from '@/components/essay/EssayAssignmentListPanel';
+import { PathPage } from '@/pages/path/PathPage';
 import { getClassWorkspace, type ClassWorkspace } from '@/api/workspace';
 import {
   downloadMaterial,
@@ -568,6 +569,19 @@ export default function ClassWorkspaceRoute() {
             }}
           />
         ),
+        'lo-trinh':
+          user.role === 'student' ? (
+            <PathPage
+              classId={ws.id}
+              tutorAvailable={ws.tabs.some((t) => t.key === 'tro-giang')}
+              chat={chat}
+              onGoToExams={() => setParams({ tab: 'de-trac-nghiem' }, { replace: true })}
+            />
+          ) : (
+            <p className="rounded-lg border border-hust-subtle bg-white p-6 text-sm text-hust-secondary">
+              Lộ trình học tập cá nhân hóa chỉ áp dụng cho sinh viên ghi danh trong lớp học phần.
+            </p>
+          ),
       }}
     />
   );

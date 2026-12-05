@@ -89,9 +89,15 @@ giá trị `thinking_level` nhận được chỉ gồm `minimal`, `low`, `mediu
 
 ## Chưa làm
 
+> `FC.TGAR.TDP` (trích dẫn mở đúng trang PDF) đã xong — KHÔNG thuộc danh sách
+> dưới đây. Phần của dịch vụ này chỉ là trả `materialId` đúng trong mỗi thẻ
+> trích dẫn của `/qa/stream` (đã có từ `FC.TGAR.HDS`, xem `qa.py::Citation`);
+> phần mở tệp + trình xem `SCR-TR-02` nằm ở `core-service/src/tutor/` (route
+> `GET /tutor/classes/:classId/materials/:materialId/view`) và FE
+> `components/tutor/PdfCitationViewer.tsx`.
+
 | Chức năng | Mã |
 |---|---|
-| Trích dẫn mở đúng trang trong trình xem PDF | `FC.TGAR.TDP` |
 | Ghim câu trả lời chuẩn (Pinned FAQ) | `FC.TGAR.GHM` |
 | Thống kê thắc mắc cho giảng viên | `FC.TGAR.TKV` |
 | Câu hỏi gợi ý tiếp theo | `FC.TGAR.DGP` |

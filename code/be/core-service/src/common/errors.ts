@@ -160,7 +160,14 @@ export const APP_ERRORS = {
   },
   'E-LP-02': {
     module: 'LTHT',
-    message: 'Bạn đạt {Điểm}/10. Vui lòng đọc lại tài liệu tại các trang gợi ý và làm lại bài kiểm tra để mở khóa nội dung tiếp theo.',
+    // Đã sửa 2026-12-06: câu cũ ("Bạn đạt {Điểm}/10...") là thông báo trượt
+    // bài kiểm chứng năng lực của FC.LTHT.KCN — đã cắt khỏi phạm vi (xem
+    // sprint-roadmap2.md Mục 4.6). `E-LP-02` còn lại CHỈ nghĩa biên tham số
+    // mục tiêu (BR-02), đúng câu `path_errors.json` của ai-path-service.
+    // Core tự chặn biên này bằng lỗi theo trường ở DTO (path.dto.ts) nên mã
+    // này hiếm khi tới tay người dùng qua Core — chỉ trồi lên khi dịch vụ AI
+    // nhận một yêu cầu không qua Core kiểm trước.
+    message: 'Thông số mục tiêu không hợp lệ. Vui lòng nhập điểm từ 5.0–10.0, thời hạn 1–16 tuần và thời lượng 1–40 giờ/tuần.',
     source: 'docs/ai-learning-path/srs/MD.LTHT.md',
   },
   'E-LP-03': {

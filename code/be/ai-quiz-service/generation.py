@@ -284,8 +284,26 @@ def build_instruction(answer_type: str | None) -> str:
         "content và isCorrect boolean). " + rule + grounding +
         "Các trường focus, keyTerms, avoid trong JSON đầu vào là mong muốn của giảng viên đã "
         "được diễn giải sẵn: bám đúng trọng tâm đó, ưu tiên hỏi vào các keyTerms được liệt kê. "
+        "Khi batchTotal lớn hơn 1, cùng một mức đang được sinh thành batchTotal phần SONG SONG "
+        "và phần của bạn là batchIndex: hãy chọn khía cạnh/tiểu mục khác với các phần còn lại "
+        "(phần 1 lấy nội dung xuất hiện sớm trong tài liệu, các phần sau lấy nội dung về sau) "
+        "để các phần không hỏi trùng nhau. "
         "CHỈ trả về JSON hợp lệ, không kèm giải thích, không bọc dấu ```."
     )
+
+
+def split_batches(target: int) -> list[int]:
+    """Chia chỉ tiêu một lô thành các lượt gọi tối đa 4 câu, kích thước gần bằng nhau.
+
+    Chia đều chứ không nhồi đầy rồi để lượt cuối lẻ (5 câu thành `[3, 2]` chứ không
+    phải `[4, 1]`): các lượt cùng cỡ thì cùng về đích một lúc, nên thời gian của lô
+    bằng một lượt thay vì bằng lượt nặng nhất. Lượt nhỏ cũng ít rủi ro bị cắt JSON.
+    """
+    if target <= 0:
+        return []
+    rounds = -(-target // 4)
+    base, extra = divmod(target, rounds)
+    return [base + 1] * extra + [base] * (rounds - extra)
 
 
 def bloom_counts(total: int, recognize: int, understand: int, apply: int) -> dict[str, int]:
@@ -384,47 +402,74 @@ async def generate(payload: dict[str, Any], config: dict[str, Any],
     # nhanh hơn một lô to bị cắt rồi phải thử lại.
     async def generate_bucket(level: str, answer_type: str | None, target: int,
                               known: tuple[str, ...] = ()) -> list[GeneratedQuestion]:
+        """Xin đủ `target` câu của một lô bằng các lượt gọi SONG SONG.
+
+        Mỗi vòng xin phần CÒN THIẾU bằng các lượt gọi ≤4 câu bắn CÙNG LÚC, thay vì lần
+        lượt từng lượt một như trước (`batch_size = min(remaining, 4)` trong vòng lặp).
+        Thời gian của lô vì thế bằng số VÒNG chứ không bằng số lượt: lô 20 câu trước
+        phải chờ 5 lượt nối đuôi, nay chờ 1 vòng gồm 5 lượt song song. Điều này quan
+        trọng vì lô lớn nhất do tỉ lệ Bloom giảng viên đặt quyết định — đề 50 câu dồn
+        vào một mức từng phải chờ 13 lượt nối tiếp, trong khi cùng 50 câu chia đều ba
+        mức chỉ chờ 5.
+
+        Vòng lặp bù VẪN GIỮ: mô hình có thể trả lại đúng câu đã có (đo thật 2026-11-30:
+        đặt 20 nhận 18 vì lô dừng ở 2/4 sau hai lượt trả trùng), nên bỏ hẳn vòng lặp là
+        đánh đổi số câu lấy tốc độ. Dừng sau hai vòng không có câu mới để không gọi AI
+        vô hạn.
+        """
+        if target <= 0:
+            return []
         instruction = build_instruction(answer_type)
-        collected: list[GeneratedQuestion] = []
         # `known` là các câu đề đã có ở vòng trước: vào cả bộ lọc trùng lẫn
         # `previousStems`, để vòng bù không xin lại đúng những câu vừa bị loại.
         seen: set[str] = {stem.casefold() for stem in known}
+        collected: list[GeneratedQuestion] = []
         remaining = target
-        empty_batches = 0
-        # Mô hình có thể trả ít hơn số yêu cầu hoặc sinh câu bị loại vì trùng/sai loại.
-        # Thử bù phần thiếu; dừng sau hai lượt không có câu mới để không gọi AI vô hạn.
-        while remaining and empty_batches < 2:
-            batch_size = min(remaining, 4)
-            request = {"counts": {level: batch_size}, "language": config["language"],
+        empty_rounds = 0
+
+        async def one_batch(index: int, size: int, total: int,
+                            stems: list[str]) -> list[GeneratedQuestion]:
+            # Các lượt trong cùng một vòng không thấy câu của nhau nên chỉ chia được
+            # khía cạnh qua `batchIndex`; phần trùng còn sót bị lọc lúc gộp bên dưới.
+            request = {"counts": {level: size}, "language": config["language"],
                        "focus": plan.guidance, "keyTerms": list(plan.key_terms),
-                       "avoid": plan.avoid, "pages": context,
-                       "previousStems": list(known) + [item.stem for item in collected]}
+                       "avoid": plan.avoid, "pages": context, "previousStems": stems,
+                       "batchIndex": index + 1, "batchTotal": total}
             try:
-                batch = await _request_batch(instruction, request, pages=allowed,
-                                             limits={level: batch_size},
-                                             answer_type=answer_type,
-                                             terms=plan.key_terms if plan.require_terms else ())
+                return await _request_batch(instruction, request, pages=allowed,
+                                            limits={level: size},
+                                            answer_type=answer_type,
+                                            terms=plan.key_terms if plan.require_terms else ())
             except Exception:  # noqa: BLE001 — xem lý do giữ phần đã sinh ở dưới.
-                # Lỗi mô hình ở lượt bù KHÔNG được xóa công của các lượt trước: trước đây
-                # ngoại lệ thoát khỏi hàm làm mất cả `collected` (đo thật 2026-12-01: lô
-                # apply/multi sinh được 1 câu rồi lỗi, kết quả về 0 → đề thiếu câu).
-                logger.exception("Lô %s (%s) dừng sớm do lỗi mô hình; giữ %d câu đã sinh",
-                                 level, answer_type or "tự quyết", len(collected))
-                break
-            fresh = [item for item in batch if item.stem.casefold() not in seen]
-            logger.info(
-                "Sinh mức %s (%s): yêu cầu %d, hợp lệ %d, mới %d, còn thiếu %d",
-                level, answer_type or "tự quyết", batch_size, len(batch), len(fresh),
-                remaining - len(fresh),
-            )
+                # Một lượt hỏng KHÔNG được kéo đổ các lượt song song còn lại, cũng
+                # không xóa công của các vòng trước (đo thật 2026-12-01: lô apply/multi
+                # sinh được 1 câu rồi lỗi, kết quả về 0 → đề thiếu câu).
+                logger.exception("Lô %s (%s): hỏng lượt %d/%d, giữ các lượt còn lại",
+                                 level, answer_type or "tự quyết", index + 1, total)
+                return []
+
+        while remaining and empty_rounds < 2:
+            sizes = split_batches(remaining)
+            stems = list(known) + [item.stem for item in collected]
+            batches = await asyncio.gather(
+                *(one_batch(index, size, len(sizes), stems)
+                  for index, size in enumerate(sizes)))
+            fresh: list[GeneratedQuestion] = []
+            for item in (item for batch in batches for item in batch):
+                key = item.stem.casefold()
+                if key in seen:
+                    continue
+                seen.add(key)
+                fresh.append(item)
+            logger.info("Sinh mức %s (%s): xin %d câu qua %d lượt song song, mới %d, "
+                        "còn thiếu %d", level, answer_type or "tự quyết", remaining,
+                        len(sizes), len(fresh), remaining - len(fresh))
             if not fresh:
-                empty_batches += 1
+                empty_rounds += 1
                 continue
-            for item in fresh:
-                seen.add(item.stem.casefold())
-                collected.append(item)
+            collected.extend(fresh)
             remaining -= len(fresh)
-            empty_batches = 0
+            empty_rounds = 0
         return collected
 
     async def run_bucket(index: int, level: str, answer_type: str | None, target: int,

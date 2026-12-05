@@ -133,6 +133,12 @@ CREATE INDEX "idx_job_reaper" ON "path_jobs" ("status", "heartbeat_at");
 
 CREATE INDEX "idx_job_enrollment" ON "path_jobs" ("enrollment_id", "status");
 
+CREATE UNIQUE INDEX "uq_path_job_active" ON "path_jobs" ("enrollment_id")
+  WHERE status IN ('queued', 'processing');
+
+CREATE UNIQUE INDEX "uq_path_active" ON "learning_paths" ("enrollment_id")
+  WHERE status = 'active';
+
 CREATE UNIQUE INDEX "uq_topic_path_order" ON "path_topics" ("path_id", "order_no");
 
 CREATE INDEX "idx_attempt_topic" ON "mastery_attempts" ("path_topic_id", "started_at");

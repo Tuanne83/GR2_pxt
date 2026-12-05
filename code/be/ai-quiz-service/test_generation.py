@@ -5,7 +5,8 @@ from unittest.mock import patch
 from ai_core import LlmRateLimited, LlmStructuredOutputError, LlmUnavailable
 from ai_core.pdf import PdfDocument, PdfPage
 from generation import (FocusPlan, GeneratedQuestion, assign_outcomes, bloom_counts, generate,
-                        interpret_focus, interpret_plan, plan_buckets, validate_questions)
+                        interpret_focus, interpret_plan, plan_buckets, split_batches,
+                        validate_questions)
 from store import shuffled_options
 
 
@@ -292,6 +293,68 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(asked, [3, 2, 2, 2])
         # Vòng bù phải nói cho mô hình biết câu đề đã có, nếu không nó lặp lại tiếp.
         self.assertEqual(previous[-1], ["Câu nhận biết số 1 có căn cứ?"])
+
+    def test_one_bucket_fires_its_batches_at_once_instead_of_one_after_another(self):
+        """Lô lớn bắn mọi lượt cùng lúc — chờ bằng một vòng, không bằng số lượt.
+
+        Trước đây lô 8 câu xin 4 câu, chờ xong mới xin 4 câu tiếp, nên thời gian sinh
+        đề phụ thuộc TỈ LỆ BLOOM giảng viên đặt chứ không chỉ số câu: 50 câu dồn vào
+        một mức phải chờ 13 lượt nối đuôi, cùng 50 câu chia đều ba mức chỉ chờ 5.
+        Test khóa hành vi mới bằng cách chỉ thả các lượt sau khi CẢ HAI đã vào — nếu
+        có ai đưa vòng lặp nối tiếp trở lại thì lượt đầu treo và test hết giờ.
+        """
+        async def scenario():
+            document = PdfDocument([PdfPage(1, "Nội dung học liệu có căn cứ. " * 20)], False)
+            both_inside = asyncio.Event()
+            inside = 0
+            asked = []
+
+            async def answer(**kwargs):
+                nonlocal inside
+                request = __import__("json").loads(kwargs["user_content"])
+                count = request["counts"]["recognize"]
+                asked.append((request["batchIndex"], request["batchTotal"], count))
+                inside += 1
+                if inside == 2:
+                    both_inside.set()
+                await asyncio.wait_for(both_inside.wait(), 1)
+                inside -= 1
+                return {"questions": [
+                    {"stem": f"Câu nhận biết phần {request['batchIndex']} số {number}?",
+                     "bloomLevel": "recognize", "explanation": "Theo nội dung trang một.",
+                     "sourcePage": 1,
+                     "options": [{"content": text, "isCorrect": position == 0}
+                                 for position, text in enumerate(("Đúng", "Sai B", "Sai C", "Sai D"))]}
+                    for number in range(count)]}
+
+            config = {"page_from": 1, "page_to": 1, "requested_count": 8,
+                      "ratio_recognize": 100, "ratio_understand": 0, "ratio_apply": 0,
+                      "language": "vi", "ai_focus_note": ""}
+            with patch("generation.get_object", return_value=b"pdf"), \
+                 patch("generation.read_pdf", return_value=document), \
+                 patch("generation.generate_structured", answer):
+                result = await asyncio.wait_for(generate({"storageKey": "demo"}, config), 2)
+
+            self.assertEqual(len(result), 8)
+            # Tám câu chia đều thành hai lượt bốn câu, mỗi lượt biết mình là phần mấy
+            # trên tổng mấy để chọn khía cạnh khác nhau, tránh hỏi trùng.
+            self.assertEqual(sorted(asked), [(1, 2, 4), (2, 2, 4)])
+
+        asyncio.run(scenario())
+
+    def test_split_batches_spreads_the_target_evenly(self):
+        """Chia đều chứ không nhồi đầy rồi bỏ lượt cuối lẻ: các lượt cùng về đích một lúc."""
+        self.assertEqual(split_batches(8), [4, 4])
+        self.assertEqual(split_batches(5), [3, 2])
+        self.assertEqual(split_batches(4), [4])
+        self.assertEqual(split_batches(1), [1])
+        self.assertEqual(split_batches(0), [])
+        self.assertEqual(split_batches(20), [4, 4, 4, 4, 4])
+        # Với mọi chỉ tiêu hợp lệ: không lượt nào quá 4 câu và tổng không đổi.
+        for target in range(1, 51):
+            parts = split_batches(target)
+            self.assertEqual(sum(parts), target)
+            self.assertTrue(all(1 <= part <= 4 for part in parts))
 
     def test_rate_limited_batch_waits_exactly_as_long_as_the_provider_asks(self):
         """`429` phải chờ đúng hạn nhà cung cấp đòi, không phải backoff phỏng đoán.

@@ -24,6 +24,8 @@ export class ApiError extends Error {
     readonly status: number,
     /** Tên ô nhập cần bôi đỏ, nếu lỗi gắn với một ô cụ thể. */
     readonly field?: string,
+    /** Dữ liệu bổ sung đi kèm phản hồi lỗi (vd: `recommendedHoursPerWeek`, `jobId`). */
+    readonly data?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -159,9 +161,9 @@ function fileNameOf(response: Response): string {
 
 async function toApiError(response: Response): Promise<ApiError> {
   try {
-    const body = (await response.json()) as Partial<ErrorBody>;
+    const body = (await response.json()) as Partial<ErrorBody> & Record<string, unknown>;
     if (typeof body.code === 'string') {
-      return new ApiError(body.code, body.message ?? '', response.status, body.field);
+      return new ApiError(body.code, body.message ?? '', response.status, body.field, body);
     }
   } catch {
     // Thân phản hồi không phải JSON — rơi xuống nhánh dưới.

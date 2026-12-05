@@ -651,3 +651,40 @@ async def retry_set(id: UUID, request: Request, body: dict):
             await conn.execute("UPDATE question_sets SET status='failed',failure_reason='Queue publish failed' WHERE id=$1 AND status='queued'",id)
         abort(503,'E-QG-11')
     return {'questionSetId':id,'status':'queued'}
+
+
+@router.get('/diagnostics')
+async def diagnostics(request: Request, classId: UUID, studentId: UUID):
+    """Chẩn đoán từ bài đã chấm của đúng sinh viên/lớp cho LTHT; không lộ đáp án."""
+    async with request.app.state.db.acquire() as conn:
+        summary = await conn.fetchrow("""SELECT count(*) AS attempt_count,
+            coalesce(round(avg(a.score)::numeric,1),0) AS average_score
+            FROM quiz_attempts a JOIN quiz_exams e ON e.id=a.exam_id
+            WHERE e.class_id=$1 AND a.student_id=$2 AND a.status='graded'
+              AND a.submitted_at IS NOT NULL""", classId, studentId)
+        wrong = await conn.fetch("""SELECT q.topic_id,
+            count(*) FILTER(WHERE aa.is_correct=false) AS wrong_count,
+            count(*) AS total_count
+            FROM quiz_attempts a JOIN quiz_exams e ON e.id=a.exam_id
+            JOIN attempt_answers aa ON aa.attempt_id=a.id
+            JOIN exam_questions eq ON eq.id=aa.exam_question_id
+            LEFT JOIN question_versions qv ON qv.id=eq.question_version_id
+            LEFT JOIN questions q ON q.id=qv.question_id
+            WHERE e.class_id=$1 AND a.student_id=$2 AND a.status='graded'
+              AND a.submitted_at IS NOT NULL
+            GROUP BY q.topic_id ORDER BY q.topic_id NULLS LAST""", classId, studentId)
+        process = await conn.fetch("""SELECT DISTINCT q.topic_id FROM questions q
+            WHERE q.purpose='formative_weekly' AND q.status='active'
+              AND q.topic_id IS NOT NULL AND q.course_id IN (
+                SELECT DISTINCT q2.course_id FROM quiz_exams e
+                JOIN exam_questions eq ON eq.exam_id=e.id
+                JOIN question_versions qv ON qv.id=eq.question_version_id
+                JOIN questions q2 ON q2.id=qv.question_id
+                WHERE e.class_id=$1)
+            ORDER BY q.topic_id""", classId)
+    return {"attemptCount": summary["attempt_count"],
+            "averageScore": float(summary["average_score"]),
+            "wrongByTopic": [{"topicId": str(row["topic_id"]) if row["topic_id"] else None,
+                              "wrongCount": row["wrong_count"], "totalCount": row["total_count"]}
+                             for row in wrong],
+            "topicsWithProcessQuestions": [str(row["topic_id"]) for row in process]}
